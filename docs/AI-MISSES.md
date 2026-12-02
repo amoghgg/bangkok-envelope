@@ -158,3 +158,26 @@ The repo is the source of truth.
     frontage drawn with an extra vertex is one road side. Fix: edges within 15
     degrees of the clicked edge are grouped (as LLD classifyEdges says) and the whole
     group is highlighted. The road line runs end to end along the group.
+
+## Connecting the real engine, 3 Dec about 02:00 IST
+39. The skeleton store sent the clicked plot edge as `Road.line`, but types.ts says
+    the road CENTRELINE. Unfixed, every height line would have been 2 x (w/2) = w
+    metres too low. Fixed in store.ts: the frontage chord moved out by half the width.
+40. Station distance was never wired: `nearestStationM` stayed null, so an office
+    over 10,000 m2 on a 10 m road read "manual", never "fail". The bundled stations
+    now feed the input (nearest platform, ข้อ 37).
+41. All 81 new engine tests passed on the first run. Looking at the real output
+    anyway found two things no test covered: 1.2 to 1.6 s per compute (too slow for
+    live dragging; now about 50 to 200 ms in Node by ranking cheap area estimates and
+    clipping only the best), and a design B that was a 33 to 35 floor pencil tower.
+42. Floating point at a cap: candidates sized to exactly 10,000 m2 came back about
+    0.0003 m2 over after exact clipping and silently failed the office condition, so
+    the lower, better design was never offered. Fixed with a 0.05 m2 margin under
+    every floor-area cap.
+43. The spec's design B ("most planted ground within 10% of A's area") picks a
+    35-floor, 286 m2-plate office tower when the site caps offices at 10,000 m2. It is
+    legal under every rule we model, but no real building. No document sets a minimum
+    plate or slenderness. Open question for Amogh, not fixed.
+44. A first test plot of 1,157 m2 cannot exceed 10,000 m2 at FAR 8, so the "office
+    over 10,000 m2" check could not even arise on it. The scenario needs a plot over
+    1,250 m2.
