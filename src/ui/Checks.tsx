@@ -5,6 +5,7 @@ import type { Check, DesignClass, RuleId } from '../state/engineClient'
 import type { EngineOutput } from '../state/engineClient'
 import { ledger } from '../rules/schema'
 import { areaText, rowValues } from './format'
+import { heightText } from '../engine/display'
 
 type Design = EngineOutput['designs'][number]
 
@@ -27,6 +28,9 @@ export function confidenceOf(id: RuleId): 'assumed' | 'medium confidence' | null
   const st = ledger.rules.find((r) => r.id === id)?.status
   return st === 'ASSUMED' ? 'assumed' : st === 'MEDIUM' ? 'medium confidence' : null
 }
+
+/** R-CLASS-HIGH line from rules.json (review R1: heights never shown at or over a line they are under). */
+const HIGH_RISE_LINE = (ledger.rules.find((r) => r.id === 'R-CLASS-HIGH')!.params as { highRiseMinHeight: number }).highRiseMinHeight
 
 const ink = '#1a1a1a'
 const muted = '#5f6368'
@@ -106,7 +110,7 @@ export function DesignPicker({ designs, shown, onShow }: { designs: Design[]; sh
             <span style={{ display: 'inline-block', width: 16, color: on ? ink : 'transparent' }} aria-hidden>●</span>
             <strong>Design {d.id}</strong>{' '}
             <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-              {areaText(d.gfa)} m2 · {d.floors.length} floors · {(Math.round(d.height * 10) / 10).toLocaleString('en-GB')} m
+              {areaText(d.gfa)} m2 · {d.floors.length} floors · {heightText(d.height, d.cls.highRise, HIGH_RISE_LINE)} m
             </span>
             <span style={{ display: 'block', paddingLeft: 16, fontSize: 12, color: muted }}>
               Class: {classText(d.cls)}{fails ? ` · ${fails} fail` : ''}

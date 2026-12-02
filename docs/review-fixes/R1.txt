@@ -1,0 +1,4 @@
+# R1, test written first
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: heightText is not a function
+# After: heighttext.test 6 passed; review R1 goal-line test passes.

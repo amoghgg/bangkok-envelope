@@ -43,3 +43,17 @@ export function rowValues(k: Pick<Check, 'measured' | 'limit' | 'unit' | 'compar
   }
   return { measured: text(m0, 6), limit: text(l0, 6) };
 }
+
+/**
+ * Review R1: a building height in running text. Under the high-rise line it
+ * gets decimals until it shows under the line (22.996, never 23.0); a high-rise
+ * is shown to one decimal.
+ */
+export function heightText(h: number, highRise: boolean, line = 23): string {
+  if (highRise) return roundTo(h, 1).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  for (let dp = 1; dp <= 6; dp++) {
+    const r = roundTo(h, dp);
+    if (r < line) return r.toLocaleString('en-GB', { minimumFractionDigits: Math.min(dp, 1), maximumFractionDigits: dp });
+  }
+  return floorTo(h, 6).toLocaleString('en-GB', { maximumFractionDigits: 6 });
+}

@@ -45,7 +45,7 @@ import {
 import { toLocal, type LngLat } from './project';
 import { frontageLength } from './frontage';
 import earcut from 'earcut';
-import { areaText, rowValues } from './display';
+import { areaText, heightText, rowValues } from './display';
 import type {
   AppliedRule,
   Check,
@@ -819,7 +819,7 @@ function toDesign(c: Candidate, id: 'A' | 'B', goal: string, toWorld: (p: Pt) =>
 
 function goalOf(c: Candidate, role: 'A' | 'B', A?: Candidate): string {
   const cls = c.m.cls.highRise ? 'high-rise' : c.m.cls.extraLarge ? 'extra-large' : 'under 23 m and under 10,000 m2';
-  const base = `${areaText(c.m.gfa)} m2 in ${c.m.storeys} floors, ${fmt(c.m.height, 1)} m, ${cls}`;
+  const base = `${areaText(c.m.gfa)} m2 in ${c.m.storeys} floors, ${heightText(c.m.height, c.m.cls.highRise, PRM.highRiseMin())} m, ${cls}`;
   if (role === 'A') return `Most floor area: ${base}.`;
   if (A && c.regime !== A.regime) return `Best design in the other size class: ${base}.`;
   return `Most planted ground within 10% of A's area: ${base}.`;
