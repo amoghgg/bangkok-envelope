@@ -13,7 +13,7 @@
     {
       "id": "overrun",
       "name": "Lift overrun / rooftop structure above the top floor",
-      "value": 1.5,
+      "value": 3,
       "unit": "m",
       "source": "RULES.md 'Still assumed'; GEOMETRY.md test-case header",
       "status": "ASSUMED",
@@ -226,7 +226,7 @@
       },
       "source": "CP2556 ข้อ 17 (8)/(10); distance per ข้อ 37",
       "status": "CHECKED",
-      "note": "Docs cite '(8) and (10)' together without saying which item is hotel and which office."
+      "note": "Out of scope: hotels removed from the tool (decision 4, 3 Dec). Docs cite '(8) and (10)' together without saying which item is hotel and which office."
     },
     {
       "id": "Z10-USE-OFFICE",

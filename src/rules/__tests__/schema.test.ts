@@ -60,7 +60,7 @@ describe('rules.json ledger', () => {
     const p = Object.fromEntries(ledger.parameters.map((x) => [x.id, x.value]));
     expect(p).toMatchObject({
       floorHeight: 3.0,
-      overrun: 1.5,
+      overrun: 3, // decision 1 (3 Dec)
       overrunCounts: true,
       parkingAreaPerSpace: 28,
       plantedMayOverlapFireRoad: false,
