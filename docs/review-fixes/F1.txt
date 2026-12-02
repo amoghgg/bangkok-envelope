@@ -1,0 +1,14 @@
+# F1, tests written first
+     × splitParking: 400 flats in 8,400 m2 provides at most the whole building, and says it falls short
+     × 400 flats on a 2,000 m2 plot: nothing is offered, every candidate fails PARK-BMA, and the reason is reported
+     × 150 flats (need 9,000 m2 of flats at 60 m2 or more) on the same plot: nothing is offered
+     × negative flats -> invalid-input
+     × fractional flats -> invalid-input
+     × zero flat size -> invalid-input
+     × zero floor height -> invalid-input
+     × negative overrun -> invalid-input
+     × a zero-width road -> invalid-input
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  9 failed | 1 passed (10)
+# After: parking-fit.test 10 passed. Review F1: 'no offered design needs more parking than its floor area' and 'PARK-BMA not pass' pass;
+# 'precondition: designs are offered' and 'flats left can hold 150 x 60' FAIL by design: no legal design exists for those inputs (raised with Amogh).

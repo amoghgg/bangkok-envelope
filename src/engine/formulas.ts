@@ -176,7 +176,8 @@ export function splitParking(total: number, use: Use, units: number | null, avgF
   const u = (F: number) => (avgFlatSize ? Math.ceil(F / avgFlatSize - 1e-9) : units);
   if (basis === 'totalGfa') {
     const pk = parkingFor(use, total, u(total));
-    return { flats: Math.floor(total - pk.area), spaces: pk.spaces, area: pk.area, status: pk.status, units: u(total) };
+    const provided = Math.min(pk.spaces, Math.floor(total / per + 1e-9));
+    return { flats: Math.max(0, Math.floor(total - provided * per)), spaces: provided, area: provided * per, required: pk.spaces, provided, status: pk.status, units: u(total) };
   }
   let F = Math.floor(total);
   // Parking is at most ~25% of F, so start low enough and climb; then step down.
@@ -184,5 +185,8 @@ export function splitParking(total: number, use: Use, units: number | null, avgF
   while (F + 1 + parkingFor(use, F + 1, u(F + 1)).area <= total + EPS) F++;
   while (F > 0 && F + parkingFor(use, F, u(F)).area > total + EPS) F--;
   const pk = parkingFor(use, F, u(F));
-  return { flats: F, spaces: pk.spaces, area: pk.area, status: pk.status, units: u(F) };
+  // Review F1: what the building can actually provide is the whole spaces that
+  // fit in the floor area left after the flats. It can fall short of the requirement.
+  const provided = Math.min(pk.spaces, Math.floor((total - F) / per + 1e-9));
+  return { flats: F, spaces: provided, area: provided * per, required: pk.spaces, provided, status: pk.status, units: u(F) };
 }

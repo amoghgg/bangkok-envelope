@@ -12,6 +12,7 @@ const ERRORS: Record<string, string> = {
   'no-legal-design': 'No design passes every rule on this plot. The rule notes below say what rules the candidates out.',
   'unsupported-corner-plot': 'Corner plots with two road frontages are not supported yet. Pick one road edge.',
   'road-not-found': 'Choose the road edge and enter the road width.',
+  'invalid-input': 'One of the inputs is impossible (for example a negative or fractional flat count, or a zero road width). Correct it to compute.',
   'clipping-failed': 'The geometry calculation failed on this plot shape. This is a calculation error, not a planning result: nudge a corner slightly and it will recompute.',
 }
 

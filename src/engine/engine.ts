@@ -10,7 +10,7 @@ import {
   eiaFlag,
   openGroundRule,
   paramsOf,
-  parkingFor,
+
   r33Road,
   regimeOf,
   ruleOf,
@@ -304,7 +304,7 @@ export interface Measure {
   plantedKnown: boolean;
   /** Calculations that failed for this design (decision 7): the search disqualifies it. */
   failures: string[];
-  parking: { flats: number; spaces: number; area: number; status: Status; units: number | null };
+  parking: { flats: number; spaces: number; area: number; required: number; provided: number; status: Status; units: number | null };
 }
 
 function measureFloors(s: Site, floors: Design['floors']): Measure {
@@ -458,11 +458,16 @@ export function runChecks(s: Site, m: Measure): Check[] {
         test(id, '3 m from side and rear boundaries (assumed)', m.otherDist, paramsOf(id).distance as number, 'm', '>=');
         break;
       case 'PARK-BMA': {
-        const req = parkingFor(s.use, m.parking.flats, m.parking.units);
-        const flats = s.use === 'condo' && m.parking.units !== null ? `, ${m.parking.units} flats of about ${fmt(s.avgFlatSize ?? 0)} m2` : '';
-        const label = `Parking inside the building: ${m.parking.spaces} spaces (${fmt(m.parking.area)} m2, counted in floor area${flats})`;
-        if (req.status === 'manual') row(id, `${label}; the per-unit part needs the unit count`, 'manual', m.parking.spaces, req.spaces, 'spaces', '>=');
-        else test(id, label, m.parking.spaces, req.spaces, 'spaces', '>=');
+        // Review F1: spaces PROVIDED inside the design against spaces REQUIRED; can fail.
+        const pk = m.parking;
+        const flats = s.use === 'condo' && pk.units !== null && s.avgFlatSize ? `, ${pk.units} flats of about ${fmt(s.avgFlatSize)} m2` : '';
+        const label = `Parking inside the building: ${pk.provided} of ${pk.required} spaces required (${fmt(pk.area)} m2, counted in floor area${flats})`;
+        const minUnit = ((paramsOf(id).perUse as Record<string, { minUnitArea: number } | null>).condo?.minUnitArea) ?? 0;
+        if (s.use === 'condo' && s.units !== null && !s.avgFlatSize && pk.flats < s.units * minUnit) {
+          // Every flat entered is counted at minUnitArea or more (condoPerUnitParking note): they must fit.
+          row(id, `${label}; the ${s.units} flats entered need ${fmt(s.units * minUnit)} m2 of flats at ${minUnit} m2 or more, this design has ${fmt(pk.flats)} m2`, 'fail', pk.flats, s.units * minUnit, 'm2', '>=');
+        } else if (pk.status === 'manual') row(id, `${label}; the per-unit part needs the unit count`, 'manual', pk.provided, pk.required, 'spaces', '>=');
+        else test(id, label, pk.provided, pk.required, 'spaces', '>=');
         break;
       }
       case 'EIA-FLAG': {
@@ -927,6 +932,13 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     designs: [], requestId: 0, origin: [0, 0], error, rejected: null, disqualified: [], assumptionDrops: { minFloorPlate: 0, maxSlenderness: 0 },
   });
   if (roads.length === 0) return empty('road-not-found');
+  // Review F1: impossible inputs are refused, not computed.
+  const bad = (o.units != null && (!Number.isInteger(o.units) || o.units < 0))
+    || (o.avgFlatSize != null && !(o.avgFlatSize > 0))
+    || (o.floorHeight != null && !(o.floorHeight > 0))
+    || (o.overrun != null && !(o.overrun >= 0))
+    || roads.some((r) => !(r.width > 0));
+  if (bad) return empty('invalid-input');
   let s: Site;
   try {
     s = analyse(ring, roads, o);

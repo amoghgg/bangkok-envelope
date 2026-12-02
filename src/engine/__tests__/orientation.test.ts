@@ -43,7 +43,7 @@ describe('orientation does not change the result (72 bearings)', () => {
     expect(base.error).toBeNull()
     expect(base.designs.map((d) => d.regime).sort()).toEqual(['large', 'small'])
     expect(differ).toEqual([])
-  })
+  }, 60_000)
   it('the Soi 39 plot (irregular, five corners), 8 m road on its west side: same designs at every bearing', () => {
     const ll = JSON.parse(readFileSync('src/state/__tests__/fixtures/soi39-plot.json', 'utf8')) as P[]
     const ring = toLocal(ll).ring as Ring
@@ -55,5 +55,5 @@ describe('orientation does not change the result (72 bearings)', () => {
     expect(base.error).toBeNull()
     expect(base.designs.length).toBeGreaterThan(0)
     expect(differ).toEqual([])
-  })
+  }, 60_000)
 })

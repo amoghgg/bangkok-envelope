@@ -158,4 +158,6 @@ export type EngineError =
   | 'unsupported-corner-plot'
   | 'road-not-found'
   /** ADDED (review M1). The clipping library failed: a calculation error, not a planning result. */
-  | 'clipping-failed';
+  | 'clipping-failed'
+  /** ADDED (review F1). An input no building could satisfy or no number can mean (negative flats, zero width...). */
+  | 'invalid-input';
