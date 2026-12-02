@@ -70,3 +70,25 @@ describe('design assumptions in the search', () => {
     for (const d of on.designs) expect(d.height / plateStats(d.floors).narrowest).toBeLessThanOrEqual(2 + 1e-9)
   })
 })
+
+// Block 4 (3 Dec): how many candidates each limit dropped, for the panel.
+describe('drop counts per limit', () => {
+  const small: Ring = [[-15, -20], [15, -20], [15, 20], [-15, 20]]
+  const r30: Road[] = [{ line: [[-300, -35], [300, -35]], width: 30, fronting: true }]
+  it('limits off: nothing dropped', () => {
+    set(undefined, undefined)
+    expect(computeLocal(small, r30, { use: 'condo', units: null, nearestStationM: null }).assumptionDrops).toEqual({ minFloorPlate: 0, maxSlenderness: 0 })
+  })
+  it('plate limit only: 30 x 40 plot on a 30 m road drops candidates for the plate, none for slenderness', () => {
+    set(400, undefined)
+    const d = computeLocal(small, r30, { use: 'condo', units: null, nearestStationM: null }).assumptionDrops
+    expect(d.minFloorPlate).toBeGreaterThan(0)
+    expect(d.maxSlenderness).toBe(0)
+  })
+  it('slenderness only (2:1): Case A at 12 m drops candidates for slenderness, none for the plate', () => {
+    set(undefined, 2)
+    const d = computeLocal(rect, road(12), { use: 'condo', units: null, nearestStationM: null }).assumptionDrops
+    expect(d.maxSlenderness).toBeGreaterThan(0)
+    expect(d.minFloorPlate).toBe(0)
+  })
+})

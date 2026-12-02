@@ -504,14 +504,19 @@ export function plateStats(floors: Design['floors']): { smallest: number; narrow
   };
 }
 
-function breaksAssumptions(floors: Design['floors'], height: number): boolean {
+/** Which design assumptions a candidate breaks (both can be true). */
+function breaksAssumptions(floors: Design['floors'], height: number): { minFloorPlate: boolean; maxSlenderness: boolean } {
   const a = designAssumptions();
-  if (a.minFloorPlate === null && a.maxSlenderness === null) return false;
+  if (a.minFloorPlate === null && a.maxSlenderness === null) return { minFloorPlate: false, maxSlenderness: false };
   const p = plateStats(floors);
-  if (a.minFloorPlate !== null && p.smallest < a.minFloorPlate - 1e-6) return true;
-  if (a.maxSlenderness !== null && height > a.maxSlenderness * p.narrowest + 1e-9) return true;
-  return false;
+  return {
+    minFloorPlate: a.minFloorPlate !== null && p.smallest < a.minFloorPlate - 1e-6,
+    maxSlenderness: a.maxSlenderness !== null && height > a.maxSlenderness * p.narrowest + 1e-9,
+  };
 }
+
+/** Candidates the search evaluated and set aside, per design assumption (block 4). */
+export interface AssumptionDrops { minFloorPlate: number; maxSlenderness: number }
 
 /** The search's floor-area target (not a legal test): at most the cap, on the exact area. */
 export const withinTarget = (gfa: number, cap: number) => gfa <= cap;
@@ -538,9 +543,9 @@ function trimToTarget(s: Site, floors: Design['floors'], target: number): Design
 /** A candidate dropped because a calculation failed or threw (decision 7). */
 export interface Disqualified { regime: Regime; floors: number; gfa: number; reason: string }
 
-export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejected: Candidate[]; disqualified: Disqualified[] } {
+export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejected: Candidate[]; disqualified: Disqualified[]; drops: AssumptionDrops } {
   const rs = s.regime[regime];
-  if (!rs) return { survivors: [], rejected: [], disqualified: [] };
+  if (!rs) return { survivors: [], rejected: [], disqualified: [], drops: { minFloorPlate: 0, maxSlenderness: 0 } };
   const fp = rs.footprint;
   const { u0, u1, v0, v1 } = rs.bounds;
   const w = s.frontRoad.width;
@@ -630,6 +635,7 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
   const survivors: Candidate[] = [];
   const rejected: Candidate[] = [];
   const disqualified: Disqualified[] = [];
+  const drops: AssumptionDrops = { minFloorPlate: 0, maxSlenderness: 0 };
   const done = new Set<Raw>();
   const evaluate = (c: Raw) => {
     if (done.has(c)) return;
@@ -660,7 +666,10 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
       return;
     }
     // Design assumptions (not law): such a design is simply not generated.
-    if (breaksAssumptions(floors, m.height)) return;
+    const br = breaksAssumptions(floors, m.height);
+    if (br.minFloorPlate) drops.minFloorPlate++;
+    if (br.maxSlenderness) drops.maxSlenderness++;
+    if (br.minFloorPlate || br.maxSlenderness) return;
     const cand = { regime, floors, m, checks, kind: c.kind };
     (checks.some((k) => k.status === 'fail') ? rejected : survivors).push(cand);
   };
@@ -680,7 +689,7 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
   // Among the near-equal best, also try the lowest buildings (pick() prefers them).
   const bestS = Math.max(0, ...survivors.map((c) => c.m.gfa));
   for (const c of byG.filter((x) => x.estG >= 0.97 * bestS && x.estG <= 1.01 * bestS).sort((a, b) => a.n - b.n).slice(0, 12)) evaluate(c);
-  return { survivors, rejected, disqualified };
+  return { survivors, rejected, disqualified, drops };
 }
 
 /** A: most floor area. B: most planted ground within 10% of A, preferring the other regime. */
@@ -824,6 +833,8 @@ export type EngineResult = Output & {
   rejected: Rejected | null;
   /** Candidates dropped because a calculation failed or threw, with the reason (decision 7). */
   disqualified: Disqualified[];
+  /** Candidates set aside by each design assumption (block 4). */
+  assumptionDrops: AssumptionDrops;
 };
 
 function appliedRules(s: Site, rejected: Candidate | null): AppliedRule[] {
@@ -877,7 +888,7 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   const empty = (error: EngineError, s?: Site): EngineResult => ({
     rules: s ? appliedRules(s, null) : [], footprint: null, mesh: null,
     capacity: s?.capacity ?? { byEnvelope: 0, byFar: 0, byClass: null, binding: 'envelope' },
-    designs: [], requestId: 0, origin: [0, 0], error, rejected: null, disqualified: [],
+    designs: [], requestId: 0, origin: [0, 0], error, rejected: null, disqualified: [], assumptionDrops: { minFloorPlate: 0, maxSlenderness: 0 },
   });
   if (roads.length === 0) return empty('road-not-found');
   const s = analyse(ring, roads, o);
@@ -887,11 +898,14 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   const survivors: Candidate[] = [];
   const rejected: Candidate[] = [];
   const disqualified: Disqualified[] = [];
+  const assumptionDrops: AssumptionDrops = { minFloorPlate: 0, maxSlenderness: 0 };
   for (const r of s.regimes) {
     const x = search(s, r);
     survivors.push(...x.survivors);
     rejected.push(...x.rejected);
     disqualified.push(...x.disqualified);
+    assumptionDrops.minFloorPlate += x.drops.minFloorPlate;
+    assumptionDrops.maxSlenderness += x.drops.maxSlenderness;
   }
   if (disqualified.length) {
     console.warn(`engine: ${disqualified.length} candidate(s) disqualified:`, [...new Set(disqualified.map((d) => d.reason))].join(' | '));
@@ -911,6 +925,7 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     error: designs.length ? null : 'no-legal-design',
     rejected: bestRejected ? { regime: bestRejected.regime, gfa: bestRejected.m.gfa, height: bestRejected.m.height, checks: bestRejected.checks } : null,
     disqualified,
+    assumptionDrops,
   };
 }
 

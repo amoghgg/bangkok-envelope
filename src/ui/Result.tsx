@@ -59,7 +59,7 @@ export function errorSentence(o: EngineOutput): string | null {
 }
 
 /** Decision 5: the two design assumptions, labelled as not law, with this design's own figures. */
-export function AssumptionsNote({ design }: { design: Design }) {
+export function AssumptionsNote({ design, drops }: { design: Design; drops: EngineOutput['assumptionDrops'] }) {
   const a = designAssumptions()
   const p = plateStats(design.floors)
   const n = (x: number, d = 0) => x.toLocaleString('en-GB', { maximumFractionDigits: d })
@@ -71,7 +71,8 @@ export function AssumptionsNote({ design }: { design: Design }) {
         <>
           {a.minFloorPlate !== null && <>every floor plate at least {n(a.minFloorPlate)} m2; </>}
           {a.maxSlenderness !== null && <>height at most {n(a.maxSlenderness, 1)} x the narrowest plate width; </>}
-          designs outside them are not offered.
+          designs outside them are not offered. Candidates set aside: {drops.minFloorPlate} by the floor-plate
+          limit, {drops.maxSlenderness} by the slenderness limit (a candidate can break both).
         </>
       ) : (
         <>minimum floor plate and maximum slenderness are not set in rules.json, so neither limits the designs.</>

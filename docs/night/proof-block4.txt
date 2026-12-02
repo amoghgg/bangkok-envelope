@@ -1,0 +1,11 @@
+# Block 4, tests written first
+     × limits off: nothing dropped 37ms
+     × plate limit only: 30 x 40 plot on a 30 m road drops candidates for the plate, none for slenderness 56ms
+     × slenderness only (2:1): Case A at 12 m drops candidates for slenderness, none for the plate 34ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected undefined to deeply equal { minFloorPlate: +0, …(1) }
+TypeError: Cannot read properties of undefined (reading 'minFloorPlate')
+TypeError: Cannot read properties of undefined (reading 'maxSlenderness')
+      Tests  3 failed | 7 passed (10)
+# After
+      Tests  209 passed | 1 skipped (210)

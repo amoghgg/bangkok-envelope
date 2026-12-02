@@ -1,11 +1,13 @@
 // Worker client with a request counter (docs/LLD.md section 5).
 //
 // Types come from Agent 1's contract, src/engine/types.ts.
-import type { Input, Output } from '../engine/types'
+import type { Input } from '../engine/types'
+import type { EngineResult } from '../engine/engine'
 export type { Pt, Ring, Use, RuleId, Regime, DesignClass, Check, Design, AppliedRule, Road as EngineRoad, OutputJson } from '../engine/types'
 
 export type EngineInput = Input
-export type EngineOutput = Output
+/** What the worker sends: Output plus the engine's extras (rejected, disqualified, assumptionDrops). */
+export type EngineOutput = EngineResult
 
 export type ToWorker = { type: 'compute'; requestId: number; input: EngineInput }
 export type FromWorker =

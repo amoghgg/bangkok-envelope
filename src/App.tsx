@@ -184,7 +184,7 @@ export default function App() {
             </label>
           </p>
         )}
-        {design && <AssumptionsNote design={design} />}
+        {design && output && <AssumptionsNote design={design} drops={output.assumptionDrops} />}
         {design && <ChecksTable checks={design.checks} />}
         {output && (
           <details open={output.designs.length === 0}>
