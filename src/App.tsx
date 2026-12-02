@@ -190,6 +190,9 @@ export default function App() {
             <RulesList rules={output.rules} />
           </details>
         )}
+        <footer style={{ marginTop: 16, fontSize: 12, color: '#555' }}>
+          Production build: commit <code>{__BUILD_COMMIT__.slice(0, 12)}</code> from <code>{__BUILD_BRANCH__}</code>
+        </footer>
       </aside>
       <main style={{ position: 'relative', flex: 1 }}>
         <MapView
