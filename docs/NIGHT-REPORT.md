@@ -538,3 +538,15 @@ index b72c3ab..19d30de 100644
  Test Files  21 passed | 1 skipped (22)
       Tests  186 passed | 1 skipped (187)
 ```
+
+## Addendum, morning of 3 Dec (after Amogh's answers)
+
+- **Correction to "nothing merged or pushed".** That is true for git only: `main` is behind and the repo has no remote. But `vercel deploy --prod` uploads the local working tree, so the live site serves `night-work`, unmerged.
+- **rules.json:** overrun 3, and the out-of-scope text on the hotel note (`docs/night/rules-json-2.diff`). The hotel rule already had a `note`, so the text was put at the front of it rather than added as a second key.
+- **Banner** is back on.
+- **LLD.md and GEOMETRY.md:** slice k is taken at k x floor + overrun. Case B capacity at 3 m is 10,080 m².
+- **Fixtures:** the two output files and `fixtures.test.ts` (their only reader) are deleted.
+- **Decision 7:** manual rows read "needs review". A calculation failure disqualifies the candidate and is listed in `result.disqualified`. Proof: `proof-manual-kinds.txt`.
+- **Decision 5:** filter in place; inactive until the parameters are added (`proposed-assumption-params.json`). Proof: `proof-assumptions.txt`.
+- **(d)** Number-of-flats input (`proof-units.txt`).
+- **(b)** `E-compare-1.5-vs-3.txt`. **(c)** `planted-soi39-by-hand.md`.
