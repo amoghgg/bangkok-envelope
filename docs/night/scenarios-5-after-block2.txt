@@ -1,0 +1,171 @@
+=== rect road 8 condo: error null capacity {"byEnvelope":10080,"byFar":19200,"byClass":9999,"binding":"class"}
+Design A [small] gfa 9998.95 h 21 floors 6 open 727.84 planted 727.84 parking 68
+  pass   Z10-FAR         9998.95 <= 19200 m2
+  pass   Z10-OSR         727.84 >= 399.96 m2
+  pass   Z10-PLANTED     727.84 >= 199.98 m2
+  pass   R-CLASS-HIGH    21 < 23 m
+  pass   R-CLASS-XL      9998.95 < 10000 m2
+  pass   R-55-cl41       2 >= 2 m
+  pass   R-55-cl44       21 <= 21 m
+  pass   R-55-cl33       727.84 >= 501.65 m2
+  pass   BMA-52-1        727.84 >= 720 m2
+  pass   BMA-55          2 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  manual PARK-BMA        68 >= 68 spaces
+  manual EIA-FLAG        9998.95 < 4000 m2
+Design B [small] gfa 9314.65 h 21 floors 6 open 720 planted 720 parking 63
+  pass   Z10-FAR         9314.65 <= 19200 m2
+  pass   Z10-OSR         720 >= 372.59 m2
+  pass   Z10-PLANTED     720 >= 186.29 m2
+  pass   R-CLASS-HIGH    21 < 23 m
+  pass   R-CLASS-XL      9314.65 < 10000 m2
+  pass   R-55-cl41       2 >= 2 m
+  pass   R-55-cl44       21 <= 21 m
+  pass   R-55-cl33       720 >= 504 m2
+  pass   BMA-52-1        720 >= 720 m2
+  pass   BMA-55          2 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  manual PARK-BMA        63 >= 63 spaces
+  manual EIA-FLAG        9314.65 < 4000 m2
+=== rect road 12 condo: error null capacity {"byEnvelope":35616,"byFar":19200,"byClass":null,"binding":"FAR"}
+Design A [large] gfa 18900 h 57 floors 18 open 1350 planted 420 parking 128
+  pass   Z10-FAR         18900 <= 19200 m2
+  pass   Z10-OSR         1350 >= 756 m2
+  pass   Z10-PLANTED     420 >= 378 m2
+  pass   R-33-road       12 >= 10 m
+  pass   R-33-road       40 >= 12 m
+  manual R-33-onward     - >= - 
+  manual R-33-strip      - >= 12 m
+  manual R-33-cl3        - >= 6 m
+  pass   R-33-cl4        6 >= 6 m
+  pass   R-33-cl6        1350 >= 720 m2
+  pass   R-33-roof       27.95 >= 10 m
+  manual R-33-2021       - >= - 
+  pass   R-55-cl41       16.5 >= 1.2 m
+  pass   R-55-cl44       57 <= 57 m
+  pass   R-55-cl33       1350 >= 315 m2
+  pass   BMA-52-1        1350 >= 720 m2
+  pass   BMA-55          6 >= 2 m
+  manual PARK-BMA        128 >= 128 spaces
+  manual EIA-FLAG        18900 < 4000 m2
+Design B [small] gfa 9998.94 h 21 floors 6 open 733.51 planted 733.51 parking 68
+  pass   Z10-FAR         9998.94 <= 19200 m2
+  pass   Z10-OSR         733.51 >= 399.96 m2
+  pass   Z10-PLANTED     733.51 >= 199.98 m2
+  pass   R-CLASS-HIGH    21 < 23 m
+  pass   R-CLASS-XL      9998.94 < 10000 m2
+  pass   R-55-cl41       2 >= 1.2 m
+  pass   R-55-cl44       21 <= 28 m
+  pass   R-55-cl33       733.51 >= 499.95 m2
+  pass   BMA-52-1        733.51 >= 720 m2
+  pass   BMA-55          2 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  manual PARK-BMA        68 >= 68 spaces
+  manual EIA-FLAG        9998.94 < 4000 m2
+=== rect road 10 office stn 1100: error null capacity {"byEnvelope":33824,"byFar":19200,"byClass":null,"binding":"FAR"}
+Design A [small] gfa 9998.94 h 21 floors 6 open 733.51 planted 733.51 parking 68
+  pass   Z10-FAR         9998.94 <= 19200 m2
+  pass   Z10-OSR         733.51 >= 399.96 m2
+  pass   Z10-PLANTED     733.51 >= 199.98 m2
+  pass   Z10-USE-OFFICE  9998.94 <= 10000 m2
+  pass   R-CLASS-HIGH    21 < 23 m
+  pass   R-CLASS-XL      9998.94 < 10000 m2
+  pass   R-55-cl41       2 >= 1 m
+  pass   R-55-cl44       21 <= 24 m
+  pass   R-55-cl33       733.51 >= 166.65 m2
+  pass   BMA-55          2 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  pass   PARK-BMA        68 >= 68 spaces
+  manual EIA-FLAG        9998.94 < 4000 m2
+Design B [large] gfa 9009 h 102 floors 33 open 2127 planted 1575 parking 61
+  pass   Z10-FAR         9009 <= 19200 m2
+  pass   Z10-OSR         2127 >= 360.36 m2
+  pass   Z10-PLANTED     1575 >= 180.18 m2
+  pass   Z10-USE-OFFICE  9009 <= 10000 m2
+  pass   R-33-road       10 >= 10 m
+  pass   R-33-road       40 >= 12 m
+  manual R-33-onward     - >= - 
+  manual R-33-strip      - >= 12 m
+  manual R-33-cl3        - >= 6 m
+  pass   R-33-cl4        6 >= 6 m
+  pass   R-33-cl6        2127 >= 240 m2
+  pass   R-33-roof       12.95 >= 10 m
+  manual R-33-2021       - >= - 
+  pass   R-55-cl41       41 >= 1 m
+  pass   R-55-cl44       102 <= 102 m
+  pass   R-55-cl33       2127 >= 27.3 m2
+  pass   BMA-55          6 >= 2 m
+  pass   PARK-BMA        61 >= 61 spaces
+  manual EIA-FLAG        9009 < 4000 m2
+Rejected 18228 66: Z10-USE-OFFICE
+=== rect road 10 office stn 400: error null capacity {"byEnvelope":33824,"byFar":19200,"byClass":null,"binding":"FAR"}
+Design A [large] gfa 17892 h 57 floors 18 open 1406 planted 500 parking 121
+  pass   Z10-FAR         17892 <= 19200 m2
+  pass   Z10-OSR         1406 >= 715.68 m2
+  pass   Z10-PLANTED     500 >= 357.84 m2
+  pass   Z10-USE-OFFICE  10 >= 12 m
+  pass   R-33-road       10 >= 10 m
+  pass   R-33-road       40 >= 12 m
+  manual R-33-onward     - >= - 
+  manual R-33-strip      - >= 12 m
+  manual R-33-cl3        - >= 6 m
+  pass   R-33-cl4        6 >= 6 m
+  pass   R-33-cl6        1406 >= 240 m2
+  pass   R-33-roof       27.95 >= 10 m
+  manual R-33-2021       - >= - 
+  pass   R-55-cl41       18.5 >= 1 m
+  pass   R-55-cl44       57 <= 57 m
+  pass   R-55-cl33       1406 >= 99.4 m2
+  pass   BMA-55          6 >= 2 m
+  pass   PARK-BMA        121 >= 121 spaces
+  manual EIA-FLAG        17892 < 4000 m2
+Design B [small] gfa 9998.94 h 21 floors 6 open 733.51 planted 733.51 parking 68
+  pass   Z10-FAR         9998.94 <= 19200 m2
+  pass   Z10-OSR         733.51 >= 399.96 m2
+  pass   Z10-PLANTED     733.51 >= 199.98 m2
+  pass   Z10-USE-OFFICE  9998.94 <= 10000 m2
+  pass   R-CLASS-HIGH    21 < 23 m
+  pass   R-CLASS-XL      9998.94 < 10000 m2
+  pass   R-55-cl41       2 >= 1 m
+  pass   R-55-cl44       21 <= 24 m
+  pass   R-55-cl33       733.51 >= 166.65 m2
+  pass   BMA-55          2 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  pass   PARK-BMA        68 >= 68 spaces
+  manual EIA-FLAG        9998.94 < 4000 m2
+=== L road 12 condo: error null capacity {"byEnvelope":16249.003589077023,"byFar":14400,"byClass":null,"binding":"FAR"}
+Design A [large] gfa 8754.02 h 45 floors 14 open 1174.71 planted 180 parking 59
+  pass   Z10-FAR         8754.02 <= 14400 m2
+  pass   Z10-OSR         1174.71 >= 350.16 m2
+  pass   Z10-PLANTED     180 >= 175.08 m2
+  pass   R-33-road       12 >= 10 m
+  pass   R-33-road       40 >= 12 m
+  manual R-33-onward     - >= - 
+  manual R-33-strip      - >= 12 m
+  manual R-33-cl3        - >= 6 m
+  pass   R-33-cl4        6 >= 6 m
+  pass   R-33-cl6        1174.71 >= 540 m2
+  pass   R-33-roof       13.48 >= 10 m
+  manual R-33-2021       - >= - 
+  pass   R-55-cl41       10.5 >= 1.2 m
+  pass   R-55-cl44       45 <= 45 m
+  pass   R-55-cl33       1174.71 >= 187.59 m2
+  pass   BMA-52-1        1174.71 >= 540 m2
+  pass   BMA-55          6 >= 2 m
+  manual PARK-BMA        59 >= 59 spaces
+  manual EIA-FLAG        8754.02 < 4000 m2
+Design B [small] gfa 6660.33 h 21 floors 6 open 689.95 planted 689.95 parking 45
+  pass   Z10-FAR         6660.33 <= 14400 m2
+  pass   Z10-OSR         689.95 >= 266.41 m2
+  pass   Z10-PLANTED     689.95 >= 133.21 m2
+  pass   R-CLASS-HIGH    21 < 23 m
+  pass   R-CLASS-XL      6660.33 < 10000 m2
+  pass   R-55-cl41       2 >= 1.2 m
+  pass   R-55-cl44       21 <= 28 m
+  pass   R-55-cl33       689.95 >= 333.02 m2
+  pass   BMA-52-1        689.95 >= 540 m2
+  pass   BMA-55          2 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  manual PARK-BMA        45 >= 45 spaces
+  manual EIA-FLAG        6660.33 < 4000 m2
+Rejected 9629.55 54: Z10-PLANTED

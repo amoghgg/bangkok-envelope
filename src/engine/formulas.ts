@@ -34,7 +34,8 @@ export function designHeight(floors: number, floorHeight: number, overrun: numbe
 
 /** R-CLASS-HIGH, R-CLASS-XL. Class is derived, never input. */
 export function classify(height: number, gfa: number): DesignClass {
-  return { highRise: height >= P.high() - EPS, extraLarge: gfa >= P.xl() - EPS };
+  // Extra-large: total floor area NOT strictly under 10,000 m2, on the unrounded value (block 2, 3 Dec).
+  return { highRise: height >= P.high() - EPS, extraLarge: gfa >= P.xl() };
 }
 
 export function regimeOf(cls: DesignClass): Regime {

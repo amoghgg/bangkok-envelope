@@ -2,6 +2,7 @@
 // shown design, and the rules that apply. Agent 9 restyles this in src/ui/.
 import type { AppliedRule, Check, EngineOutput } from '../state/engineClient'
 import { designAssumptions, plateStats } from '../engine/engine'
+import { areaText, floorTo, rowValues } from './format'
 
 type Design = EngineOutput['designs'][number]
 
@@ -26,14 +27,14 @@ export function ChecksTable({ checks }: { checks: Check[] }) {
         <tr style={{ textAlign: 'left' }}><th>Result</th><th>Check</th><th>Measured</th><th>Limit</th></tr>
       </thead>
       <tbody>
-        {checks.map((k, i) => (
+        {checks.map((k, i) => { const v = rowValues(k); return (
           <tr key={i} style={{ borderTop: '1px solid #ddd', verticalAlign: 'top' }} title={k.source}>
             <td style={{ color: COLOR[k.status], fontWeight: 600, paddingRight: 6 }}>{statusText(k.status)}</td>
             <td>{k.label} <span style={{ color: '#666' }}>({k.ruleId})</span></td>
-            <td>{n(k.measured, 2)}</td>
-            <td style={{ whiteSpace: 'nowrap' }}>{k.limit === null ? '-' : `${k.compare} ${n(k.limit, 2)}`} {k.unit}</td>
+            <td>{v.measured}</td>
+            <td style={{ whiteSpace: 'nowrap' }}>{k.limit === null ? '-' : `${k.compare} ${v.limit}`} {k.unit}</td>
           </tr>
-        ))}
+        ) })}
       </tbody>
     </table>
   )
@@ -44,7 +45,7 @@ export function RulesList({ rules }: { rules: AppliedRule[] }) {
     <ul style={{ fontSize: 12, paddingLeft: 16 }}>
       {rules.map((r) => (
         <li key={r.ruleId} style={{ marginBottom: 4, color: r.active ? undefined : '#666' }}>
-          <b>{r.name}</b> ({r.ruleId}, {r.ruleStatus.toLowerCase()}){r.value !== null && <>: {n(r.value, 2)} {r.unit}</>}
+          <b>{r.name}</b> ({r.ruleId}, {r.ruleStatus.toLowerCase()}){r.value !== null && <>: {n(r.unit === 'm2' ? floorTo(r.value, 2) : r.value, 2)} {r.unit}</>}
           {r.formula && <> = {r.formula}</>}. <span style={{ color: '#555' }}>{r.source}.</span>
           {r.note && <div style={{ color: /fails/.test(r.note) ? '#b00020' : '#555' }}>{r.note}</div>}
         </li>
@@ -75,7 +76,7 @@ export function AssumptionsNote({ design }: { design: Design }) {
       ) : (
         <>minimum floor plate and maximum slenderness are not set in rules.json, so neither limits the designs.</>
       )}{' '}
-      This design: smallest plate {n(p.smallest)} m2, height {n(design.height / p.narrowest, 2)} x its narrowest plate width ({n(p.narrowest, 1)} m).
+      This design: smallest plate {areaText(p.smallest)} m2, height {n(design.height / p.narrowest, 2)} x its narrowest plate width ({n(p.narrowest, 1)} m).
     </p>
   )
 }

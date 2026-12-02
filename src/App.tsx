@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
 import { connectEngine, useStore } from './state/store'
+import { areaText } from './ui/format'
 import { ChecksTable, RulesList, errorSentence, AssumptionsNote } from './ui/Result'
 import type { Use } from './state/engineClient'
 
@@ -170,8 +171,8 @@ export default function App() {
         {output && errorSentence(output) && <p role="alert" style={{ color: '#b00020', fontWeight: 600 }}>{errorSentence(output)}</p>}
         {output && (
           <p style={{ fontSize: 13 }}>
-            Capacity: FAR allows {Math.round(output.capacity.byFar).toLocaleString('en-GB')} m2
-            {output.capacity.byClass !== null && <>, but this road allows under 10,000 m2</>}; the allowed space could hold about {Math.round(output.capacity.byEnvelope).toLocaleString('en-GB')} m2. Binding: {output.capacity.binding}.
+            Capacity: FAR allows {areaText(output.capacity.byFar)} m2
+            {output.capacity.byClass !== null && <>, but this road allows under 10,000 m2</>}; the allowed space could hold about {areaText(output.capacity.byEnvelope)} m2. Binding: {output.capacity.binding}.
           </p>
         )}
         {output?.mesh && (

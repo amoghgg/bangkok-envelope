@@ -41,6 +41,7 @@ import {
 } from './geometry';
 import { toLocal, type LngLat } from './project';
 import earcut from 'earcut';
+import { areaText, rowValues } from './display';
 import type {
   AppliedRule,
   Check,
@@ -506,6 +507,28 @@ function breaksAssumptions(floors: Design['floors'], height: number): boolean {
   return false;
 }
 
+/** The search's floor-area target (not a legal test): at most the cap, on the exact area. */
+export const withinTarget = (gfa: number, cap: number) => gfa <= cap;
+
+/**
+ * Cut a sliver off the back (road-far side) of the top floor until the total
+ * floor area meets the target. Only removes area inside the plate, so the
+ * design stays inside its footprint; every check is re-run on the result.
+ */
+function trimToTarget(s: Site, floors: Design['floors'], target: number): Design['floors'] | null {
+  const fl = floors.map((f) => ({ ...f }));
+  const total = () => fl.reduce((a, f) => a + area(f.ring), 0);
+  for (let i = 0; i < 8 && !withinTarget(total(), target); i++) {
+    const top = fl[fl.length - 1];
+    const b = boundsUV(s.front, top.ring);
+    const cut = b.v1 - ((total() - target) / Math.max(b.u1 - b.u0, 1)) * 1.02 - 1e-4;
+    const r = intersect(top.ring, rectUV(s.front, -1e4, 1e4, -1e4, cut));
+    if (!r || area(r) < 36) return null;
+    fl[fl.length - 1] = { ...top, ring: r };
+  }
+  return withinTarget(total(), target) ? fl : null;
+}
+
 /** A candidate dropped because a calculation failed or threw (decision 7). */
 export interface Disqualified { regime: Regime; floors: number; gfa: number; reason: string }
 
@@ -611,6 +634,15 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
       if (!floors) return;
       m = measureFloors(s, floors);
       if (m.regime !== regime) return; // class must match the regime it was built for
+      // Block 2: the exact area must meet the target the candidate was built for.
+      // Exact clipping can land a little over the estimate: trim the top floor.
+      const target = capped.includes(c) ? uncapped : cap;
+      if (!withinTarget(m.gfa, target)) {
+        floors = trimToTarget(s, floors, target);
+        if (!floors) return;
+        m = measureFloors(s, floors);
+        if (m.regime !== regime || !withinTarget(m.gfa, target)) return;
+      }
       checks = runChecks(s, m);
     } catch (err) {
       // Decision 7: a calculation that throws disqualifies the candidate; never a silent 'manual'.
@@ -677,7 +709,7 @@ function toDesign(c: Candidate, id: 'A' | 'B', goal: string): Design {
 
 function goalOf(c: Candidate, role: 'A' | 'B', A?: Candidate): string {
   const cls = c.m.cls.highRise ? 'high-rise' : c.m.cls.extraLarge ? 'extra-large' : 'under 23 m and under 10,000 m2';
-  const base = `${fmt(c.m.gfa)} m2 in ${c.m.storeys} floors, ${fmt(c.m.height, 1)} m, ${cls}`;
+  const base = `${areaText(c.m.gfa)} m2 in ${c.m.storeys} floors, ${fmt(c.m.height, 1)} m, ${cls}`;
   if (role === 'A') return `Most floor area: ${base}.`;
   if (A && c.regime !== A.regime) return `Best design in the other size class: ${base}.`;
   return `Most planted ground within 10% of A's area: ${base}.`;
@@ -803,7 +835,7 @@ function appliedRules(s: Site, rejected: Candidate | null): AppliedRule[] {
     let value: number | null = null, unit = '', formula = '';
     let note: string | undefined;
     switch (id) {
-      case 'Z10-FAR': value = s.zone.far * s.plotArea; unit = 'm2'; formula = `${s.zone.far} x ${fmt(s.plotArea)} m2`; break;
+      case 'Z10-FAR': value = s.zone.far * s.plotArea; unit = 'm2'; formula = `${s.zone.far} x ${areaText(s.plotArea)} m2`; break;
       case 'Z10-OSR': value = s.zone.osr * 100; unit = '% of floor area'; formula = 'open ground / floor area'; break;
       case 'Z10-PLANTED': value = s.zone.plantedShare * 100; unit = '% of required open space'; formula = 'permeable, planted'; break;
       case 'Z10-USE-OFFICE': case 'Z10-USE-HOTEL': value = paramsOf(id).minRoad as number; unit = 'm road'; formula = 'road >= 12 m or station <= 500 m';
@@ -824,7 +856,8 @@ function appliedRules(s: Site, rejected: Candidate | null): AppliedRule[] {
     if (s.use === 'hotel' && id === 'Z10-USE-HOTEL') note = 'Hotels are out of scope for this tool: no hotel design is searched or offered.';
     const f = fails.get(id);
     if (f) {
-      const extra = `The largest design the search rejected (${fmt(rejected!.m.gfa)} m2, ${fmt(rejected!.m.height, 1)} m) fails this: ${f.label}: measured ${f.measured === null ? '-' : fmt(f.measured, 2)} ${f.unit}, needs ${f.compare} ${f.limit === null ? '-' : fmt(f.limit, 2)}.`;
+      const fv = rowValues(f);
+      const extra = `The largest design the search rejected (${areaText(rejected!.m.gfa)} m2, ${fmt(rejected!.m.height, 1)} m) fails this: ${f.label}: measured ${fv.measured} ${f.unit}, needs ${f.compare} ${fv.limit}.`;
       note = note ? `${note} ${extra}` : extra;
     }
     out.push({ ruleId: id, name: r.name, value, unit, formula, source: r.source, ruleStatus: r.status, active: s.on(id), note });

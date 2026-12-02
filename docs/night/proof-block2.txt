@@ -1,0 +1,12 @@
+# Block 2, tests written first
+     × no tolerance below the line: 9,999.9999995 m2 is still under 4ms
+     × a 9,999.85 m2 design is over a 9,999 target; 9,999.00 is within 1ms
+     × Soi 39 plot, 8 m (reported 9,999.85 on 3 Dec): every design is at most 9,999 m2 exactly 24ms
+Error: Cannot find module '../format' imported from /Users/amoghbajpai/Projects/gm-assignment/src/ui/__tests__/format.test.ts
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected true to be false // Object.is equality
+TypeError: withinTarget is not a function
+AssertionError: expected 9999.851937950481 to be less than or equal to 9999
+      Tests  3 failed | 3 passed (6)
+# After
+      Tests  204 passed | 1 skipped (205)
