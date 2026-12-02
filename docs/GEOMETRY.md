@@ -42,7 +42,9 @@ Case A. Plot 40 x 60 m, road 12 m, housing.
 - Open space for OSR at full FAR   4% x 19,200 = 768 m2
 - Planted ground                   half of that = 384 m2
 - Open ground, 30% of plot         720 m2
-- Parking at full FAR              19,200 / 120 = 160 spaces, about 4,480 m2
+- Parking at full FAR              on non-parking floor area (decision 2, ASSUMED):
+                                   F + 28 x ceil(F / 120) <= 19,200 -> F 15,560 m2 of flats,
+                                   130 spaces, 3,640 m2 of parking
 - Road check                       12 m >= 10 m, frontage 40 m >= 12 m: pass
 
 Case B. Same plot, road 8 m.

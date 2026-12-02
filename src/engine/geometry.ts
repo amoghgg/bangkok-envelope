@@ -159,6 +159,39 @@ export function buildableFootprint(ring: Ring, d: number[]): Ring | null {
   return fp && area(fp) >= 36 ? fp : null;
 }
 
+function multiArea(m: MultiPolygon): number {
+  let a = 0;
+  for (const poly of m) poly.forEach((r, k) => (a += (k === 0 ? 1 : -1) * area(r.slice(0, -1) as Ring)));
+  return a;
+}
+
+/**
+ * Ground taken by a fire road of width w round the building (parameter
+ * fireRoadGround = ringRoundBuilding): the plate grown by w with square
+ * corners (as in cases.notes.md fixture arithmetic, corners 4 x w^2),
+ * clipped to the plot, minus the plate. null if it cannot be computed.
+ */
+export function fireRingArea(plate: Ring, plot: Ring, f: Frame, w: number): number | null {
+  try {
+    const r = ccw(plate);
+    const parts: PcPolygon[] = [pc(r)];
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i];
+      const b = r[(i + 1) % r.length];
+      const e = unit(sub(b, a));
+      const out: Pt = [e[1], -e[0]];
+      parts.push(pc([a, b, add(b, mul(out, w)), add(a, mul(out, w))]));
+      const c = (du: number, dv: number) => add(a, add(mul(f.t, du), mul(f.n, dv)));
+      parts.push(pc([c(-w, -w), c(w, -w), c(w, w), c(-w, w)]));
+    }
+    const grown = polygonClipping.union(parts[0], ...parts.slice(1));
+    const inPlot = polygonClipping.intersection(grown, pc(ccw(plot)));
+    return Math.max(0, multiArea(inPlot) - area(r));
+  } catch {
+    return null;
+  }
+}
+
 /** Min distance between a plate and a set of plot edges (both directions). */
 export function minDistToEdges(plate: Ring, ring: Ring, edges: number[]): number {
   let m = Infinity;

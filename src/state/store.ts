@@ -5,11 +5,12 @@ import { toLocal, type LngLat } from './localFrame'
 import { zonesForPolygon } from '../data/zoning'
 import { frontGroup, groupVertices } from './frontage'
 import { nearestStationDistance } from '../data/stations'
+import { parameterDefaults } from '../rules/schema'
 
 /** Metres from the plot to the nearest bundled station (CP2556 ข้อ 37), or null if unknown. */
 function stationFor(ring: LngLat[] | null): number | null {
   if (!ring) return null
-  const d = nearestStationDistance(ring)
+  const d = nearestStationDistance(ring, parameterDefaults.stationDistanceTo as 'nearestPlatform' | 'stationPoint')
   return Number.isFinite(d) ? d : null
 }
 
@@ -68,6 +69,8 @@ export interface AppState {
   setFrontEdge(i: number | null): void
   setFrontWidth(w: number | null): void
   setUse(u: Use): void
+  setFloorHeight(h: number): void
+  setOverrun(h: number): void
   setShownDesign(d: 'A' | 'B' | 'none'): void
   setMessage(m: string | null): void
 }
@@ -109,8 +112,9 @@ export const useStore = create<AppState>()((set, get) => ({
   zone: ZONE_Y10,
   zoneNote: null,
   use: 'condo',
-  floorHeight: 3.0,
-  overrun: 1.5,
+  // Defaults from rules.json parameters; both are inputs in the panel.
+  floorHeight: parameterDefaults.floorHeight as number,
+  overrun: parameterDefaults.overrun as number,
   active: {},
   nearestStationM: null,
   units: null,
@@ -147,6 +151,8 @@ export const useStore = create<AppState>()((set, get) => ({
     set({ frontWidth: w, roads: deriveRoads(get().plotRing, get().frontEdge, w) })
   },
   setUse: (use) => set({ use }),
+  setFloorHeight: (floorHeight) => set({ floorHeight }),
+  setOverrun: (overrun) => set({ overrun }),
   setShownDesign: (shownDesign) => set({ shownDesign }),
   setMessage: (message) => set({ message }),
 }))

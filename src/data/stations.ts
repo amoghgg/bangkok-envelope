@@ -50,7 +50,14 @@ export function nearestStation(ring: LngLat[]): NearestStation | null {
   return best;
 }
 
-/** Minimum distance in metres from the plot polygon to any station or platform. */
-export function nearestStationDistance(ring: LngLat[]): number {
-  return nearestStation(ring)?.distanceM ?? Infinity;
+/**
+ * Distance in metres from the plot polygon to the nearest station, measured
+ * as rules.json parameter stationDistanceTo says: 'nearestPlatform' = the
+ * nearest of platforms and station nodes; 'stationPoint' = station nodes only.
+ */
+export function nearestStationDistance(ring: LngLat[], to: 'nearestPlatform' | 'stationPoint' = 'nearestPlatform'): number {
+  if (to === 'nearestPlatform') return nearestStation(ring)?.distanceM ?? Infinity;
+  let best = Infinity;
+  for (const f of stationFeatures()) if (f.properties.kind === 'station') best = Math.min(best, distTo(ring, f));
+  return best;
 }

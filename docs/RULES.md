@@ -78,11 +78,19 @@ The detailed reading is in docs/CHALLENGE.md in the repo.
   and the per-use rate. Per-use rates for office and hotel are NOT
   verified, so use 1 per 120 m2 for all uses and label it.
   Condo units of 60 m2 or more: 1 per unit (BMA ข้อ 84(3)).
-- About 1 space per 120 m2: 12,800 m2 needs about 107 spaces.
+- Basis (decision 2, 3 Dec)                                       ASSUMED
+  The 1 per 120 m2 is taken on the NON-PARKING floor area (rules.json
+  parkingBasis = nonParkingGfa). Parking sits inside the building and counts
+  in the floor area, so a total T splits into flats F and parking:
+  largest whole F with F + 28 x ceil(F / 120) <= T.
+  12,800 m2 total -> F 10,364, 87 spaces, 2,436 m2 of parking
+  (10,365 would need 87 spaces and total 12,801).
 - Roughly 25% of the floor area. Cannot be left out of a design.
 
 ## Still assumed
-- Lift overrun: 1.5 m above the top floor.
+- Lift overrun: 3 m above the top floor (decision 1, 3 Dec). rules.json still
+  holds 1.5 until Amogh changes that value; cases.json at 3 m is on branch
+  cases-overrun-3m awaiting approval.
 - Floor-to-floor: 3.0 m for a condo.
 - Area per parking space including aisles: 28 m2.
 

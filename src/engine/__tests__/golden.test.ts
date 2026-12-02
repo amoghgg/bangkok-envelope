@@ -12,7 +12,11 @@ const file = parseCases(raw);
 interface CaseIn { plot: Ring; roads: Road[]; use: Use; units: number | null; nearestStationM: number | null }
 
 function value(key: string, c: CaseIn, design?: { floors: number; gfa: number; height: number; topPlate?: number[] }): unknown {
-  const a = analyse(c.plot, c.roads, { use: c.use, units: c.units, nearestStationM: c.nearestStationM });
+  const a = analyse(c.plot, c.roads, {
+    use: c.use, units: c.units, nearestStationM: c.nearestStationM,
+    // The case's own defaults (cases.json "defaults"), not rules.json.
+    floorHeight: file.defaults.floorHeight as number, overrun: file.defaults.overrun as number,
+  });
   const w = c.roads[0].width;
   const frontage = a.frontage;
   const fp = (r: 'small' | 'large') => a.regime[r]!;

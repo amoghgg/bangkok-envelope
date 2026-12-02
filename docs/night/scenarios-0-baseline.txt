@@ -1,0 +1,137 @@
+=== rect road 8 condo: error null capacity {"byEnvelope":11760,"byFar":19200,"byClass":9999,"binding":"class"}
+Design A [small] gfa 9998.94 h 19.5 floors 6 open 733.51 planted 733.51 parking 68
+  pass   Z10-FAR         9998.94 <= 19200 m2
+  pass   Z10-OSR         733.51 >= 399.96 m2
+  pass   Z10-PLANTED     733.51 >= 199.98 m2
+  pass   R-CLASS-HIGH    19.5 < 23 m
+  pass   R-CLASS-XL      9998.94 < 10000 m2
+  pass   R-55-cl41       2 >= 2 m
+  pass   R-55-cl44       19.5 <= 20 m
+  pass   R-55-cl33       733.51 >= 499.95 m2
+  pass   BMA-52-1        733.51 >= 720 m2
+  pass   BMA-55          2 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  manual PARK-BMA        68 >= 68 spaces
+  manual EIA-FLAG        9998.94 < 4000 m2
+Design B [small] gfa 9594.38 h 22.5 floors 7 open 1029.37 planted 1029.37 parking 65
+  pass   Z10-FAR         9594.38 <= 19200 m2
+  pass   Z10-OSR         1029.37 >= 383.78 m2
+  pass   Z10-PLANTED     1029.37 >= 191.89 m2
+  pass   R-CLASS-HIGH    22.5 < 23 m
+  pass   R-CLASS-XL      9594.38 < 10000 m2
+  pass   R-55-cl41       3.25 >= 2 m
+  pass   R-55-cl44       22.5 <= 22.5 m
+  pass   R-55-cl33       1029.37 >= 411.19 m2
+  pass   BMA-52-1        1029.37 >= 720 m2
+  pass   BMA-55          3 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  manual PARK-BMA        65 >= 65 spaces
+  manual EIA-FLAG        9594.38 < 4000 m2
+=== rect road 12 condo: error null capacity {"byEnvelope":36288,"byFar":19200,"byClass":null,"binding":"FAR"}
+Design A [large] gfa 18837 h 46.5 floors 15 open 1056 planted 816 parking 128
+  pass   Z10-FAR         18837 <= 19200 m2
+  pass   Z10-OSR         1056 >= 753.48 m2
+  pass   Z10-PLANTED     816 >= 376.74 m2
+  pass   R-33-road       12 >= 10 m
+  pass   R-33-road       40 >= 12 m
+  manual R-33-onward     - >= - 
+  manual R-33-strip      - >= 12 m
+  manual R-33-cl3        - >= 6 m
+  pass   R-33-cl4        6 >= 6 m
+  pass   R-33-cl6        1056 >= 720 m2
+  pass   R-33-roof       27.95 >= 10 m
+  manual R-33-2021       - >= - 
+  pass   R-55-cl41       6 >= 1.2 m
+  pass   R-55-cl44       46.5 <= 46.5 m
+  pass   R-55-cl33       1056 >= 403.2 m2
+  pass   BMA-52-1        1056 >= 720 m2
+  pass   BMA-55          6 >= 2 m
+  manual PARK-BMA        128 >= 128 spaces
+  manual EIA-FLAG        18837 < 4000 m2
+Design B [small] gfa 9998.94 h 19.5 floors 6 open 733.51 planted 733.51 parking 68
+  pass   Z10-FAR         9998.94 <= 19200 m2
+  pass   Z10-OSR         733.51 >= 399.96 m2
+  pass   Z10-PLANTED     733.51 >= 199.98 m2
+  pass   R-CLASS-HIGH    19.5 < 23 m
+  pass   R-CLASS-XL      9998.94 < 10000 m2
+  pass   R-55-cl41       2 >= 1.2 m
+  pass   R-55-cl44       19.5 <= 28 m
+  pass   R-55-cl33       733.51 >= 499.95 m2
+  pass   BMA-52-1        733.51 >= 720 m2
+  pass   BMA-55          2 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  manual PARK-BMA        68 >= 68 spaces
+  manual EIA-FLAG        9998.94 < 4000 m2
+=== rect road 10 office stn 1100: error null capacity {"byEnvelope":34496,"byFar":19200,"byClass":null,"binding":"FAR"}
+Design A [small] gfa 9998.94 h 19.5 floors 6 open 733.51 planted 733.51 parking 68
+  pass   Z10-FAR         9998.94 <= 19200 m2
+  pass   Z10-OSR         733.51 >= 399.96 m2
+  pass   Z10-PLANTED     733.51 >= 199.98 m2
+  pass   Z10-USE-OFFICE  9998.94 <= 10000 m2
+  pass   R-CLASS-HIGH    19.5 < 23 m
+  pass   R-CLASS-XL      9998.94 < 10000 m2
+  pass   R-55-cl41       2 >= 1 m
+  pass   R-55-cl44       19.5 <= 24 m
+  pass   R-55-cl33       733.51 >= 166.65 m2
+  pass   BMA-55          2 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  pass   PARK-BMA        68 >= 68 spaces
+  manual EIA-FLAG        9998.94 < 4000 m2
+Design B [large] gfa 9999.95 h 106.5 floors 35 open 2114.29 planted 1874.29 parking 68
+  pass   Z10-FAR         9999.95 <= 19200 m2
+  pass   Z10-OSR         2114.29 >= 400 m2
+  pass   Z10-PLANTED     1874.29 >= 200 m2
+  pass   Z10-USE-OFFICE  9999.95 <= 10000 m2
+  pass   R-33-road       10 >= 10 m
+  pass   R-33-road       40 >= 12 m
+  manual R-33-onward     - >= - 
+  manual R-33-strip      - >= 12 m
+  manual R-33-cl3        - >= 6 m
+  pass   R-33-cl4        6 >= 6 m
+  pass   R-33-cl6        2114.29 >= 240 m2
+  pass   R-33-roof       10.2 >= 10 m
+  manual R-33-2021       - >= - 
+  pass   R-55-cl41       43.25 >= 1 m
+  pass   R-55-cl44       106.5 <= 106.5 m
+  pass   R-55-cl33       2114.29 >= 28.57 m2
+  pass   BMA-55          6 >= 2 m
+  pass   PARK-BMA        68 >= 68 spaces
+  manual EIA-FLAG        9999.95 < 4000 m2
+Rejected 19199.95 76.5: Z10-USE-OFFICE
+=== rect road 10 office stn 400: error null capacity {"byEnvelope":34496,"byFar":19200,"byClass":null,"binding":"FAR"}
+Design A [large] gfa 19054 h 49.5 floors 16 open 1056 planted 816 parking 129
+  pass   Z10-FAR         19054 <= 19200 m2
+  pass   Z10-OSR         1056 >= 762.16 m2
+  pass   Z10-PLANTED     816 >= 381.08 m2
+  pass   Z10-USE-OFFICE  10 >= 12 m
+  pass   R-33-road       10 >= 10 m
+  pass   R-33-road       40 >= 12 m
+  manual R-33-onward     - >= - 
+  manual R-33-strip      - >= 12 m
+  manual R-33-cl3        - >= 6 m
+  pass   R-33-cl4        6 >= 6 m
+  pass   R-33-cl6        1056 >= 240 m2
+  pass   R-33-roof       27.95 >= 10 m
+  manual R-33-2021       - >= - 
+  pass   R-55-cl41       6 >= 1 m
+  pass   R-55-cl44       49.5 <= 49.5 m
+  pass   R-55-cl33       1056 >= 134.4 m2
+  pass   BMA-55          6 >= 2 m
+  pass   PARK-BMA        129 >= 129 spaces
+  manual EIA-FLAG        19054 < 4000 m2
+Design B [small] gfa 9998.94 h 19.5 floors 6 open 733.51 planted 733.51 parking 68
+  pass   Z10-FAR         9998.94 <= 19200 m2
+  pass   Z10-OSR         733.51 >= 399.96 m2
+  pass   Z10-PLANTED     733.51 >= 199.98 m2
+  pass   Z10-USE-OFFICE  9998.94 <= 10000 m2
+  pass   R-CLASS-HIGH    19.5 < 23 m
+  pass   R-CLASS-XL      9998.94 < 10000 m2
+  pass   R-55-cl41       2 >= 1 m
+  pass   R-55-cl44       19.5 <= 24 m
+  pass   R-55-cl33       733.51 >= 166.65 m2
+  pass   BMA-55          2 >= 2 m
+  pass   R-SMALL-SIDE    3 >= 3 m
+  pass   PARK-BMA        68 >= 68 spaces
+  manual EIA-FLAG        9998.94 < 4000 m2
+=== L road 12 condo: error no-legal-design capacity {"byEnvelope":16650.119536452083,"byFar":14400,"byClass":null,"binding":"FAR"}
+Rejected 10268.04 55.5: R-33-cl4, R-33-roof

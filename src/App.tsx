@@ -27,6 +27,8 @@ export default function App() {
   const message = useStore((s) => s.message)
   const shownDesign = useStore((s) => s.shownDesign)
   const zoneNote = useStore((s) => s.zoneNote)
+  const floorHeight = useStore((s) => s.floorHeight)
+  const overrun = useStore((s) => s.overrun)
   const zone = useStore((s) => s.zone)
   const [isTop, setIsTop] = useState(true)
 
@@ -109,8 +111,19 @@ export default function App() {
             <select value={use} onChange={(e) => useStore.getState().setUse(e.target.value as Use)}>
               <option value="condo">condo</option>
               <option value="office">office</option>
-              <option value="hotel">hotel</option>
             </select>
+          </label>
+        </p>
+        <p>
+          <label>
+            Floor-to-floor (m){' '}
+            <input type="number" min={2.5} max={6} step={0.1} value={floorHeight} style={{ width: 60 }}
+              onChange={(e) => { const v = Number(e.target.value); if (v >= 2.5 && v <= 6) useStore.getState().setFloorHeight(v) }} />
+          </label>{' '}
+          <label>
+            Lift overrun (m){' '}
+            <input type="number" min={0} max={8} step={0.5} value={overrun} style={{ width: 60 }}
+              onChange={(e) => { const v = Number(e.target.value); if (v >= 0 && v <= 8) useStore.getState().setOverrun(v) }} />
           </label>
         </p>
         <p>
