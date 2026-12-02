@@ -21,6 +21,29 @@ export const STYLE_URLS = [
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
 
 const CENTER: [number, number] = [100.5735, 13.74] // Sukhumvit Soi 39
+const TILT = 55
+
+/** Camera helpers: draw in a flat top view, look at results in 3D. */
+let mapRef: MlMap | null = null
+export const camera = {
+  top() {
+    mapRef?.easeTo({ pitch: 0, bearing: 0, duration: 600 })
+  },
+  tilt() {
+    mapRef?.easeTo({ pitch: TILT, duration: 600 })
+  },
+  isTop: () => (mapRef ? mapRef.getPitch() < 5 : false),
+  demoArea() {
+    mapRef?.flyTo({ center: CENTER, zoom: 16.5, pitch: 0, bearing: 0, duration: 1200 })
+  },
+  onPitch(fn: (top: boolean) => void) {
+    if (!mapRef) return () => {}
+    const m = mapRef
+    const h = () => fn(m.getPitch() < 5)
+    m.on('pitchend', h)
+    return () => m.off('pitchend', h)
+  },
+}
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 async function loadStyle(): Promise<{ style: StyleSpecification; url: string } | null> {
@@ -161,10 +184,11 @@ export default function MapView({ onReady }: MapViewProps) {
         style: loaded.style,
         center: CENTER,
         zoom: 16.5,
-        pitch: 55,
+        pitch: 0,
         maxPitch: 75,
       })
       map = m
+      mapRef = m
       m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
 
       m.on('load', () => {
@@ -174,6 +198,7 @@ export default function MapView({ onReady }: MapViewProps) {
         draw = createDraw(m, {
           onPlot: (ring) => useStore.getState().setPlot(ring),
           onReject: (msg) => useStore.getState().setMessage(msg),
+          onFinished: () => camera.top(),
         })
         // Keep the fronting-edge highlight above Terra Draw's outline.
         m.moveLayer('front-edge')
@@ -204,6 +229,7 @@ export default function MapView({ onReady }: MapViewProps) {
       unsub?.()
       draw?.stop()
       map?.remove()
+      mapRef = null
     }
   }, [])
 

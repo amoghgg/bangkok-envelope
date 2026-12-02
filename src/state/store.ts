@@ -2,6 +2,7 @@
 import { create } from 'zustand'
 import { createEngineClient, type EngineInput, type EngineOutput, type EngineRoad, type RuleId, type Use } from './engineClient'
 import { toLocal, type LngLat } from './localFrame'
+import { zonesForPolygon } from '../data/zoning'
 
 /** LLD section 6: the engine's Road plus where the width came from. */
 export interface Road extends EngineRoad {
@@ -14,6 +15,19 @@ export type Zone = EngineInput['zone']
 // Placeholder until Agent 8's bundled zoning slice decides the zone.
 export const ZONE_Y10: Zone = { id: 'ย.10', far: 8, osr: 0.04, plantedShare: 0.5 }
 
+/** Which zone the plot is in, or why it cannot be assessed. */
+export function zoneFor(ring: LngLat[] | null): { zone: Zone | null; note: string | null } {
+  if (!ring) return { zone: ZONE_Y10, note: null }
+  const zones = zonesForPolygon(ring)
+  if (zones.length === 0)
+    return { zone: null, note: 'This plot is outside the demo area. Zoning is bundled only for Sukhumvit between Asok and Thonglor. Use "Go to demo area".' }
+  if (zones.length > 1)
+    return { zone: null, note: `This plot crosses a zone boundary (${zones.join(' and ')}). Draw it inside one zone.` }
+  if (zones[0] !== ZONE_Y10.id)
+    return { zone: null, note: `This plot is in zone ${zones[0]}. The tool assesses zone ย.10 only; its FAR and use rules differ.` }
+  return { zone: ZONE_Y10, note: null }
+}
+
 export interface AppState {
   /** GeoJSON polygon (closed once, as GeoJSON requires), counter-clockwise. */
   plot: GeoJSON.Polygon | null
@@ -24,6 +38,8 @@ export interface AppState {
   frontWidth: number | null
   roads: Road[]
   zone: Zone | null
+  /** Why the plot cannot be assessed (outside the demo area, two zones, wrong zone). */
+  zoneNote: string | null
   use: Use
   floorHeight: number
   overrun: number
@@ -62,6 +78,7 @@ export const useStore = create<AppState>()((set, get) => ({
   frontWidth: null,
   roads: [],
   zone: ZONE_Y10,
+  zoneNote: null,
   use: 'condo',
   floorHeight: 3.0,
   overrun: 1.5,
@@ -77,12 +94,15 @@ export const useStore = create<AppState>()((set, get) => ({
     const prev = get().plotRing
     // Keep the chosen front edge only if the vertex count is unchanged (a drag).
     const keepEdge = ring && prev && prev.length === ring.length ? get().frontEdge : null
+    const z = zoneFor(ring)
     set({
+      zone: z.zone,
+      zoneNote: z.note,
       plotRing: ring,
       plot: ring ? { type: 'Polygon', coordinates: [[...ring, ring[0]]] } : null,
       frontEdge: keepEdge,
       roads: deriveRoads(ring, keepEdge, get().frontWidth),
-      output: ring ? get().output : null,
+      output: ring && z.zone ? get().output : null,
       shownDesign: ring ? get().shownDesign : 'none',
     })
   },

@@ -2,7 +2,7 @@
 // engine worker, floors, and a plain JSON dump of the checks.
 // Agent 9 replaces the side panel with src/ui/.
 import { useEffect, useRef, useState } from 'react'
-import MapView from './map/MapView'
+import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
 import { connectEngine, useStore } from './state/store'
 import type { Use } from './state/engineClient'
@@ -22,13 +22,21 @@ export default function App() {
   const status = useStore((s) => s.status)
   const message = useStore((s) => s.message)
   const shownDesign = useStore((s) => s.shownDesign)
+  const zoneNote = useStore((s) => s.zoneNote)
+  const zone = useStore((s) => s.zone)
+  const [isTop, setIsTop] = useState(true)
+
+  useEffect(() => (drawReady ? camera.onPitch(setIsTop) : undefined), [drawReady])
 
   useEffect(() => connectEngine(), [])
 
   const applyWidth = (text: string) => {
     setWidthText(text)
     const w = Number(text)
-    useStore.getState().setFrontWidth(text.trim() !== '' && Number.isFinite(w) && w > 0 ? w : null)
+    const ok = text.trim() !== '' && Number.isFinite(w) && w > 0
+    useStore.getState().setFrontWidth(ok ? w : null)
+    // Plot and road are set: show the result in 3D.
+    if (ok && camera.isTop()) camera.tilt()
   }
 
   const design = output?.designs.find((d) => d.id === shownDesign)
@@ -46,10 +54,21 @@ export default function App() {
         <h1 style={{ fontSize: 18, margin: '0 0 8px' }}>Bangkok envelope (skeleton)</h1>
         <p>{step}</p>
         <p>
-          <button type="button" disabled={!drawReady} onClick={() => drawRef.current?.startDrawing()}>Draw plot</button>{' '}
+          <button type="button" disabled={!drawReady} onClick={() => { camera.top(); drawRef.current?.startDrawing() }}>Draw plot</button>{' '}
           <button type="button" disabled={!drawReady || !plotRing} onClick={() => drawRef.current?.clear()}>Clear</button>
         </p>
+        <p>
+          <button type="button" disabled={!drawReady} onClick={() => (isTop ? camera.tilt() : camera.top())}>
+            {isTop ? '3D view' : 'Top view'}
+          </button>{' '}
+          <button type="button" disabled={!drawReady} onClick={() => camera.demoArea()}>Go to demo area</button>
+        </p>
+        <p style={{ fontSize: 13, color: '#555' }}>
+          Draw in the top view; the map tilts to 3D once the road width is set. Right-drag (or Ctrl-drag) rotates and tilts the camera; the plot itself stays flat on the ground.
+        </p>
         {message && <p role="alert" style={{ color: '#b00020' }}>{message}</p>}
+        {zoneNote && <p role="alert" style={{ color: '#b00020' }}>{zoneNote}</p>}
+        {plotRing && zone && <p>Zone: {zone.id} (FAR {zone.far}, open space {zone.osr * 100}% of floor area)</p>}
 
         <p>Fronting edge: {frontEdge === null ? 'not chosen' : `edge ${frontEdge + 1}`}</p>
         <label>

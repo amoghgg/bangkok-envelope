@@ -20,6 +20,8 @@ import type { LngLat } from '../state/localFrame'
 export interface DrawCallbacks {
   /** A valid, normalised plot ring (open, counter-clockwise), or null when cleared. */
   onPlot(ring: LngLat[] | null): void
+  /** Called once when a new polygon is closed. */
+  onFinished?(): void
   /** A sentence explaining why the drawn or edited plot was refused; null clears it. */
   onReject(message: string | null): void
 }
@@ -101,6 +103,7 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
       plotId = id
       draw.setMode('select')
       draw.selectFeature(id)
+      cb.onFinished?.()
     }
     if (id === plotId) publish(id)
   })
