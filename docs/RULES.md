@@ -88,9 +88,9 @@ The detailed reading is in docs/CHALLENGE.md in the repo.
 - Roughly 25% of the floor area. Cannot be left out of a design.
 
 ## Still assumed
-- Lift overrun: 3 m above the top floor (decision 1, 3 Dec). rules.json still
-  holds 1.5 until Amogh changes that value; cases.json at 3 m is on branch
-  cases-overrun-3m awaiting approval.
+- Lift overrun: 3 m above the top floor (decision 1, 3 Dec); rules.json
+  overrun = 3. cases.json at 3 m is on branch cases-overrun-3m awaiting
+  approval. Whether MR 68 excludes some rooftop structures is still open.
 - Floor-to-floor: 3.0 m for a condo.
 - Area per parking space including aisles: 28 m2.
 

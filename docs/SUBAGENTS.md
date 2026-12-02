@@ -1,5 +1,11 @@
 # Ten subagents: who builds what
 
+> Status 3 Dec 2026: this is the original build plan. The fixture files it mentions
+> (fixtures/output.caseA.json, output.caseB.json, input.cases.json, scripts/make_fixtures.cjs)
+> were deleted on 3 Dec (decision 6): the real engine is connected, so nothing works
+> against fixtures any more.
+
+
 Each subagent starts with no memory of this planning. So every
 assignment names the documents to read, the files it owns, what it
 hands over and how it is judged. No two agents may write the same file.
@@ -35,10 +41,10 @@ real engine lands, so nobody waits.
 ## Agent 1. Ledger and contracts
 
 - Mission: turn the documents into the three files everyone else obeys.
-- Owns: src/rules/, src/engine/types.ts, src/engine/__tests__/cases.json, fixtures/
+- Owns: src/rules/, src/engine/types.ts, src/engine/__tests__/cases.json, fixtures/ (fixtures deleted 3 Dec)
 - Reads: RULES.md, GEOMETRY.md, LLD.md sections 2 to 4, EDGE-CASES.md section 1
 - Depends on: nothing. Runs first, alone.
-- Hands over: rules.json with schema and selectRules(); types.ts; golden cases A to E plus both sides of every threshold; fixtures/output.caseA.json and output.caseB.json so UI and map agents can work before the engine exists.
+- Hands over: rules.json with schema and selectRules(); types.ts; golden cases A to E plus both sides of every threshold; fixtures/output.caseA.json and output.caseB.json so UI and map agents can work before the engine exists (deleted 3 Dec, decision 6).
 - Done when: the schema parses the ledger; every number is traced to a line in RULES.md; every expected value has its arithmetic written out.
 - Watch: open legal questions become boolean parameters, not guesses. ASSUMED and MANUAL REVIEW statuses carry through.
 

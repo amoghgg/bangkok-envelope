@@ -81,3 +81,23 @@ export function AssumptionsNote({ design, drops }: { design: Design; drops: Engi
     </p>
   )
 }
+
+/** Block 5: candidates the search dropped because a calculation failed, grouped by reason. */
+export function disqualifiedSummary(list: EngineOutput['disqualified']): { total: number; reasons: { reason: string; count: number }[] } | null {
+  if (list.length === 0) return null
+  const by = new Map<string, number>()
+  for (const d of list) by.set(d.reason, (by.get(d.reason) ?? 0) + 1)
+  const reasons = [...by].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason))
+  return { total: list.length, reasons }
+}
+
+export function DisqualifiedNote({ list }: { list: EngineOutput['disqualified'] }) {
+  const s = disqualifiedSummary(list)
+  if (!s) return null
+  return (
+    <p style={{ fontSize: 13 }}>
+      <strong>{s.total} candidate{s.total === 1 ? '' : 's'} disqualified</strong> because a calculation failed (not offered):{' '}
+      {s.reasons.map((r, i) => <span key={i}>{i > 0 && '; '}{r.reason} ({r.count})</span>)}.
+    </p>
+  )
+}

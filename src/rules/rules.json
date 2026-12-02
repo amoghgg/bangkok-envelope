@@ -17,7 +17,7 @@
       "unit": "m",
       "source": "RULES.md 'Still assumed'; GEOMETRY.md test-case header",
       "status": "ASSUMED",
-      "note": "CHALLENGE.md B.3 says 'assume 3 m' for rooftop structures; the lead's brief and GEOMETRY.md use 1.5. Flagged, not resolved."
+      "note": "3 m, decided by Amogh on 3 Dec (decision 1). The MR 68 question (whether some rooftop structures are excluded from height) is still open."
     },
     {
       "id": "overrunCounts",

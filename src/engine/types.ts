@@ -149,10 +149,6 @@ export interface Output {
   error: EngineError | null;
 }
 
-/** JSON form of Output (fixtures): typed arrays become plain arrays. */
-export type OutputJson = Omit<Output, 'mesh'> & {
-  mesh: { positions: number[]; indices: number[] } | null;
-};
 
 /** LLD section 11. road-not-found is non-blocking. */
 export type EngineError =

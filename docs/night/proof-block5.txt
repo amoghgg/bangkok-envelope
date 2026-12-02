@@ -1,0 +1,7 @@
+# Block 5 disqualified summary, test first
+     × none: no line 2ms
+     × groups by reason with counts, most frequent first 0ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: disqualifiedSummary is not a function
+# After
+      Tests  211 passed | 1 skipped (212)

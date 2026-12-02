@@ -6,7 +6,7 @@ import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
 import { connectEngine, useStore } from './state/store'
 import { areaText } from './ui/format'
-import { ChecksTable, RulesList, errorSentence, AssumptionsNote } from './ui/Result'
+import { ChecksTable, RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
 import type { Use } from './state/engineClient'
 
 const SUGGESTED_WIDTH = 8
@@ -185,6 +185,7 @@ export default function App() {
           </p>
         )}
         {design && output && <AssumptionsNote design={design} drops={output.assumptionDrops} />}
+        {output && <DisqualifiedNote list={output.disqualified} />}
         {design && <ChecksTable checks={design.checks} />}
         {output && (
           <details open={output.designs.length === 0}>

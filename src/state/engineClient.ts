@@ -3,7 +3,7 @@
 // Types come from Agent 1's contract, src/engine/types.ts.
 import type { Input } from '../engine/types'
 import type { EngineResult } from '../engine/engine'
-export type { Pt, Ring, Use, RuleId, Regime, DesignClass, Check, Design, AppliedRule, Road as EngineRoad, OutputJson } from '../engine/types'
+export type { Pt, Ring, Use, RuleId, Regime, DesignClass, Check, Design, AppliedRule, Road as EngineRoad } from '../engine/types'
 
 export type EngineInput = Input
 /** What the worker sends: Output plus the engine's extras (rejected, disqualified, assumptionDrops). */
