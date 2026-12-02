@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
-import { connectEngine, useStore } from './state/store'
+import { connectEngine, useStore, ENGINE_IS_STUB } from './state/store'
 import type { Use } from './state/engineClient'
 
 const SUGGESTED_WIDTH = 8
@@ -16,6 +16,7 @@ export default function App() {
 
   const plotRing = useStore((s) => s.plotRing)
   const frontEdge = useStore((s) => s.frontEdge)
+  const frontEdges = useStore((s) => s.frontEdges)
   const frontWidth = useStore((s) => s.frontWidth)
   const use = useStore((s) => s.use)
   const output = useStore((s) => s.output)
@@ -74,7 +75,7 @@ export default function App() {
         {zoneNote && <p role="alert" style={{ color: '#b00020' }}>{zoneNote}</p>}
         {plotRing && zone && <p>Zone: {zone.id} (FAR {zone.far}, open space {zone.osr * 100}% of floor area)</p>}
 
-        <p>Fronting edge: {frontEdge === null ? 'not chosen' : `edge ${frontEdge + 1}`}</p>
+        <p>Road frontage: {frontEdge === null ? 'not chosen' : frontEdges.length > 1 ? `edges ${frontEdges.map((e) => e + 1).join(', ')} (near-straight, grouped)` : `edge ${frontEdge + 1}`}</p>
         <label>
           Road right-of-way width (m){' '}
           <input
@@ -114,9 +115,15 @@ export default function App() {
           </p>
         )}
         {design && <p>Design {design.id}: {design.goal}</p>}
-        <pre style={{ fontSize: 11, whiteSpace: 'pre-wrap' }}>
-          {output ? JSON.stringify(design?.checks ?? [], null, 2) : 'No result yet.'}
-        </pre>
+        {output && ENGINE_IS_STUB ? (
+          <p role="status" style={{ border: '2px solid #b00020', padding: 8, color: '#b00020' }}>
+            <b>Engine not connected yet.</b> Nothing is computed from your plot: no allowed space, no designs, and no rule has been checked. This page only proves the plumbing (drawing, road, zone, worker).
+          </p>
+        ) : (
+          <pre style={{ fontSize: 11, whiteSpace: 'pre-wrap' }}>
+            {output ? JSON.stringify(design?.checks ?? [], null, 2) : 'No result yet.'}
+          </pre>
+        )}
       </aside>
       <main style={{ position: 'relative', flex: 1 }}>
         <MapView

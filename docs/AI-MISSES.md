@@ -139,3 +139,22 @@ The repo is the source of truth.
     Overture adds no heights here: all 254 Overture heights come from OSM.
 35. Map-tile building ids are not OSM ids. OpenFreeMap merges every building with the same
     render_height into one MultiPolygon, so heights are joined by location, not by id.
+
+## Skeleton review (Amogh, in the browser), 3 Dec about 01:30 IST
+36. The skeleton showed green passes for inputs it never evaluated. The stub worker
+    echoed the hand-made Case A fixture, re-anchored at whatever plot was drawn. The
+    side panel listed that fixture's checks (pass, pass, ...) for a plot no rule had
+    been run on, and the map drew Case A's 40 x 60 m floors whatever shape was drawn.
+    The agent's report called this "stubbed", but nobody flagged that a stub must
+    never look like a verdict. Caught by Amogh drawing a real plot.
+    Fix: the stub now returns no designs, no checks and no footprint. The panel shows
+    "Engine not connected yet. Nothing is computed from your plot" until the real
+    engine replaces it (ENGINE_IS_STUB in src/state/store.ts).
+37. Designs were not clipped to the plot. Nothing stopped a design from being drawn
+    outside the buildable footprint. Fix: a render-time guard in MapView clips every
+    floor to output.footprint, and draws nothing when there is no footprint. This
+    holds whatever the engine returns.
+38. Clicking one edge of a near-straight frontage picked only that segment. A real
+    frontage drawn with an extra vertex is one road side. Fix: edges within 15
+    degrees of the clicked edge are grouped (as LLD classifyEdges says) and the whole
+    group is highlighted. The road line runs end to end along the group.

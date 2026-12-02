@@ -209,6 +209,10 @@ produces at most one compute per frame.
 | envelope        | deck.gl SimpleMeshLayer | output.mesh, anchored at the plot origin, positions in metres, 25% opacity |
 | draw            | Terra Draw           | editing handles                |
 
+design-floors is ALWAYS clipped to output.footprint at render time, and draws
+nothing when footprint is null (src/map/MapView.tsx floorsGeoJSON). Agent 7
+must keep this guard when moving layers into layers.ts.
+
 Buildings whose centroid lies inside the plot are filtered out of
 ctx-buildings so the site reads as empty.
 

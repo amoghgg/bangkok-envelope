@@ -3,6 +3,10 @@ import { create } from 'zustand'
 import { createEngineClient, type EngineInput, type EngineOutput, type EngineRoad, type RuleId, type Use } from './engineClient'
 import { toLocal, type LngLat } from './localFrame'
 import { zonesForPolygon } from '../data/zoning'
+import { frontGroup, groupVertices } from './frontage'
+
+/** True until Agent 5's engine replaces stubWorker.ts. The UI says so loudly. */
+export const ENGINE_IS_STUB = true
 
 /** LLD section 6: the engine's Road plus where the width came from. */
 export interface Road extends EngineRoad {
@@ -34,6 +38,8 @@ export interface AppState {
   /** Same ring, open (no repeated closing point). Edge i = ring[i] -> ring[i+1]. */
   plotRing: LngLat[] | null
   frontEdge: number | null
+  /** Near-collinear edges grouped with the clicked one (ring order). */
+  frontEdges: number[]
   /** User-confirmed right-of-way width of the fronting road; null until confirmed. */
   frontWidth: number | null
   roads: Road[]
@@ -61,13 +67,21 @@ export interface AppState {
   setMessage(m: string | null): void
 }
 
+function groupFor(ring: LngLat[] | null, edge: number | null): number[] {
+  if (!ring || edge === null) return []
+  return frontGroup(toLocal(ring).ring, edge)
+}
+
 function deriveRoads(ring: LngLat[] | null, edge: number | null, width: number | null): Road[] {
   if (!ring || edge === null || width === null) return []
   // Skeleton: the fronting road line is the clicked plot edge in local metres.
   // Agent 8 replaces this with the road centre-line read from the tiles.
+  // The frontage is the group of near-collinear edges around the clicked one;
+  // the road line runs from the group's first vertex to its last.
   const { ring: m } = toLocal(ring)
-  const a = m[edge]
-  const b = m[(edge + 1) % m.length]
+  const vs = groupVertices(frontGroup(m, edge), m.length)
+  const a = m[vs[0]]
+  const b = m[vs[vs.length - 1]]
   return [{ line: [a, b], width, widthSource: 'user', fronting: true }]
 }
 
@@ -75,6 +89,7 @@ export const useStore = create<AppState>()((set, get) => ({
   plot: null,
   plotRing: null,
   frontEdge: null,
+  frontEdges: [],
   frontWidth: null,
   roads: [],
   zone: ZONE_Y10,
@@ -101,13 +116,14 @@ export const useStore = create<AppState>()((set, get) => ({
       plotRing: ring,
       plot: ring ? { type: 'Polygon', coordinates: [[...ring, ring[0]]] } : null,
       frontEdge: keepEdge,
+      frontEdges: groupFor(ring, keepEdge),
       roads: deriveRoads(ring, keepEdge, get().frontWidth),
       output: ring && z.zone ? get().output : null,
       shownDesign: ring ? get().shownDesign : 'none',
     })
   },
   setFrontEdge(i) {
-    set({ frontEdge: i, roads: deriveRoads(get().plotRing, i, get().frontWidth) })
+    set({ frontEdge: i, frontEdges: groupFor(get().plotRing, i), roads: deriveRoads(get().plotRing, i, get().frontWidth) })
   },
   setFrontWidth(w) {
     set({ frontWidth: w, roads: deriveRoads(get().plotRing, get().frontEdge, w) })

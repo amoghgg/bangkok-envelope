@@ -12,6 +12,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { createDraw, type DrawControl } from './draw'
 import { useStore, type AppState } from '../state/store'
 import { toLngLat } from '../state/localFrame'
+import polygonClipping from 'polygon-clipping'
 
 export const STYLE_URLS = [
   'https://tiles.openfreemap.org/styles/liberty',
@@ -111,27 +112,43 @@ function floorsGeoJSON(s: AppState): GeoJSON.FeatureCollection {
   if (!s.output || !s.plotRing || s.shownDesign === 'none') return EMPTY
   const d = s.output.designs.find((x) => x.id === s.shownDesign)
   if (!d) return EMPTY
-  // Output rings are local metres about output.origin.
+  // Guard: a design is only drawn clipped to the buildable footprint the same
+  // engine returned. No footprint, no floors. Whatever the engine says, nothing
+  // can be drawn outside the plot's buildable area.
+  const fp = s.output.footprint
+  if (!fp || fp.length < 3) return EMPTY
   const origin = s.output.origin
-  return {
-    type: 'FeatureCollection',
-    features: d.floors.map((f, k) => {
-      const ring = toLngLat(f.ring, origin)
-      return {
+  const close = (r: [number, number][]) => [...r, r[0]]
+  const features: GeoJSON.Feature[] = []
+  d.floors.forEach((f, k) => {
+    let clipped: [number, number][][][] = []
+    try {
+      clipped = polygonClipping.intersection([close(f.ring)], [close(fp)]) as [number, number][][][]
+    } catch {
+      return
+    }
+    for (const poly of clipped) {
+      const rings = poly.map((r) => {
+        const ll = toLngLat(r.slice(0, -1) as [number, number][], origin)
+        return [...ll, ll[0]]
+      })
+      features.push({
         type: 'Feature',
         properties: { design: d.id, floor: k + 1, base: f.z0, height: f.z1 },
-        geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]]] },
-      }
-    }),
-  }
+        geometry: { type: 'Polygon', coordinates: rings },
+      })
+    }
+  })
+  return { type: 'FeatureCollection', features }
 }
 
 function frontGeoJSON(s: AppState): GeoJSON.FeatureCollection {
-  if (!s.plotRing || s.frontEdge === null) return EMPTY
+  if (!s.plotRing || s.frontEdge === null || s.frontEdges.length === 0) return EMPTY
   const r = s.plotRing
+  const vs = [...s.frontEdges, (s.frontEdges[s.frontEdges.length - 1] + 1) % r.length]
   return {
     type: 'FeatureCollection',
-    features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [r[s.frontEdge], r[(s.frontEdge + 1) % r.length]] } }],
+    features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: vs.map((i) => r[i]) } }],
   }
 }
 
@@ -206,7 +223,7 @@ export default function MapView({ onReady }: MapViewProps) {
 
         const render = (s: AppState, p?: AppState) => {
           if (!p || s.plot !== p.plot) setData(m, 'plot', s.plot ? { type: 'Feature', properties: {}, geometry: s.plot } : EMPTY)
-          if (!p || s.plotRing !== p.plotRing || s.frontEdge !== p.frontEdge) setData(m, 'front-edge', frontGeoJSON(s))
+          if (!p || s.plotRing !== p.plotRing || s.frontEdges !== p.frontEdges) setData(m, 'front-edge', frontGeoJSON(s))
           if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing) {
             setData(m, 'design-floors', floorsGeoJSON(s))
           }
