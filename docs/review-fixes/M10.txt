@@ -1,0 +1,7 @@
+# M10, test written first
+     × some candidates fail: designs are still offered and each goal says how many were dropped and why
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'Most floor area: 23,999 m2 in 17 floo…' to match /8 candidate designs? (was|were) dropp…/
+      Tests  1 failed | 1 passed (2)
+# After: dropped-visible.test 2 passed.
+# Review M10 still FAILS on its precondition (disqualified.length > 0 at 17 deg): since M1 no candidate at 17 deg fails, so nothing is dropped. Raised with Amogh.

@@ -1050,7 +1050,12 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   }
   const picked = pick(survivors);
   const bestRejected = [...rejected].filter((c) => c.m.gfa > (picked[0]?.m.gfa ?? 0)).sort((a, b) => b.m.gfa - a.m.gfa)[0] ?? null;
-  const designs = picked.map((c, i) => toDesign(c, i === 0 ? 'A' : 'B', goalOf(c, i === 0 ? 'A' : 'B', picked[0]), s.toWorld));
+  // Review M10: dropped candidates are named in the result, not only logged.
+  const nd = disqualified.length;
+  const droppedText = nd
+    ? ` ${nd} candidate design${nd === 1 ? ' was' : 's were'} dropped because a calculation failed (${[...new Set(disqualified.map((d) => d.reason))].join('; ')}); a better design may exist.`
+    : '';
+  const designs = picked.map((c, i) => toDesign(c, i === 0 ? 'A' : 'B', goalOf(c, i === 0 ? 'A' : 'B', picked[0]) + droppedText, s.toWorld));
   return {
     rules: appliedRules(s, bestRejected),
     footprint: s.regime.small.footprint.map(s.toWorld),
