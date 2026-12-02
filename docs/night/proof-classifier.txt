@@ -1,0 +1,25 @@
+# Proof: classifier
+Mutation in src/engine/formulas.ts:
+-  return { highRise: height >= P.high() - EPS, extraLarge: gfa >= P.xl() - EPS };
++  return { highRise: height > P.high() + EPS, extraLarge: gfa >= P.xl() - EPS };
+Tests: src/engine src/state
+
+## Broken run (exit 1)
+     × T-h-2300: 23.00 m is high-rise 17ms
+     × T-os-large: Same plate at 23.00 m 2ms
+ Test Files  1 failed | 9 passed (10)
+      Tests  2 failed | 110 passed (112)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/engine/__tests__/thresholds.test.ts > threshold cases > T-h-2300: 23.00 m is high-rise
+AssertionError: highRise: expected false to be true // Object.is equality
+- Expected
++ Received
+ FAIL  src/engine/__tests__/thresholds.test.ts > threshold cases > T-os-large: Same plate at 23.00 m
+AssertionError: regime: expected 'small' to be 'large' // Object.is equality
+Expected: "large"
+Received: "small"
+
+## Restored run (exit 0)
+ Test Files  10 passed (10)
+      Tests  112 passed (112)
+
