@@ -1,0 +1,58 @@
+# Proof: height-field
+Mutation in src/engine/engine.ts:
+-  const limitAt = (p: [number, number]) => Math.min(...frames.map((fr) => ratio * (vOf(fr, p) + fr.width)));
++  const limitAt = (p: [number, number]) => Math.min(...frames.map((fr) => ratio * (vOf(fr, p) + fr.width / 2)));
+Tests: src/engine src/state
+
+## Broken run (exit 1)
+     × road 12 m: a high-rise is offered with 6 m clearance and 1.2 m road setback 576ms
+     × office at 10 m, station 400 m: over 10,000 m2 can be offered 525ms
+ Test Files  1 failed | 7 passed (8)
+      Tests  2 failed | 103 passed (105)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/engine/__tests__/golden.test.ts > design search on the golden plots > road 12 m: a high-rise is offered with 6 m clearance and 1.2 m road setback
+AssertionError: expected undefined to be defined
+ FAIL  src/engine/__tests__/golden.test.ts > design search on the golden plots > office at 10 m, station 400 m: over 10,000 m2 can be offered
+AssertionError: expected false to be true // Object.is equality
+- Expected
++ Received
+
+## Restored run (exit 0)
+ Test Files  8 passed (8)
+      Tests  105 passed (105)
+
+# Proof: height-field
+Mutation in src/engine/engine.ts:
+-  const limitAt = (p: [number, number]) => Math.min(...frames.map((fr) => ratio * (vOf(fr, p) + fr.width)));
++  const limitAt = (p: [number, number]) => Math.min(...frames.map((fr) => ratio * (vOf(fr, p) + fr.width / 2)));
+Tests: src/engine src/state
+
+## Broken run (exit 1)
+     × Case A: 2 x (12 + 6) = 36 m at the large-class face, y = -24 44ms
+     × Case B: 2 x (8 + 2) = 20 m at 2 m back, y = -28 9ms
+     × limitAt and heightAtV agree everywhere on the plot 2ms
+     × two roads: the lower limit wins (a lane behind the plot) 2ms
+     × road 12 m: a high-rise is offered with 6 m clearance and 1.2 m road setback 571ms
+     × office at 10 m, station 400 m: over 10,000 m2 can be offered 524ms
+ Test Files  2 failed | 7 passed (9)
+      Tests  6 failed | 104 passed (110)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/engine/__tests__/golden.test.ts > design search on the golden plots > road 12 m: a high-rise is offered with 6 m clearance and 1.2 m road setback
+AssertionError: expected undefined to be defined
+ FAIL  src/engine/__tests__/golden.test.ts > design search on the golden plots > office at 10 m, station 400 m: over 10,000 m2 can be offered
+AssertionError: expected false to be true // Object.is equality
+- Expected
++ Received
+ FAIL  src/engine/__tests__/height.test.ts > height field > Case A: 2 x (12 + 6) = 36 m at the large-class face, y = -24
+AssertionError: expected 24 to be close to 36, received difference is 12, but expected 5e-10
+ FAIL  src/engine/__tests__/height.test.ts > height field > Case B: 2 x (8 + 2) = 20 m at 2 m back, y = -28
+AssertionError: expected 12 to be close to 20, received difference is 8, but expected 5e-10
+ FAIL  src/engine/__tests__/height.test.ts > height field > limitAt and heightAtV agree everywhere on the plot
+AssertionError: expected 10 to be close to 20, received difference is 10, but expected 5e-10
+ FAIL  src/engine/__tests__/height.test.ts > height field > two roads: the lower limit wins (a lane behind the plot)
+AssertionError: expected 16 to be close to 22, received difference is 6, but expected 5e-10
+
+## Restored run (exit 0)
+ Test Files  9 passed (9)
+      Tests  110 passed (110)
+
