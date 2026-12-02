@@ -131,3 +131,11 @@ Not adopted
 Note: the repo docs are now ahead of this artifact on the station
 exemption, office and hotel parking, and side and rear distances.
 The repo is the source of truth.
+
+## Data pass (Agent 8a), 3 Dec about 01:00 IST
+34. The research agent's coverage figures (11.5% levels, 6.9% height) do not reproduce.
+    Re-measured over the wider demo bbox: 10.9% have levels and 1.5% have a height tag.
+    Within 300 m of Soi 39, only 3 of 342 buildings (0.9%) have any height.
+    Overture adds no heights here: all 254 Overture heights come from OSM.
+35. Map-tile building ids are not OSM ids. OpenFreeMap merges every building with the same
+    render_height into one MultiPolygon, so heights are joined by location, not by id.
