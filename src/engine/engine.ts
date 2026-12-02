@@ -31,6 +31,8 @@ import {
   frontEdgesOf,
   halfPlaneV,
   intersect,
+  intersectStrict,
+  ClipError,
   intersectAll,
   minWidth,
   largestSquare,
@@ -50,6 +52,7 @@ import type {
   EngineError,
   Input,
   Output,
+  Pt,
   Regime,
   Ring,
   Road,
@@ -121,12 +124,39 @@ export interface Site {
   /** Height checked against the line for n floors (parameter overrunPosition). */
   lineHeightOf(n: number): number;
   limitAt(p: [number, number]): number;
+  /** Canonical frame -> the caller's frame (review M1). */
+  toWorld(p: Pt): Pt;
 }
 
 const DEFAULT_ZONE = { id: 'ย.10', far: 8, osr: 0.04, plantedShare: 0.5 };
 
-export function analyse(ringIn: Ring, roads: Road[], o: Options): Site {
-  const ring = ccw(ringIn);
+/** 1 mm grid for the canonical frame (review M1). */
+const snap = (v: number) => Math.round(v * 1000) / 1000 + 0;
+
+/**
+ * Review M1: every calculation runs in a canonical frame, with the fronting
+ * road along +x and the plot on its +y side, snapped to 1 mm. The same plot
+ * drawn at any bearing then gives the same numbers. Site.toWorld maps
+ * geometry back for the caller.
+ */
+function canonical(ringIn: Ring, roadsIn: Road[]) {
+  const w = ccw(ringIn);
+  const fi = Math.max(0, roadsIn.findIndex((r) => r.fronting));
+  const f0 = frameFor(roadsIn[fi], centroid(w));
+  const t = f0.t, n = f0.n;
+  const toC = (p: Pt): Pt => [snap(p[0] * t[0] + p[1] * t[1]), snap(p[0] * n[0] + p[1] * n[1])];
+  const toWorld = (p: Pt): Pt => [p[0] * t[0] + p[1] * n[0], p[0] * t[1] + p[1] * n[1]];
+  return {
+    ring: ccw(w.map(toC)),
+    roads: roadsIn.map((r) => ({ ...r, line: [toC(r.line[0]), toC(r.line[1])] as [Pt, Pt] })),
+    toWorld,
+  };
+}
+
+export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
+  const cf = canonical(ringIn, roadsIn);
+  const ring = cf.ring;
+  const roads = cf.roads;
   const plotArea = area(ring);
   const active = o.active ?? {};
   const on = (id: RuleId) => active[id] !== false;
@@ -166,7 +196,7 @@ export function analyse(ringIn: Ring, roads: Road[], o: Options): Site {
   for (const r of ['small', 'large'] as Regime[]) {
     const { f, o: d } = dist[r];
     let fp = buildableFootprint(ring, ring.map((_, i) => (frontEdges.includes(i) ? f : d)));
-    if (fp) fp = intersect(fp, halfPlaneV(front, f));
+    if (fp) fp = intersectStrict(fp, halfPlaneV(front, f));
     if (fp && area(fp) >= 36) regime[r] = { regime: r, footprint: fp, area: area(fp), dFront: f, dOther: d, bounds: boundsUV(front, fp) };
   }
 
@@ -183,7 +213,7 @@ export function analyse(ringIn: Ring, roads: Road[], o: Options): Site {
     use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
     regimes, largeSkippedBy, regime,
     capacity: { byEnvelope: 0, byFar: 0, byClass: null, binding: 'FAR' },
-    heightAtV, heightOf, floorsAtV, faceForFloors, faceForHeight, lineHeightOf, limitAt,
+    heightAtV, heightOf, floorsAtV, faceForFloors, faceForHeight, lineHeightOf, limitAt, toWorld: cf.toWorld,
   };
   site.capacity = capacityOf(site);
   return site;
@@ -714,9 +744,9 @@ function pick(all: Candidate[]): Candidate[] {
   return B ? [A, B] : [A];
 }
 
-function toDesign(c: Candidate, id: 'A' | 'B', goal: string): Design {
+function toDesign(c: Candidate, id: 'A' | 'B', goal: string, toWorld: (p: Pt) => Pt): Design {
   return {
-    id, goal, floors: c.floors, regime: c.regime, cls: c.m.cls, gfa: c.m.gfa, height: c.m.height,
+    id, goal, floors: c.floors.map((f) => ({ ...f, ring: f.ring.map(toWorld) })), regime: c.regime, cls: c.m.cls, gfa: c.m.gfa, height: c.m.height,
     openGround: c.m.openGround, plantedGround: c.m.planted,
     parking: { spaces: c.m.parking.spaces, area: c.m.parking.area },
     flats: { area: c.m.parking.flats, count: c.m.parking.units }, checks: c.checks,
@@ -817,6 +847,12 @@ export function envelopeMesh(s: Site, regime: Regime): { positions: Float32Array
       idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
     }
   }
+  // Back to the caller's frame (review M1).
+  for (let i = 0; i < pos.length; i += 3) {
+    const w = s.toWorld([pos[i], pos[i + 1]]);
+    pos[i] = w[0];
+    pos[i + 1] = w[1];
+  }
   return { positions: new Float32Array(pos), indices: new Uint32Array(idx) };
 }
 
@@ -891,7 +927,14 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     designs: [], requestId: 0, origin: [0, 0], error, rejected: null, disqualified: [], assumptionDrops: { minFloorPlate: 0, maxSlenderness: 0 },
   });
   if (roads.length === 0) return empty('road-not-found');
-  const s = analyse(ring, roads, o);
+  let s: Site;
+  try {
+    s = analyse(ring, roads, o);
+  } catch (e) {
+    // Review M1: a clipping failure is its own error, never "nothing buildable".
+    if (e instanceof ClipError) return empty('clipping-failed');
+    throw e;
+  }
   // Decision 4 (3 Dec): hotels are out of scope. Their rules stay in rules.json.
   if (s.use === 'hotel') return empty('no-legal-design', s);
   if (!s.regime.small) return empty('no-footprint', s);
@@ -912,10 +955,10 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   }
   const picked = pick(survivors);
   const bestRejected = [...rejected].filter((c) => c.m.gfa > (picked[0]?.m.gfa ?? 0)).sort((a, b) => b.m.gfa - a.m.gfa)[0] ?? null;
-  const designs = picked.map((c, i) => toDesign(c, i === 0 ? 'A' : 'B', goalOf(c, i === 0 ? 'A' : 'B', picked[0])));
+  const designs = picked.map((c, i) => toDesign(c, i === 0 ? 'A' : 'B', goalOf(c, i === 0 ? 'A' : 'B', picked[0]), s.toWorld));
   return {
     rules: appliedRules(s, bestRejected),
-    footprint: s.regime.small.footprint,
+    footprint: s.regime.small.footprint.map(s.toWorld),
     // The allowed space of design A's class (the small class when nothing is offered).
     mesh: envelopeMesh(s, picked[0]?.regime ?? 'small'),
     capacity: s.capacity,

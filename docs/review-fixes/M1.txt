@@ -1,0 +1,15 @@
+# M1, before (tests written first)
+     × 50 x 60 m plot, 12 m road: same designs at every bearing, both classes offered 1311ms
+     × the Soi 39 plot (irregular, five corners), 8 m road on its west side: same designs at every bearing 544ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ Array(53) ] to deeply equal []
+- Expected
++ Received
+- []
++ [
++   5,
++   10,
++   15,
++   25,
+BEFORE: cliperror.test: expected 'no-footprint' to be 'clipping-failed'
+# After: orientation.test 2 passed; cliperror.test 1 passed; review M1 tests (5) pass

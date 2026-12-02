@@ -156,4 +156,6 @@ export type EngineError =
   | 'no-footprint'
   | 'no-legal-design'
   | 'unsupported-corner-plot'
-  | 'road-not-found';
+  | 'road-not-found'
+  /** ADDED (review M1). The clipping library failed: a calculation error, not a planning result. */
+  | 'clipping-failed';

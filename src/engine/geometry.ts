@@ -32,6 +32,36 @@ function largest(m: MultiPolygon): Ring | null {
   return best ? ccw(best) : null;
 }
 
+/** Thrown by the strict clipping helpers: the library failed (review M1), as opposed to an empty result. */
+export class ClipError extends Error {
+  constructor(cause: unknown) {
+    super(`clipping failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+    this.name = 'ClipError';
+  }
+}
+
+/** a ∩ b..., largest piece; null only when the result is empty. Throws ClipError when the library fails. */
+export function intersectStrict(a: Ring, ...b: Ring[]): Ring | null {
+  let m: MultiPolygon;
+  try {
+    m = polygonClipping.intersection(pc(a), ...b.map(pc));
+  } catch (e) {
+    throw new ClipError(e);
+  }
+  return largest(m);
+}
+
+/** a minus b..., largest piece; null only when the result is empty. Throws ClipError when the library fails. */
+export function differenceStrict(a: Ring, ...b: Ring[]): Ring | null {
+  let m: MultiPolygon;
+  try {
+    m = polygonClipping.difference(pc(a), ...b.map(pc));
+  } catch (e) {
+    throw new ClipError(e);
+  }
+  return largest(m);
+}
+
 export function intersect(a: Ring, ...b: Ring[]): Ring | null {
   try {
     return largest(polygonClipping.intersection(pc(a), ...b.map(pc)));
@@ -170,7 +200,8 @@ export function buildableFootprint(ring: Ring, d: number[]): Ring | null {
     const dd = Math.max(d[(i - 1 + n) % n], d[i]);
     if (cross < 0 && dd > 0) cut.push(disc(c, dd));
   }
-  const fp = cut.length ? difference(r, ...cut) : r;
+  // Strict: a library failure throws ClipError instead of reading as "nothing buildable" (review M1).
+  const fp = cut.length ? differenceStrict(r, ...cut) : r;
   return fp && area(fp) >= 36 ? fp : null;
 }
 
