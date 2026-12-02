@@ -6,6 +6,7 @@ import { zonesForPolygon } from '../data/zoning'
 import { frontGroup, groupVertices } from './frontage'
 import { nearestStationDistance } from '../data/stations'
 import { parameterDefaults } from '../rules/schema'
+import { paramsOf } from '../engine/formulas'
 
 /** Metres from the plot to the nearest bundled station (CP2556 ข้อ 37), or null if unknown. */
 function stationFor(ring: LngLat[] | null): number | null {
@@ -21,9 +22,15 @@ export interface Road extends EngineRoad {
 
 export type Zone = EngineInput['zone']
 
-// ย.10 from docs/RULES.md lines 9-11 (FAR 8, OSR 4%, half of it planted).
+// ย.10 (docs/RULES.md lines 9-11): FAR, OSR and planted share from rules.json.
 // Placeholder until Agent 8's bundled zoning slice decides the zone.
-export const ZONE_Y10: Zone = { id: 'ย.10', far: 8, osr: 0.04, plantedShare: 0.5 }
+// Review P1: the numbers are read from rules.json (getters), never typed here.
+export const ZONE_Y10: Zone = {
+  id: 'ย.10',
+  get far() { return paramsOf('Z10-FAR').far as number },
+  get osr() { return paramsOf('Z10-OSR').osrOfGfa as number },
+  get plantedShare() { return paramsOf('Z10-PLANTED').plantedShareOfOsr as number },
+}
 
 /** Which zone the plot is in, or why it cannot be assessed. */
 export function zoneFor(ring: LngLat[] | null): { zone: Zone | null; note: string | null } {

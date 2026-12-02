@@ -5,6 +5,7 @@
 //    side of the limit; a failing value gets decimals until it shows on the
 //    wrong side.
 import type { Check } from './types';
+import { paramsOf } from './formulas';
 
 const P = (dp: number) => 10 ** dp;
 export const floorTo = (x: number, dp: number) => Math.floor(x * P(dp) + 1e-7) / P(dp);
@@ -64,10 +65,10 @@ export function capacitySentence(c: { byEnvelope: number; byFar: number; byClass
   const what = {
     FAR: 'the floor area ratio (FAR)',
     envelope: 'the allowed space (setbacks and the height line)',
-    class: 'the road: it only allows a building under 23 m and under 10,000 m2',
-    road: 'the road: MR33 needs an 18 m road above 30,000 m2',
-    use: 'the office rule: over 10,000 m2 needs a 30 m road or a station within reach',
+    class: `the road: it only allows a building under ${text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1)} m and under ${text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)} m2`,
+    road: `the road: MR33 needs an ${text(paramsOf('R-33-road').minRoadOverLargeArea as number, 1)} m road above ${text(paramsOf('R-33-road').largeAreaOver as number, 0)} m2`,
+    use: `the office rule: over ${text(paramsOf('Z10-USE-OFFICE').areaOver as number, 0)} m2 needs a ${text(paramsOf('Z10-USE-OFFICE').minRoad as number, 1)} m road or a station within ${text(paramsOf('Z10-USE-OFFICE').stationWithin as number, 0)} m`,
   }[c.binding];
-  const head = c.binding === 'class' ? 'Capacity: just under 10,000 m2' : `Capacity: about ${areaText(lim)} m2`;
+  const head = c.binding === 'class' ? `Capacity: just under ${text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)} m2` : `Capacity: about ${areaText(lim)} m2`;
   return `${head}, set by ${what}. FAR alone would allow ${areaText(c.byFar)} m2; the allowed space could hold about ${areaText(c.byEnvelope)} m2.`;
 }

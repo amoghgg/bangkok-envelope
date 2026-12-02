@@ -133,7 +133,15 @@ export interface Site {
   toWorld(p: Pt): Pt;
 }
 
-const DEFAULT_ZONE = { id: 'ย.10', far: 8, osr: 0.04, plantedShare: 0.5 };
+/** Review P1: ย.10 FAR, OSR and planted share read from rules.json at each call. */
+export function zoneFromRules(): Input['zone'] {
+  return {
+    id: 'ย.10',
+    far: paramsOf('Z10-FAR').far as number,
+    osr: paramsOf('Z10-OSR').osrOfGfa as number,
+    plantedShare: paramsOf('Z10-PLANTED').plantedShareOfOsr as number,
+  };
+}
 
 /** 1 mm grid for the canonical frame (review M1). */
 const snap = (v: number) => Math.round(v * 1000) / 1000 + 0;
@@ -173,7 +181,8 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
   const plotArea = area(ring);
   const active = o.active ?? {};
   const on = (id: RuleId) => active[id] !== false;
-  const zone = o.zone ?? DEFAULT_ZONE;
+  // The zone's numbers always come from rules.json; the input names the zone only.
+  const zone = { ...zoneFromRules(), id: o.zone?.id ?? 'ย.10' };
   const fh = o.floorHeight ?? (parameterDefaults.floorHeight as number);
   const ov = o.overrun ?? (parameterDefaults.overrun as number);
   const ovCounts = parameterDefaults.overrunCounts as boolean;
@@ -234,6 +243,15 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
   return site;
 }
 
+/**
+ * Z10-PLANTED limit. parameters.plantedShareBasis: 'requiredOpenSpace' (decision 4:
+ * half of the OSR requirement, i.e. share x osr x floor area) or 'actualOpenSpace'
+ * (share x the open ground the design actually has).
+ */
+function plantedRequired(z: Input['zone'], gfa: number, openGround: number): number {
+  return parameterDefaults.plantedShareBasis === 'actualOpenSpace' ? z.plantedShare * openGround : z.plantedShare * z.osr * gfa;
+}
+
 /** Required open ground for a design of largest floor A and total floor area G. */
 function openRequired(s: Site, regime: Regime, A: number, G: number, depth = 0): { open: number; planted: number; fire: number } {
   let open = 0;
@@ -241,7 +259,7 @@ function openRequired(s: Site, regime: Regime, A: number, G: number, depth = 0):
   if (s.on('R-55-cl33')) open = Math.max(open, openGroundRule('R-55-cl33', s.use, s.plotArea, A, 0).limit);
   if (s.on('BMA-52-1') && ruleOf('BMA-52-1').when.use.includes(s.use)) open = Math.max(open, openGroundRule('BMA-52-1', s.use, s.plotArea, A, 0).limit);
   if (regime === 'large' && s.on('R-33-cl6')) open = Math.max(open, openGroundRule('R-33-cl6', s.use, s.plotArea, A, 0).limit);
-  const planted = s.on('Z10-PLANTED') ? s.zone.plantedShare * s.zone.osr * G : 0;
+  const planted = s.on('Z10-PLANTED') ? plantedRequired(s.zone, G, open) : 0;
   return { open, planted, fire: fireRoadEstimate(s, regime, A, depth) };
 }
 
@@ -408,6 +426,8 @@ export function measureBlock(s: Site, d: { floors: number; gfa: number; height: 
 
 // ------------------------------------------------------------------- checks
 
+/** A number as typed in rules.json: up to 2 decimals, no padding. */
+const num = (x: number) => x.toLocaleString('en-GB', { maximumFractionDigits: 2 });
 const fmt = (x: number, dp = 0) => x.toLocaleString('en-GB', { maximumFractionDigits: dp, minimumFractionDigits: dp });
 
 /** One row per rule that applies to this design's regime and use. */
@@ -425,22 +445,31 @@ export function runChecks(s: Site, m: Measure): Check[] {
     const id = r.id as RuleId;
     switch (id) {
       case 'Z10-FAR':
-        test(id, 'Floor area within FAR 8', m.gfa, s.zone.far * s.plotArea, 'm2', '<=');
+        // parameters.parkingCountsInFAR: false leaves the in-building parking out of the FAR figure.
+        if (parameterDefaults.parkingCountsInFAR === false) test(id, `Floor area without parking within FAR ${num(s.zone.far)}`, m.gfa - m.parking.area, s.zone.far * s.plotArea, 'm2', '<=');
+        else test(id, `Floor area within FAR ${num(s.zone.far)}`, m.gfa, s.zone.far * s.plotArea, 'm2', '<=');
         break;
       case 'Z10-OSR':
-        test(id, 'Open space at least 4% of floor area', m.openGround, s.zone.osr * m.gfa, 'm2', '>=');
+        test(id, `Open space at least ${num(s.zone.osr * 100)}% of floor area`, m.openGround, s.zone.osr * m.gfa, 'm2', '>=');
         break;
       case 'Z10-PLANTED':
-        if (!m.plantedKnown) row(id, 'Planted ground at least half the required open space (fire-road ground could not be modelled)', 'manual', null, s.zone.plantedShare * s.zone.osr * m.gfa, 'm2', '>=');
-        else test(id, 'Planted ground at least half the required open space', m.planted, s.zone.plantedShare * s.zone.osr * m.gfa, 'm2', '>=');
+      {
+        const actual = parameterDefaults.plantedShareBasis === 'actualOpenSpace';
+        const lim = plantedRequired(s.zone, m.gfa, m.openGround);
+        const txt = `Planted ground at least ${num(s.zone.plantedShare * 100)}% of the ${actual ? 'actual open ground' : `required open space (${num(s.zone.osr * 100)}% of floor area)`}`;
+        if (!m.plantedKnown) row(id, `${txt} (fire-road ground could not be modelled)`, 'manual', null, lim, 'm2', '>=');
+        else test(id, txt, m.planted, lim, 'm2', '>=');
+      }
         break;
       case 'Z10-USE-OFFICE':
       case 'Z10-USE-HOTEL': {
         const u = useCondition(s.use, { gfa: m.gfa, units: s.units, roadWidth: w, nearestStationM: s.nearestStationM });
-        const what = s.use === 'office' ? 'Office over 10,000 m2' : 'Hotel over 80 rooms';
+        const up = paramsOf(id);
+        const what = s.use === 'office' ? `Office over ${fmt(up.areaOver as number)} m2` : `Hotel over ${fmt(up.roomsOver as number)} rooms`;
+        const needs = `needs a ${fmt(up.minRoad as number)} m road or a station within ${fmt(up.stationWithin as number)} m`;
         if (u.triggered === false) {
-          if (s.use === 'office') row(id, `${what} needs a 12 m road or a station within 500 m: not over 10,000 m2`, 'pass', m.gfa, 10000, 'm2', '<=');
-          else row(id, `${what} needs a 12 m road or a station within 500 m: not over 80 rooms`, 'pass', s.units, 80, 'rooms', '<=');
+          if (s.use === 'office') row(id, `${what} ${needs}: not over ${fmt(up.areaOver as number)} m2`, 'pass', m.gfa, up.areaOver as number, 'm2', '<=');
+          else row(id, `${what} ${needs}: not over ${fmt(up.roomsOver as number)} rooms`, 'pass', s.units, up.roomsOver as number, 'rooms', '<=');
         } else {
           const stn = s.nearestStationM === null ? 'station distance unknown' : `nearest station ${fmt(s.nearestStationM)} m`;
           row(id, `${what} needs a 12 m road or a station within 500 m (${stn})`, u.status, w, u.minRoad, 'm', '>=');
@@ -463,10 +492,10 @@ export function runChecks(s: Site, m: Measure): Check[] {
         row(id, 'The road connects onward to a road at least as wide (check on site)', 'manual', null, null, '', '>=');
         break;
       case 'R-33-strip':
-        row(id, 'A strip at least 12 m wide runs from the road to the building (check the access layout)', 'manual', null, 12, 'm', '>=');
+        row(id, `A strip at least ${fmt(paramsOf(id).minStripWidth as number, 1)} m wide runs from the road to the building (check the access layout)`, 'manual', null, paramsOf(id).minStripWidth as number, 'm', '>=');
         break;
       case 'R-33-cl3':
-        row(id, 'A 6 m fire road reaches the building (kept clear of planting in this design)', 'manual', null, 6, 'm', '>=');
+        row(id, `A ${fmt(paramsOf(id).minWidth as number, 1)} m fire road reaches the building (kept clear of planting in this design)`, 'manual', null, paramsOf(id).minWidth as number, 'm', '>=');
         break;
       case 'R-33-2021':
         row(id, 'Fire-engine pad 3 x 10 m and ambulance bay 2.4 x 7 m within 60 m of the fire lift', 'manual', null, null, '', '>=');
@@ -978,7 +1007,7 @@ function appliedRules(s: Site, rejected: Candidate | null): AppliedRule[] {
       case 'Z10-FAR': value = s.zone.far * s.plotArea; unit = 'm2'; formula = `${s.zone.far} x ${areaText(s.plotArea)} m2`; break;
       case 'Z10-OSR': value = s.zone.osr * 100; unit = '% of floor area'; formula = 'open ground / floor area'; break;
       case 'Z10-PLANTED': value = s.zone.plantedShare * 100; unit = '% of required open space'; formula = 'permeable, planted'; break;
-      case 'Z10-USE-OFFICE': case 'Z10-USE-HOTEL': value = paramsOf(id).minRoad as number; unit = 'm road'; formula = 'road >= 12 m or station <= 500 m';
+      case 'Z10-USE-OFFICE': case 'Z10-USE-HOTEL': value = paramsOf(id).minRoad as number; unit = 'm road'; formula = `road >= ${paramsOf(id).minRoad} m or station <= ${paramsOf(id).stationWithin} m`;
         note = s.nearestStationM === null ? 'Nearest station distance unknown.' : `Nearest station ${fmt(s.nearestStationM)} m from the plot.`; break;
       case 'R-CLASS-HIGH': value = PRM.highRiseMin(); unit = 'm'; formula = 'height to the highest part, overrun included'; break;
       case 'R-CLASS-XL': value = paramsOf(id).extraLargeMinArea as number; unit = 'm2'; formula = 'total floor area'; break;

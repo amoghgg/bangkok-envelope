@@ -149,7 +149,8 @@ export function parkingFor(use: Use, nonParkingGfa: number, units: number | null
   const perUse = (p.perUse as Record<Use, { spacesPerUnit: number } | null>)[use];
   let spaces = 0;
   let status: Status = 'pass';
-  if (perUse) {
+  // parameters.condoPerUnitParking: false drops the per-unit rate (only the 1-per-120 floor applies).
+  if (perUse && parameterDefaults.condoPerUnitParking !== false) {
     const unitPart = units === null ? null : units * perUse.spacesPerUnit;
     if (unitPart === null) status = 'manual';
     spaces = Math.max(largeBuilding ? byArea : 0, unitPart ?? 0);

@@ -1,0 +1,7 @@
+# P1-P3, review tests were the failing tests; plus params-text.test written first:
+     × office cap sentence names the 12 m road and 500 m station from Z10-USE-OFFICE
+     × FAR and OSR row labels carry the rules.json values
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 1 passed (3)
+# After: all 12 review parameter tests pass; params-text.test 3 passed.
+# Also fixed: my M2 capacity sentence typed '30 m road' for the office rule; rules.json says minRoad 12. Now read from rules.json.
