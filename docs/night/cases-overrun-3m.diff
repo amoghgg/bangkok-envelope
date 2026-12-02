@@ -1,0 +1,93 @@
+diff --git a/src/engine/__tests__/cases.json b/src/engine/__tests__/cases.json
+index b72c3ab..19d30de 100644
+--- a/src/engine/__tests__/cases.json
++++ b/src/engine/__tests__/cases.json
+@@ -3,7 +3,7 @@
+   "defaults": {
+     "zone": { "id": "ย.10", "far": 8, "osr": 0.04, "plantedShare": 0.5 },
+     "floorHeight": 3.0,
+-    "overrun": 1.5,
++    "overrun": 3,
+     "overrunCounts": true,
+     "parkingAreaPerSpace": 28,
+     "parkingCountsInFAR": true,
+@@ -33,7 +33,7 @@
+         "footprint.large.area": 1344,
+         "heightAt.large.frontFace": 36,
+         "straightBlock.floors": 11,
+-        "straightBlock.height": 34.5,
++        "straightBlock.height": 36,
+         "straightBlock.gfa": 14784,
+         "frontDistance.small.over15m": 2,
+         "footprint.small.over15m.area": 1870,
+@@ -70,10 +70,10 @@
+         "footprint.small.over15m.depth": 55,
+         "footprint.small.over15m.area": 1870,
+         "heightAt.2mBack": 20,
+-        "floors.atFrontLine": 6,
+-        "faceSetback.for7Floors": 3.25,
+-        "height.7Floors": 22.5,
+-        "height.8Floors": 25.5,
++        "floors.atFrontLine": 5,
++        "faceSetback.for7Floors": 4,
++        "height.7Floors": 24,
++        "height.8Floors": 27,
+         "cls.8Floors.highRise": true,
+         "openGround.BMA-52-1.required": 720,
+         "plate.maxByBMA-52-1": 1680,
+@@ -100,7 +100,7 @@
+         "roads": [{ "line": [[-100, -34], [100, -34]], "width": 8, "fronting": true }],
+         "use": "condo", "units": null, "nearestStationM": null
+       },
+-      "design": { "floors": 8, "gfa": 9000, "height": 25.5 },
++      "design": { "floors": 8, "gfa": 9000, "height": 27 },
+       "expected": {
+         "cls.highRise": true,
+         "cls.extraLarge": false,
+@@ -118,7 +118,7 @@
+         "roads": [{ "line": [[-100, -34], [100, -34]], "width": 8, "fronting": true }],
+         "use": "condo", "units": null, "nearestStationM": null
+       },
+-      "design": { "floors": 6, "gfa": 10000, "height": 19.5 },
++      "design": { "floors": 6, "gfa": 10000, "height": 21 },
+       "expected": {
+         "cls.highRise": false,
+         "cls.extraLarge": true,
+@@ -136,7 +136,7 @@
+         "roads": [{ "line": [[-100, -35], [100, -35]], "width": 10, "fronting": true }],
+         "use": "office", "units": null, "nearestStationM": 1100
+       },
+-      "design": { "floors": 10, "gfa": 12000, "height": 31.5 },
++      "design": { "floors": 10, "gfa": 12000, "height": 33 },
+       "expected": {
+         "cls.extraLarge": true,
+         "cls.highRise": true,
+@@ -156,7 +156,7 @@
+         "roads": [{ "line": [[-100, -35], [100, -35]], "width": 10, "fronting": true }],
+         "use": "office", "units": null, "nearestStationM": 400
+       },
+-      "design": { "floors": 10, "gfa": 12000, "height": 31.5 },
++      "design": { "floors": 10, "gfa": 12000, "height": 33 },
+       "expected": {
+         "check.R-33-road": "pass",
+         "check.Z10-USE-OFFICE": "pass"
+@@ -171,7 +171,7 @@
+         "roads": [{ "line": [[-100, -36], [100, -36]], "width": 12, "fronting": true }],
+         "use": "condo", "units": null, "nearestStationM": null
+       },
+-      "design": { "floors": 11, "topPlate": [8, 30], "gfa": 12000, "height": 34.5 },
++      "design": { "floors": 11, "topPlate": [8, 30], "gfa": 12000, "height": 36 },
+       "expected": {
+         "cls.highRise": true,
+         "check.R-33-roof": "fail",
+@@ -185,8 +185,8 @@
+ 
+     { "id": "T-ov-on", "tag": "overrun", "ruleId": "R-CLASS-HIGH", "title": "22 m of floors + 1.5 m overrun counted", "given": { "floors": 5, "floorHeight": 4.4, "overrun": 1.5, "overrunCounts": true }, "expected": { "height": 23.5, "highRise": true }, "source": "MR55 ข้อ 44 ¶2; LLD §9" },
+     { "id": "T-ov-off", "tag": "overrun", "ruleId": "R-CLASS-HIGH", "title": "22 m of floors, overrun not counted", "given": { "floors": 5, "floorHeight": 4.4, "overrun": 1.5, "overrunCounts": false }, "expected": { "height": 22.0, "highRise": false }, "source": "EDGE-CASES §1 (both settings)" },
+-    { "id": "T-ov-7", "tag": "overrun", "ruleId": "R-CLASS-HIGH", "title": "7 floors at 3.0 m + 1.5 m", "given": { "floors": 7, "floorHeight": 3.0, "overrun": 1.5, "overrunCounts": true }, "expected": { "height": 22.5, "highRise": false }, "source": "GEOMETRY.md Case B" },
+-    { "id": "T-ov-8", "tag": "overrun", "ruleId": "R-CLASS-HIGH", "title": "8 floors at 3.0 m + 1.5 m", "given": { "floors": 8, "floorHeight": 3.0, "overrun": 1.5, "overrunCounts": true }, "expected": { "height": 25.5, "highRise": true }, "source": "GEOMETRY.md Case B" },
++    { "id": "T-ov-6", "tag": "overrun", "ruleId": "R-CLASS-HIGH", "title": "6 floors at 3.0 m + 3.0 m", "given": { "floors": 6, "floorHeight": 3.0, "overrun": 3, "overrunCounts": true }, "expected": { "height": 21.0, "highRise": false }, "source": "GEOMETRY.md Case B; decision 1 (overrun 3 m), 3 Dec" },
++    { "id": "T-ov-7", "tag": "overrun", "ruleId": "R-CLASS-HIGH", "title": "7 floors at 3.0 m + 3.0 m", "given": { "floors": 7, "floorHeight": 3.0, "overrun": 3, "overrunCounts": true }, "expected": { "height": 24.0, "highRise": true }, "source": "GEOMETRY.md Case B; decision 1 (overrun 3 m), 3 Dec" },
+ 
+     { "id": "T-a-9999", "tag": "area-10000", "ruleId": "R-CLASS-XL", "title": "9,999 m2 is not extra-large", "given": { "gfa": 9999 }, "expected": { "extraLarge": false }, "source": "MR33 ข้อ 1" },
+     { "id": "T-a-999999", "tag": "area-10000", "ruleId": "R-CLASS-XL", "title": "9,999.99 m2 is not extra-large", "given": { "gfa": 9999.99 }, "expected": { "extraLarge": false }, "source": "MR33 ข้อ 1" },
