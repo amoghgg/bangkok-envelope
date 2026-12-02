@@ -1,0 +1,139 @@
+// Terra Draw wiring: one plot polygon, drawn then edited.
+// APIs used (terra-draw 1.40.0, terra-draw-maplibre-gl-adapter 1.5.0):
+//   new TerraDraw({ adapter, modes }), draw.start(), draw.setMode(),
+//   draw.on('finish' | 'change'), draw.getSnapshotFeature(), draw.removeFeatures(),
+//   draw.selectFeature(), draw.clear(), draw.stop();
+//   TerraDrawPolygonMode({ validation }), TerraDrawSelectMode({ flags }),
+//   ValidateNotSelfIntersecting, new TerraDrawMapLibreGLAdapter({ map }).
+import type { Map as MlMap } from 'maplibre-gl'
+import {
+  TerraDraw,
+  TerraDrawPolygonMode,
+  TerraDrawSelectMode,
+  ValidateNotSelfIntersecting,
+  type GeoJSONStoreFeatures,
+} from 'terra-draw'
+import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
+import { normaliseRing, validatePlotRing } from '../state/geom'
+import type { LngLat } from '../state/localFrame'
+
+export interface DrawCallbacks {
+  /** A valid, normalised plot ring (open, counter-clockwise), or null when cleared. */
+  onPlot(ring: LngLat[] | null): void
+  /** A sentence explaining why the drawn or edited plot was refused; null clears it. */
+  onReject(message: string | null): void
+}
+
+export interface DrawControl {
+  startDrawing(): void
+  clear(): void
+  /** performance.now() of the last finished polygon; the closing click must not pick an edge. */
+  lastFinishAt(): number
+  stop(): void
+}
+
+const SELF_X = 'This plot crosses itself. Redraw it so no two sides cross.'
+
+function ringOf(f: GeoJSONStoreFeatures | undefined): LngLat[] | null {
+  if (!f || f.geometry.type !== 'Polygon') return null
+  return normaliseRing(f.geometry.coordinates[0] as LngLat[])
+}
+
+export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
+  let plotId: string | number | null = null
+  let finishedAt = -Infinity
+
+  const polygon = new TerraDrawPolygonMode({
+    styles: { fillColor: '#f2c94c', fillOpacity: 0.15, outlineColor: '#333333', outlineWidth: 2 },
+    // Only judge the finished shape; the in-progress ring is not a plot yet.
+    validation: (feature, ctx) => {
+      if (String(ctx.updateType) !== 'finish') return { valid: true }
+      const r = ValidateNotSelfIntersecting(feature)
+      if (!r.valid) cb.onReject(SELF_X)
+      return r
+    },
+  })
+
+  const select = new TerraDrawSelectMode({
+    // Faint fill so the design floors underneath stay readable.
+    styles: { selectedPolygonColor: '#f2c94c', selectedPolygonFillOpacity: 0.05, selectedPolygonOutlineColor: '#333333', selectedPolygonOutlineWidth: 2 },
+    flags: {
+      polygon: {
+        feature: {
+          draggable: true,
+          selfIntersectable: false,
+          validation: (feature) => {
+            const r = ValidateNotSelfIntersecting(feature)
+            if (!r.valid) cb.onReject(SELF_X)
+            return r
+          },
+          coordinates: { draggable: true, midpoints: true, deletable: true },
+        },
+      },
+    },
+  })
+
+  const draw = new TerraDraw({
+    adapter: new TerraDrawMapLibreGLAdapter({ map }),
+    modes: [polygon, select],
+  })
+  draw.start()
+
+  const publish = (id: string | number) => {
+    const ring = ringOf(draw.getSnapshotFeature(id))
+    if (!ring) return
+    const v = validatePlotRing(ring)
+    if (!v.ok) {
+      cb.onReject(v.message)
+      cb.onPlot(null)
+      return
+    }
+    cb.onReject(null)
+    cb.onPlot(ring)
+  }
+
+  draw.on('finish', (id, ctx) => {
+    if (ctx.mode === 'polygon') {
+      finishedAt = performance.now()
+      // One plot only: drop any earlier one.
+      const others = draw.getSnapshot().map((f) => f.id!).filter((x) => x !== id)
+      if (others.length) draw.removeFeatures(others)
+      plotId = id
+      draw.setMode('select')
+      draw.selectFeature(id)
+    }
+    if (id === plotId) publish(id)
+  })
+
+  draw.on('change', (ids, type) => {
+    if (plotId === null || !ids.includes(plotId)) return
+    if (type === 'delete') {
+      plotId = null
+      cb.onPlot(null)
+      return
+    }
+    // Live updates while dragging a vertex; the store throttles compute to one per frame.
+    if (draw.getMode() === 'select' && type === 'update') publish(plotId)
+  })
+
+  return {
+    startDrawing() {
+      draw.clear()
+      plotId = null
+      cb.onPlot(null)
+      cb.onReject(null)
+      draw.setMode('polygon')
+    },
+    clear() {
+      draw.clear()
+      plotId = null
+      cb.onPlot(null)
+      cb.onReject(null)
+      draw.setMode('select')
+    },
+    lastFinishAt: () => finishedAt,
+    stop() {
+      draw.stop()
+    },
+  }
+}

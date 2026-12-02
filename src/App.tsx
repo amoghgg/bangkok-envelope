@@ -1,122 +1,108 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+// Walking skeleton (docs/PROMPTS.md P6): map, drawing, road edge + width,
+// engine worker, floors, and a plain JSON dump of the checks.
+// Agent 9 replaces the side panel with src/ui/.
+import { useEffect, useRef, useState } from 'react'
+import MapView from './map/MapView'
+import type { DrawControl } from './map/draw'
+import { connectEngine, useStore } from './state/store'
+import type { Use } from './state/engineClient'
 
-function App() {
-  const [count, setCount] = useState(0)
+const SUGGESTED_WIDTH = 8
+
+export default function App() {
+  const drawRef = useRef<DrawControl | null>(null)
+  const [drawReady, setDrawReady] = useState(false)
+  const [widthText, setWidthText] = useState('')
+
+  const plotRing = useStore((s) => s.plotRing)
+  const frontEdge = useStore((s) => s.frontEdge)
+  const frontWidth = useStore((s) => s.frontWidth)
+  const use = useStore((s) => s.use)
+  const output = useStore((s) => s.output)
+  const status = useStore((s) => s.status)
+  const message = useStore((s) => s.message)
+  const shownDesign = useStore((s) => s.shownDesign)
+
+  useEffect(() => connectEngine(), [])
+
+  const applyWidth = (text: string) => {
+    setWidthText(text)
+    const w = Number(text)
+    useStore.getState().setFrontWidth(text.trim() !== '' && Number.isFinite(w) && w > 0 ? w : null)
+  }
+
+  const design = output?.designs.find((d) => d.id === shownDesign)
+  const step = !plotRing
+    ? '1. Click "Draw plot", then click each corner on the map. Click the first corner again to close it.'
+    : frontEdge === null
+      ? '2. Click the edge of the plot that fronts the road. It turns red.'
+      : frontWidth === null
+        ? '3. Enter the road right-of-way width (full width between property lines).'
+        : 'Drag corners to edit. Click another edge to change the fronting road.'
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
+    <div style={{ display: 'flex', height: '100vh' }}>
+      <aside style={{ width: 380, flexShrink: 0, overflowY: 'auto', padding: 12, boxSizing: 'border-box', borderRight: '1px solid #ccc' }}>
+        <h1 style={{ fontSize: 18, margin: '0 0 8px' }}>Bangkok envelope (skeleton)</h1>
+        <p>{step}</p>
+        <p>
+          <button type="button" disabled={!drawReady} onClick={() => drawRef.current?.startDrawing()}>Draw plot</button>{' '}
+          <button type="button" disabled={!drawReady || !plotRing} onClick={() => drawRef.current?.clear()}>Clear</button>
+        </p>
+        {message && <p role="alert" style={{ color: '#b00020' }}>{message}</p>}
+
+        <p>Fronting edge: {frontEdge === null ? 'not chosen' : `edge ${frontEdge + 1}`}</p>
+        <label>
+          Road right-of-way width (m){' '}
+          <input
+            type="number"
+            min={0}
+            step={0.1}
+            value={widthText}
+            placeholder={`e.g. ${SUGGESTED_WIDTH}`}
+            onChange={(e) => applyWidth(e.target.value)}
+            style={{ width: 80 }}
+          />
+        </label>{' '}
+        {frontWidth === null && (
+          <button type="button" onClick={() => applyWidth(String(SUGGESTED_WIDTH))}>Use suggested {SUGGESTED_WIDTH} m</button>
+        )}
+        <p>
+          <label>
+            Use{' '}
+            <select value={use} onChange={(e) => useStore.getState().setUse(e.target.value as Use)}>
+              <option value="condo">condo</option>
+              <option value="office">office</option>
+              <option value="hotel">hotel</option>
+            </select>
+          </label>
+        </p>
+        <p>
+          Engine: {status}
+          {output ? `, request ${output.requestId}` : ''}
+        </p>
+        {output && output.designs.length > 1 && (
           <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+            {output.designs.map((d) => (
+              <button key={d.id} type="button" onClick={() => useStore.getState().setShownDesign(d.id)} disabled={d.id === shownDesign}>
+                Design {d.id}
+              </button>
+            ))}
           </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        )}
+        {design && <p>Design {design.id}: {design.goal}</p>}
+        <pre style={{ fontSize: 11, whiteSpace: 'pre-wrap' }}>
+          {output ? JSON.stringify(design?.checks ?? [], null, 2) : 'No result yet.'}
+        </pre>
+      </aside>
+      <main style={{ position: 'relative', flex: 1 }}>
+        <MapView
+          onReady={(d) => {
+            drawRef.current = d
+            setDrawReady(true)
+          }}
+        />
+      </main>
+    </div>
   )
 }
-
-export default App

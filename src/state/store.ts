@@ -1,0 +1,163 @@
+// Single state store (docs/LLD.md section 6) and the worker wiring.
+import { create } from 'zustand'
+import { createEngineClient, type EngineInput, type EngineOutput, type EngineRoad, type RuleId, type Use } from './engineClient'
+import { toLocal, type LngLat } from './localFrame'
+
+/** LLD section 6: the engine's Road plus where the width came from. */
+export interface Road extends EngineRoad {
+  widthSource: 'estimated' | 'user'
+}
+
+export type Zone = EngineInput['zone']
+
+// ย.10 from docs/RULES.md lines 9-11 (FAR 8, OSR 4%, half of it planted).
+// Placeholder until Agent 8's bundled zoning slice decides the zone.
+export const ZONE_Y10: Zone = { id: 'ย.10', far: 8, osr: 0.04, plantedShare: 0.5 }
+
+export interface AppState {
+  /** GeoJSON polygon (closed once, as GeoJSON requires), counter-clockwise. */
+  plot: GeoJSON.Polygon | null
+  /** Same ring, open (no repeated closing point). Edge i = ring[i] -> ring[i+1]. */
+  plotRing: LngLat[] | null
+  frontEdge: number | null
+  /** User-confirmed right-of-way width of the fronting road; null until confirmed. */
+  frontWidth: number | null
+  roads: Road[]
+  zone: Zone | null
+  use: Use
+  floorHeight: number
+  overrun: number
+  active: Partial<Record<RuleId, boolean>>
+  /** Input.nearestStationM / units (types.ts ADDED fields); null = unknown, engine marks manual. */
+  nearestStationM: number | null
+  units: number | null
+  output: EngineOutput | null
+  shownDesign: 'A' | 'B' | 'none'
+  status: 'idle' | 'computing' | 'error'
+  /** One sentence shown when the drawn plot is rejected or the engine errors. */
+  message: string | null
+
+  setPlot(ring: LngLat[] | null): void
+  setFrontEdge(i: number | null): void
+  setFrontWidth(w: number | null): void
+  setUse(u: Use): void
+  setShownDesign(d: 'A' | 'B' | 'none'): void
+  setMessage(m: string | null): void
+}
+
+function deriveRoads(ring: LngLat[] | null, edge: number | null, width: number | null): Road[] {
+  if (!ring || edge === null || width === null) return []
+  // Skeleton: the fronting road line is the clicked plot edge in local metres.
+  // Agent 8 replaces this with the road centre-line read from the tiles.
+  const { ring: m } = toLocal(ring)
+  const a = m[edge]
+  const b = m[(edge + 1) % m.length]
+  return [{ line: [a, b], width, widthSource: 'user', fronting: true }]
+}
+
+export const useStore = create<AppState>()((set, get) => ({
+  plot: null,
+  plotRing: null,
+  frontEdge: null,
+  frontWidth: null,
+  roads: [],
+  zone: ZONE_Y10,
+  use: 'condo',
+  floorHeight: 3.0,
+  overrun: 1.5,
+  active: {},
+  nearestStationM: null,
+  units: null,
+  output: null,
+  shownDesign: 'none',
+  status: 'idle',
+  message: null,
+
+  setPlot(ring) {
+    const prev = get().plotRing
+    // Keep the chosen front edge only if the vertex count is unchanged (a drag).
+    const keepEdge = ring && prev && prev.length === ring.length ? get().frontEdge : null
+    set({
+      plotRing: ring,
+      plot: ring ? { type: 'Polygon', coordinates: [[...ring, ring[0]]] } : null,
+      frontEdge: keepEdge,
+      roads: deriveRoads(ring, keepEdge, get().frontWidth),
+      output: ring ? get().output : null,
+      shownDesign: ring ? get().shownDesign : 'none',
+    })
+  },
+  setFrontEdge(i) {
+    set({ frontEdge: i, roads: deriveRoads(get().plotRing, i, get().frontWidth) })
+  },
+  setFrontWidth(w) {
+    set({ frontWidth: w, roads: deriveRoads(get().plotRing, get().frontEdge, w) })
+  },
+  setUse: (use) => set({ use }),
+  setShownDesign: (shownDesign) => set({ shownDesign }),
+  setMessage: (message) => set({ message }),
+}))
+
+/** Builds the engine input, or null while something required is missing. */
+export function buildInput(s: AppState): EngineInput | null {
+  if (!s.plot || !s.zone || s.roads.length === 0) return null
+  return {
+    plot: s.plot,
+    roads: s.roads.map(({ line, width, fronting }) => ({ line, width, fronting })),
+    zone: s.zone,
+    use: s.use,
+    floorHeight: s.floorHeight,
+    overrun: s.overrun,
+    active: s.active,
+    nearestStationM: s.nearestStationM,
+    units: s.units,
+  }
+}
+
+/**
+ * Starts the worker and posts at most one compute per animation frame
+ * whenever an engine input changes. Returns a disposer.
+ */
+export function connectEngine(): () => void {
+  // Stub until Agent 5's src/engine/worker.ts exists; swap this URL then.
+  const worker = new Worker(new URL('./stubWorker.ts', import.meta.url), { type: 'module' })
+  const client = createEngineClient(
+    worker,
+    (output) => {
+      const s = useStore.getState()
+      const shown = s.shownDesign !== 'none' && output.designs.some((d) => d.id === s.shownDesign)
+        ? s.shownDesign
+        : (output.designs[0]?.id ?? 'none')
+      useStore.setState({ output, status: 'idle', shownDesign: shown })
+    },
+    (message) => useStore.setState({ status: 'error', message: `The engine failed: ${message}` }),
+  )
+
+  let frame = 0
+  const schedule = () => {
+    if (frame) return
+    frame = requestAnimationFrame(() => {
+      frame = 0
+      const input = buildInput(useStore.getState())
+      if (!input) {
+        useStore.setState({ output: null, status: 'idle', shownDesign: 'none' })
+        return
+      }
+      useStore.setState({ status: 'computing' })
+      client.compute(input)
+    })
+  }
+
+  const unsub = useStore.subscribe((s, p) => {
+    if (s.plot !== p.plot || s.roads !== p.roads || s.zone !== p.zone || s.use !== p.use ||
+        s.floorHeight !== p.floorHeight || s.overrun !== p.overrun || s.active !== p.active ||
+        s.nearestStationM !== p.nearestStationM || s.units !== p.units) {
+      schedule()
+    }
+  })
+  schedule()
+  return () => {
+    unsub()
+    if (frame) cancelAnimationFrame(frame)
+    client.dispose()
+  }
+}

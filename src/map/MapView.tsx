@@ -1,0 +1,211 @@
+// MapLibre map, plot drawing, road-edge picking and design floors.
+// Layer order (docs/LLD.md section 7): base, ctx-buildings, plot-fill,
+// front-edge, design-floors, then Terra Draw's own layers on top.
+// Agent 7 takes over the 3D layers in src/map/layers.ts.
+import { useEffect, useRef } from 'react'
+import * as maplibregl from 'maplibre-gl'
+import type { Map as MlMap, MapMouseEvent, StyleSpecification } from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+// MapLibre 6 loads its worker from a separate module next to maplibre-gl.mjs;
+// once Vite bundles the main file that relative URL is gone, so point at it.
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import { createDraw, type DrawControl } from './draw'
+import { useStore, type AppState } from '../state/store'
+import { toLngLat } from '../state/localFrame'
+
+export const STYLE_URLS = [
+  'https://tiles.openfreemap.org/styles/liberty',
+  'https://tiles.openfreemap.org/styles/positron',
+] as const
+
+maplibregl.setWorkerUrl(maplibreWorkerUrl)
+
+const CENTER: [number, number] = [100.5735, 13.74] // Sukhumvit Soi 39
+const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+
+async function loadStyle(): Promise<{ style: StyleSpecification; url: string } | null> {
+  for (const url of STYLE_URLS) {
+    try {
+      const ctl = new AbortController()
+      const t = setTimeout(() => ctl.abort(), 8000)
+      const res = await fetch(url, { signal: ctl.signal })
+      clearTimeout(t)
+      if (res.ok) return { style: (await res.json()) as StyleSpecification, url }
+    } catch {
+      /* try the next one */
+    }
+  }
+  return null
+}
+
+function addContextBuildings(map: MlMap) {
+  const style = map.getStyle()
+  // Hide the style's own extrusions; ctx-buildings replaces them.
+  for (const l of style.layers) {
+    if (l.type === 'fill-extrusion') map.setLayoutProperty(l.id, 'visibility', 'none')
+  }
+  const src = Object.entries(style.sources).find(([, s]) => s.type === 'vector')?.[0] ?? 'openmaptiles'
+  map.addLayer({
+    id: 'ctx-buildings',
+    type: 'fill-extrusion',
+    source: src,
+    'source-layer': 'building',
+    minzoom: 14,
+    paint: {
+      'fill-extrusion-color': '#d8d4cc',
+      'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
+      'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+      'fill-extrusion-opacity': 0.8,
+    },
+  })
+}
+
+function addOwnLayers(map: MlMap) {
+  map.addSource('plot', { type: 'geojson', data: EMPTY })
+  map.addSource('front-edge', { type: 'geojson', data: EMPTY })
+  map.addSource('design-floors', { type: 'geojson', data: EMPTY })
+  map.addLayer({ id: 'plot-fill', type: 'fill', source: 'plot', paint: { 'fill-color': '#f2c94c', 'fill-opacity': 0.25 } })
+  map.addLayer({ id: 'front-edge', type: 'line', source: 'front-edge', paint: { 'line-color': '#d0021b', 'line-width': 6 } })
+  map.addLayer({
+    id: 'design-floors',
+    type: 'fill-extrusion',
+    source: 'design-floors',
+    paint: {
+      'fill-extrusion-color': '#4a90e2',
+      'fill-extrusion-base': ['get', 'base'],
+      'fill-extrusion-height': ['get', 'height'],
+      'fill-extrusion-opacity': 0.85,
+    },
+  })
+}
+
+function setData(map: MlMap, id: string, data: GeoJSON.GeoJSON) {
+  const s = map.getSource(id) as maplibregl.GeoJSONSource | undefined
+  s?.setData(data)
+}
+
+function floorsGeoJSON(s: AppState): GeoJSON.FeatureCollection {
+  if (!s.output || !s.plotRing || s.shownDesign === 'none') return EMPTY
+  const d = s.output.designs.find((x) => x.id === s.shownDesign)
+  if (!d) return EMPTY
+  // Output rings are local metres about output.origin.
+  const origin = s.output.origin
+  return {
+    type: 'FeatureCollection',
+    features: d.floors.map((f, k) => {
+      const ring = toLngLat(f.ring, origin)
+      return {
+        type: 'Feature',
+        properties: { design: d.id, floor: k + 1, base: f.z0, height: f.z1 },
+        geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]]] },
+      }
+    }),
+  }
+}
+
+function frontGeoJSON(s: AppState): GeoJSON.FeatureCollection {
+  if (!s.plotRing || s.frontEdge === null) return EMPTY
+  const r = s.plotRing
+  return {
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [r[s.frontEdge], r[(s.frontEdge + 1) % r.length]] } }],
+  }
+}
+
+/** Index of the plot edge within `tol` pixels of the click, else null. */
+function pickEdge(map: MlMap, ring: [number, number][], p: { x: number; y: number }, tol = 14): number | null {
+  let best: number | null = null
+  let bestD = tol
+  for (let i = 0; i < ring.length; i++) {
+    const a = map.project(ring[i])
+    const b = map.project(ring[(i + 1) % ring.length])
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const len2 = dx * dx + dy * dy || 1
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2))
+    const d = Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
+    if (d < bestD) {
+      bestD = d
+      best = i
+    }
+  }
+  return best
+}
+
+export interface MapViewProps {
+  onReady(draw: DrawControl): void
+}
+
+export default function MapView({ onReady }: MapViewProps) {
+  const el = useRef<HTMLDivElement>(null)
+  const readyRef = useRef(onReady)
+  readyRef.current = onReady
+
+  useEffect(() => {
+    let map: MlMap | null = null
+    let draw: DrawControl | null = null
+    let unsub: (() => void) | null = null
+    let cancelled = false
+
+    loadStyle().then((loaded) => {
+      if (cancelled || !el.current) return
+      if (!loaded) {
+        useStore.getState().setMessage('The map tiles could not be loaded from either style server. Check the connection and reload.')
+        return
+      }
+      if (loaded.url !== STYLE_URLS[0]) {
+        useStore.getState().setMessage(`The main map style failed; using the fallback style (${loaded.url}).`)
+      }
+      const m = new maplibregl.Map({
+        container: el.current,
+        style: loaded.style,
+        center: CENTER,
+        zoom: 16.5,
+        pitch: 55,
+        maxPitch: 75,
+      })
+      map = m
+      m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
+
+      m.on('load', () => {
+        if (cancelled) return
+        addContextBuildings(m)
+        addOwnLayers(m)
+        draw = createDraw(m, {
+          onPlot: (ring) => useStore.getState().setPlot(ring),
+          onReject: (msg) => useStore.getState().setMessage(msg),
+        })
+        // Keep the fronting-edge highlight above Terra Draw's outline.
+        m.moveLayer('front-edge')
+        readyRef.current(draw)
+
+        const render = (s: AppState, p?: AppState) => {
+          if (!p || s.plot !== p.plot) setData(m, 'plot', s.plot ? { type: 'Feature', properties: {}, geometry: s.plot } : EMPTY)
+          if (!p || s.plotRing !== p.plotRing || s.frontEdge !== p.frontEdge) setData(m, 'front-edge', frontGeoJSON(s))
+          if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing) {
+            setData(m, 'design-floors', floorsGeoJSON(s))
+          }
+        }
+        render(useStore.getState())
+        unsub = useStore.subscribe(render)
+
+        m.on('click', (e: MapMouseEvent) => {
+          const s = useStore.getState()
+          if (!s.plotRing || !draw) return
+          if (performance.now() - draw.lastFinishAt() < 400) return // the click that closed the polygon
+          const i = pickEdge(m, s.plotRing, e.point)
+          if (i !== null) s.setFrontEdge(i)
+        })
+      })
+    })
+
+    return () => {
+      cancelled = true
+      unsub?.()
+      draw?.stop()
+      map?.remove()
+    }
+  }, [])
+
+  return <div ref={el} style={{ position: 'absolute', inset: 0 }} />
+}
