@@ -31,6 +31,7 @@ import {
   halfPlaneV,
   intersect,
   intersectStrict,
+  deckWithCore,
   ClipError,
   intersectAll,
   minWidth,
@@ -310,6 +311,8 @@ export interface Measure {
   frontDist: number;
   otherDist: number;
   topSquare: number;
+  /** Decision 2: deck beside the lift core; 'not-set' while liftCoreArea is absent from rules.json. */
+  deckCore: 'fits' | 'no-room' | 'unknown' | 'not-set' | 'n/a';
   heightLine: { measured: number; limit: number };
   /** Total floor area for the 10,000 m2 class line (parameter parkingCountsInClassArea). */
   classArea: number;
@@ -344,13 +347,33 @@ function measureFloors(s: Site, floors: Design['floors']): Measure {
     const limit = Math.min(...f.ring.map((p) => s.limitAt(p)));
     if (limit - top < worst.margin) worst = { measured: top, limit, margin: limit - top };
   });
-  const topSquare = cls.highRise ? largestSquare(s.front, floors[floors.length - 1].ring) : 0;
+  const topRing = floors[floors.length - 1].ring;
+  const topSquare = cls.highRise ? largestSquare(s.front, topRing) : 0;
+  const deckCore = cls.highRise ? deckCoreOf(s.front, topRing, topSquare) : 'n/a';
   return {
-    regime, cls, gfa, height, storeys, ground, largestFloor, openGround, planted, frontDist, otherDist, topSquare,
+    regime, cls, gfa, height, storeys, ground, largestFloor, openGround, planted, frontDist, otherDist, topSquare, deckCore,
     heightLine: { measured: worst.measured, limit: worst.limit },
     classArea, plantedKnown: fire !== null, parking,
     failures: fire === null ? ['fire-road ground could not be modelled (polygon clipping failed)'] : [],
   };
+}
+
+/** Decision 2: the lift-core footprint, a DESIGN ASSUMPTION parameter; null until Amogh adds it. */
+export function liftCoreArea(): number | null {
+  return typeof parameterDefaults.liftCoreArea === 'number' ? (parameterDefaults.liftCoreArea as number) : null;
+}
+
+function deckCoreOf(f: Frame, top: Ring, square: number): Measure['deckCore'] {
+  const deck = paramsOf('R-33-roof').minSide as number;
+  if (square < deck - 1e-6) return 'no-room';
+  const core = liftCoreArea();
+  if (core === null) return 'not-set';
+  try {
+    return deckWithCore(f, top, deck, core);
+  } catch (e) {
+    if (e instanceof ClipError) return 'unknown';
+    throw e;
+  }
 }
 
 /** For the golden cases: a block on the regime footprint with stated totals. */
@@ -363,6 +386,7 @@ export function measureBlock(s: Site, d: { floors: number; gfa: number; height: 
   return {
     ...m, cls, regime, gfa: d.gfa, height: d.height, classArea: d.gfa,
     topSquare: d.topPlate ? Math.min(d.topPlate[0], d.topPlate[1]) : m.topSquare,
+    deckCore: d.topPlate && cls.highRise ? deckCoreOf(s.front, [[0, 0], [d.topPlate[0], 0], [d.topPlate[0], d.topPlate[1]], [0, d.topPlate[1]]] as Ring, Math.min(d.topPlate[0], d.topPlate[1])) : m.deckCore,
     parking: splitParking(d.gfa, s.use, s.units, s.avgFlatSize),
   };
 }
@@ -441,7 +465,18 @@ export function runChecks(s: Site, m: Measure): Check[] {
         break;
       }
       case 'R-33-roof':
-        if (m.cls.highRise) test(id, 'Clear roof deck at least 10 x 10 m (side of the largest square)', m.topSquare, paramsOf(id).minSide as number, 'm', '>=');
+        if (m.cls.highRise) {
+          const min = paramsOf(id).minSide as number;
+          const deckText = 'Clear roof deck at least 10 x 10 m (side of the largest square)';
+          const core = liftCoreArea();
+          const coreText = core === null ? 'the assumed' : `${fmt(core)} m2`;
+          // Decision 2: the deck must fit beside a lift core (a DESIGN ASSUMPTION, not law).
+          if (m.topSquare < min - 1e-6) test(id, deckText, m.topSquare, min, 'm', '>=');
+          else if (m.deckCore === 'not-set') row(id, `${deckText}; needs review: the lift core is not checked until the DESIGN ASSUMPTION liftCoreArea is added to rules.json`, 'manual', m.topSquare, min, 'm', '>=');
+          else if (m.deckCore === 'fits') row(id, `${deckText}, beside a lift core of ${coreText} (design assumption, not law)`, 'pass', m.topSquare, min, 'm', '>=');
+          else if (m.deckCore === 'no-room') row(id, `${deckText}; no room for it beside a lift core of ${coreText} (design assumption, not law)`, 'fail', m.topSquare, min, 'm', '>=');
+          else row(id, `${deckText}; needs review: no placement beside a lift core of ${coreText} (design assumption) was found`, 'manual', m.topSquare, min, 'm', '>=');
+        }
         break;
       case 'R-55-cl41': {
         const sb = cl41Setback(w, m.storeys, m.height);

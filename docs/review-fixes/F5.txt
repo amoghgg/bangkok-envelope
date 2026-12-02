@@ -1,0 +1,23 @@
+# F5 / decision 2, tests written first
+     × rectangle 20 x 15: 15 m
+     × U with 4 m arms 3 m apart on a 4 m base: 4 m, not 10.96
+     × a plate rotated 30 degrees to the frame is measured in the frame (the square is not rotated)
+     × 10.5 x 20 plate, 36 m2 core: both fit
+     × 10 x 10 plate, any core: no room (area)
+     × U plate: no room (the deck alone does not fit)
+     × 10.5 x 14 plate: deck fits but the 6 x 6 core has only a 4 m strip: not placed
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 14.94140625 to be close to 15, received difference is 0.05859375, but expected 0.05
+AssertionError: expected 10.95703125 to be less than or equal to 4.01
+AssertionError: expected 14.58984375 to be close to 14.641016151377546, received difference is 0.05117240137754564, but expected 0.05
+TypeError: deckWithCore is not a function
+TypeError: deckWithCore is not a function
+TypeError: deckWithCore is not a function
+TypeError: deckWithCore is not a function
+      Tests  7 failed | 1 passed (8)
+     × liftCoreArea not set in rules.json: a high-rise roof row is never "pass"; it names the missing parameter
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'pass' not to be 'pass' // Object.is equality
+      Tests  1 failed | 8 passed (9)
+# After: roofdeck.test 9 passed (U 4.00 m, L 8 m, rect 15 m, rotated 14.64 m; deck+core cases); review F5 passes.
+# Review boundaries-hold 'every offered high-rise carries a passing roof-deck row' now FAILS until liftCoreArea is in rules.json (row reads needs review). roofdeck-core-set.test (liftCoreArea mocked at 40) shows it passes on the review's plots once the line is added.

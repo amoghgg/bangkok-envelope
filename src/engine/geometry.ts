@@ -333,22 +333,104 @@ export function areaProfile(f: Frame, ring: Ring, ua: number, ub: number, step =
 }
 
 /** Largest square side (in the frame's orientation) that fits inside `plate`. */
-export function largestSquare(f: Frame, plate: Ring, maxSide = 60): number {
-  const fits = (s: number) => {
+// ---- Clear squares (MR33 ข้อ 29 roof deck; review F5, decision 2) ----------
+// The square is axis-aligned in the road frame f (u along the road, v back).
+// Centres where a square of side s fits = plate minus (complement grown by the
+// square). Growing a polygon by a square = the polygon plus, for every edge,
+// the convex hull of the square at both ends. Exact for any plate shape.
+
+const toUV = (f: Frame, p: Pt): Pt => [p[0] * f.t[0] + p[1] * f.t[1], p[0] * f.n[0] + p[1] * f.n[1]];
+
+function hull(pts: Pt[]): Pt[] {
+  const s = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: Pt[] = [], up: Pt[] = [];
+  for (const p of s) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of [...s].reverse()) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return [...lo.slice(0, -1), ...up.slice(0, -1)];
+}
+
+function isConvex(r: Ring): boolean {
+  let sign = 0;
+  for (let i = 0; i < r.length; i++) {
+    const a = r[i], b = r[(i + 1) % r.length], c = r[(i + 2) % r.length];
+    const z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(z) < 1e-9) continue;
+    if (sign === 0) sign = Math.sign(z);
+    else if (Math.sign(z) !== sign) return false;
+  }
+  return true;
+}
+
+/** Centres (uv) where an s x s square fits inside `region` (uv). Throws ClipError if the library fails. */
+function squareCentres(region: MultiPolygon, s: number): MultiPolygon {
+  const h = s / 2;
+  const xs = region.flat(2).map((p) => p[0]), ys = region.flat(2).map((p) => p[1]);
+  if (!xs.length) return [];
+  const m = s + 1;
+  const box: PcPolygon = [[[Math.min(...xs) - m, Math.min(...ys) - m], [Math.max(...xs) + m, Math.min(...ys) - m], [Math.max(...xs) + m, Math.max(...ys) + m], [Math.min(...xs) - m, Math.max(...ys) + m], [Math.min(...xs) - m, Math.min(...ys) - m]]];
+  try {
+    const outside = polygonClipping.difference(box, region);
+    const sweeps: PcPolygon[] = [];
+    for (const poly of outside) for (const ring of poly) for (let k = 0; k + 1 < ring.length; k++) {
+      const a = ring[k], b = ring[k + 1];
+      const corners: Pt[] = [];
+      for (const [du, dv] of [[-h, -h], [h, -h], [h, h], [-h, h]]) corners.push([a[0] + du, a[1] + dv], [b[0] + du, b[1] + dv]);
+      const hl = hull(corners);
+      sweeps.push([[...hl, hl[0]]]);
+    }
+    const forbidden = polygonClipping.union(outside, ...sweeps);
+    return polygonClipping.difference(region, forbidden);
+  } catch (e) {
+    throw new ClipError(e);
+  }
+}
+
+/** Does an s x s square (frame-aligned) fit in the plate? */
+function squareFits(f: Frame, plate: Ring, s: number): boolean {
+  if (isConvex(plate)) {
+    // Convex: intersecting the four corner-shifted copies is the exact erosion.
     const h = s / 2;
-    const shifted = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([du, dv]) =>
-      plate.map((p) => add(p, add(mul(f.t, du), mul(f.n, dv)))),
-    );
-    return intersect(shifted[0], ...shifted.slice(1)) !== null || false;
-  };
+    const shifted = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([du, dv]) => plate.map((p) => add(p, add(mul(f.t, du), mul(f.n, dv)))));
+    return intersect(shifted[0], ...shifted.slice(1)) !== null;
+  }
+  return squareCentres([pc(plate.map((p) => toUV(f, p)))], s).length > 0;
+}
+
+/** Side of the largest frame-aligned square that fits in the plate, to about 1 mm. */
+export function largestSquare(f: Frame, plate: Ring, maxSide = 60): number {
   let lo = 0, hi = maxSide;
-  if (!fits(0.01)) return 0;
-  for (let k = 0; k < 10; k++) {
+  if (!squareFits(f, plate, 0.01)) return 0;
+  for (let k = 0; k < 16; k++) {
     const mid = (lo + hi) / 2;
-    if (fits(mid)) lo = mid;
+    if (squareFits(f, plate, mid)) lo = mid;
     else hi = mid;
   }
   return lo;
+}
+
+/**
+ * Decision 2: a clear deck x deck square AND a lift core of coreArea m2 (taken
+ * as a square) side by side in the top plate. 'no-room' is proven (area too
+ * small, or the deck alone does not fit); 'fits' is a placement found; 'unknown'
+ * means none of the deck positions tried left room for the core.
+ */
+export function deckWithCore(f: Frame, plate: Ring, deck: number, coreArea: number): 'fits' | 'no-room' | 'unknown' {
+  if (area(plate) < deck * deck + coreArea - 1e-6) return 'no-room';
+  const uv: MultiPolygon = [pc(plate.map((p) => toUV(f, p)))];
+  const centres = squareCentres(uv, deck);
+  if (!centres.length) return 'no-room';
+  const core = Math.sqrt(coreArea);
+  const h = deck / 2;
+  // Deck positions to try: every vertex of the region of possible deck centres (the extreme placements).
+  const tries = centres.flat(2);
+  for (const c of tries) {
+    const sq: PcPolygon = [[[c[0] - h, c[1] - h], [c[0] + h, c[1] - h], [c[0] + h, c[1] + h], [c[0] - h, c[1] + h], [c[0] - h, c[1] - h]]];
+    let rest: MultiPolygon;
+    try { rest = polygonClipping.difference(uv, sq); } catch (e) { throw new ClipError(e); }
+    if (rest.length && squareCentres(rest, core).length) return 'fits';
+  }
+  return 'unknown';
 }
 
 /** Narrowest width of a ring: the least distance between two parallel lines enclosing it (convex hull, rotating calipers). */

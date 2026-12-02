@@ -48,7 +48,11 @@ describe('check rows', () => {
   })
   it('R-33-roof: 10 m square on a high-rise', () => {
     expect(st(s12, large(s12, { topSquare: 9.99 }), 'R-33-roof')).toBe('fail')
-    expect(st(s12, large(s12, { topSquare: 10 }), 'R-33-roof')).toBe('pass')
+    // Decision 2: with the square, the lift core decides (fits / no room / not set or not placed).
+    expect(st(s12, large(s12, { topSquare: 10, deckCore: 'fits' }), 'R-33-roof')).toBe('pass')
+    expect(st(s12, large(s12, { topSquare: 10, deckCore: 'no-room' }), 'R-33-roof')).toBe('fail')
+    expect(st(s12, large(s12, { topSquare: 10, deckCore: 'not-set' }), 'R-33-roof')).toBe('manual')
+    expect(st(s12, large(s12, { topSquare: 10, deckCore: 'unknown' }), 'R-33-roof')).toBe('manual')
   })
   it('open ground: BMA-52-1 30% of plot, R-55-cl33 30% of largest floor, R-33-cl6 30% of plot', () => {
     expect(st(s8, small(s8, { openGround: 719.99 }), 'BMA-52-1')).toBe('fail')

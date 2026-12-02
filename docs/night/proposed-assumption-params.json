@@ -1,4 +1,12 @@
     {
+      "id": "liftCoreArea",
+      "name": "Lift core footprint on the top floor, beside the 10 x 10 m roof deck",
+      "value": 40,
+      "unit": "m2",
+      "source": "Amogh, decision 2 (3 Dec): the roof deck must fit beside a lift core. Not in any regulation. 40 is a placeholder: set your own value.",
+      "status": "DESIGN ASSUMPTION, NOT LAW"
+    },
+    {
       "id": "minFloorPlate",
       "name": "Smallest floor plate a generated design may have",
       "value": 400,
