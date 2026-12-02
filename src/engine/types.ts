@@ -60,6 +60,9 @@ export interface Road {
   /** Right-of-way width, boundary to boundary, metres. */
   width: number;
   fronting: boolean;
+  /** ADDED (decision 3). Indices of the plot edges this road faces, as the user
+   *  grouped them (ring order of Input.plot). Absent: the engine finds them. */
+  edges?: number[];
 }
 
 export interface Input {
@@ -68,7 +71,7 @@ export interface Input {
   zone: { id: string; far: number; osr: number; plantedShare: number };
   use: Use;
   floorHeight: number;                 // default 3.0
-  overrun: number;                     // default 1.5, counted in height
+  overrun: number;                     // default rules.json overrun (3 m, decision 1), counted in height
   active: Partial<Record<RuleId, boolean>>; // missing key = on
   /** ADDED. Metres from the plot to the nearest mass-transit station
    *  (CP2556 ข้อ 37 measurement). null = unknown -> use condition is manual

@@ -1,0 +1,5 @@
+# F3 / M3 / decision 3, tests written first
+Error: Cannot find module '../frontage' imported from /Users/amoghbajpai/Projects/gm-assignment/src/engine/__tests__/frontage.test.ts
+      Tests  no tests
+# After: frontage.test 4 passed; review F3 ('no high-rise on 11.79 m') and M3 ('high-rise on 59.6 m bent frontage') pass.
+# Note: the road reached the engine without its edges because buildInput copied only line/width/fronting; fixed.

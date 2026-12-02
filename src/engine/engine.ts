@@ -26,7 +26,6 @@ import {
   buildableFootprint,
   ccw,
   centroid,
-  edgeLength,
   frameFor,
   frontEdgesOf,
   halfPlaneV,
@@ -42,6 +41,7 @@ import {
   type Frame,
 } from './geometry';
 import { toLocal, type LngLat } from './project';
+import { frontageLength } from './frontage';
 import earcut from 'earcut';
 import { areaText, rowValues } from './display';
 import type {
@@ -141,6 +141,10 @@ const snap = (v: number) => Math.round(v * 1000) / 1000 + 0;
  */
 function canonical(ringIn: Ring, roadsIn: Road[]) {
   const w = ccw(ringIn);
+  // ccw() reverses a clockwise ring: edge i (vertex i -> i+1) becomes edge n-2-i.
+  const nv = ringIn.length;
+  const reversed = w !== ringIn;
+  const mapEdge = (i: number) => (reversed ? (((nv - 2 - i) % nv) + nv) % nv : i);
   const fi = Math.max(0, roadsIn.findIndex((r) => r.fronting));
   const f0 = frameFor(roadsIn[fi], centroid(w));
   const t = f0.t, n = f0.n;
@@ -148,7 +152,11 @@ function canonical(ringIn: Ring, roadsIn: Road[]) {
   const toWorld = (p: Pt): Pt => [p[0] * t[0] + p[1] * n[0], p[0] * t[1] + p[1] * n[1]];
   return {
     ring: ccw(w.map(toC)),
-    roads: roadsIn.map((r) => ({ ...r, line: [toC(r.line[0]), toC(r.line[1])] as [Pt, Pt] })),
+    roads: roadsIn.map((r) => ({
+      ...r,
+      line: [toC(r.line[0]), toC(r.line[1])] as [Pt, Pt],
+      ...(r.edges ? { edges: r.edges.map(mapEdge) } : {}),
+    })),
     toWorld,
   };
 }
@@ -169,9 +177,11 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
   const fi = Math.max(0, roads.findIndex((r) => r.fronting));
   const front = frames[fi];
   const frontRoad = roads[fi];
-  const frontEdges = frontEdgesOf(ring, front);
+  // Decision 3: the edges the user grouped (road.edges) when given; frontage is
+  // the chord between the group's ends, by the function the store uses too.
+  const frontEdges = frontRoad.edges ?? frontEdgesOf(ring, front);
   const otherEdges = ring.map((_, i) => i).filter((i) => !frontEdges.includes(i));
-  const frontage = frontEdges.reduce((s, i) => s + edgeLength(ring, i), 0);
+  const frontage = frontageLength(ring, frontEdges);
   const w = frontRoad.width;
   const ratio = paramsOf('R-55-cl44').ratio as number;
 

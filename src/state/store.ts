@@ -105,7 +105,7 @@ function deriveRoads(ring: LngLat[] | null, edge: number | null, width: number |
   if ((cx - p[0]) * nx + (cy - p[1]) * ny > 0) { nx = -nx; ny = -ny } // point away from the plot
   const a: [number, number] = [p[0] + (nx * width) / 2, p[1] + (ny * width) / 2]
   const b: [number, number] = [q[0] + (nx * width) / 2, q[1] + (ny * width) / 2]
-  return [{ line: [a, b], width, widthSource: 'user', fronting: true }]
+  return [{ line: [a, b], width, widthSource: 'user', fronting: true, edges: frontGroup(m, edge) }]
 }
 
 export const useStore = create<AppState>()((set, get) => ({
@@ -172,7 +172,7 @@ export function buildInput(s: AppState): EngineInput | null {
   if (!s.plot || !s.zone || s.roads.length === 0) return null
   return {
     plot: s.plot,
-    roads: s.roads.map(({ line, width, fronting }) => ({ line, width, fronting })),
+    roads: s.roads.map(({ line, width, fronting, edges }) => ({ line, width, fronting, ...(edges ? { edges } : {}) })),
     zone: s.zone,
     use: s.use,
     floorHeight: s.floorHeight,
