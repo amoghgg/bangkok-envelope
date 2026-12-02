@@ -1,6 +1,5 @@
 // Floor slices / capacity.byEnvelope (LLD §4 floorSlices + capacity).
-// NOTE: pins the code's CURRENT slice height (lineHeightOf: k x floor + overrun),
-// which differs from LLD §4 (z = k x floor). Open question in docs/NIGHT-REPORT.md.
+// Slice k is taken at k x floor + overrun (decision 4, 3 Dec; LLD §4, GEOMETRY step 6).
 import { describe, expect, it } from 'vitest'
 import { analyse } from '../engine'
 import type { Ring, Road } from '../types'

@@ -15,7 +15,11 @@ Pure functions. No map, no UI. Units are metres, in a local flat frame.
    near the plot, including a lane behind it, and take the lowest limit.
 5. Allowed space = the footprint lifted up to hMax. For a straight road this
    is a wedge: a prism with one sloping top face.
-6. Floor capacity: slice the solid every 3.0 m and add up the slice areas.
+6. Floor capacity: slice the solid once per floor and add up the slice areas.
+   Floor k counts only if k floors plus the lift overrun fit, so slice k is
+   taken at k x 3.0 m + overrun, not at k x 3.0 m (decision 4, 3 Dec).
+   Case B at overrun 3 m: 6 floors (21 m; 7 floors would be 24 m), each
+   capped at 1,680 m2, so the space could hold 10,080 m2.
 7. Compare with FAR x plot area. Whichever is smaller is the real limit.
 8. Designs: generate candidates, then run every check on each.
 

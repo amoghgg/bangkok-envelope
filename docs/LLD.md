@@ -141,10 +141,15 @@ selectRules filters by `when`, then drops any rule switched off.
       tolerance).
 
     floorSlices(footprint, farLine, rules, floorH = 3.0): Ring[]
-      For floor k, top at z = k * floorH:
+      Floor k counts only if a building of k floors fits, so its height
+      includes the lift overrun (decision 4, 3 Dec):
+      z = k * floorH + overrun
       slice = footprint intersect { p : heightAt(p) >= z }
             = footprint clipped by the far line moved inward by z / ratio.
+      In the small regime stop at the first k whose z reaches 23 m.
       Stop when the slice area is under 36 m2.
+      Case B at overrun 3 m: k = 1..6 (z = 6..21 m; k = 7 gives 24 m),
+      each slice capped at 2,400 - 720 = 1,680 m2, byEnvelope = 10,080 m2.
 
     capacity(slices, zone, plotArea)
       byEnvelope = sum of min(slice area, max ground coverage).
