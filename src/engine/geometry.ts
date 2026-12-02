@@ -125,10 +125,14 @@ export function edgeLength(ring: Ring, i: number): number {
   return len(sub(ring[(i + 1) % ring.length], ring[i]));
 }
 
+/** n-gon that CONTAINS the circle of radius r (circumscribed), so cutting it
+ *  away keeps every remaining point at least r from c. An inscribed n-gon
+ *  leaves flats at r cos(pi/n) (2.94 m for 3 m): AI-MISSES 46. */
 function disc(c: Pt, r: number, n = 16): Ring {
+  const R = r / Math.cos(Math.PI / n);
   return Array.from({ length: n }, (_, k) => {
     const a = (2 * Math.PI * k) / n;
-    return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)] as Pt;
+    return [c[0] + R * Math.cos(a), c[1] + R * Math.sin(a)] as Pt;
   });
 }
 

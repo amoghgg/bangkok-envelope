@@ -1,0 +1,53 @@
+# Proof: footprint
+Mutation in src/engine/geometry.ts:
+-  if (cross < 0 && dd > 0) cut.push(disc(c, dd));
++  if (false && cross < 0 && dd > 0) cut.push(disc(c, dd));
+Tests: src/engine src/state
+
+## Broken run (exit 0)
+ Test Files  7 passed (7)
+      Tests  101 passed (101)
+
+## Restored run (exit 0)
+ Test Files  7 passed (7)
+      Tests  101 passed (101)
+
+## New test on the unmodified code (real bug: inscribed 16-gon at the reflex corner)
+     × small: no point of the footprint is nearer than d to a side or rear boundary 3ms
+     × small: the footprint keeps d away from the inside corner (0, 0) 0ms
+     × large: no point of the footprint is nearer than d to a side or rear boundary 0ms
+     × large: the footprint keeps d away from the inside corner (0, 0) 0ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 2.942355841209691 to be greater than or equal to 2.999999
+AssertionError: expected 2.942355841209691 to be greater than or equal to 2.999999
+AssertionError: expected 5.884711682419382 to be greater than or equal to 5.999999
+AssertionError: expected 5.884711682419382 to be greater than or equal to 5.999999
+      Tests  4 failed (4)
+
+# Proof: footprint
+Mutation in src/engine/geometry.ts:
+-  if (cross < 0 && dd > 0) cut.push(disc(c, dd));
++  if (false && cross < 0 && dd > 0) cut.push(disc(c, dd));
+Tests: src/engine src/state
+
+## Broken run (exit 1)
+     × small: no point of the footprint is nearer than d to a side or rear boundary 4ms
+     × small: the footprint keeps d away from the inside corner (0, 0) 1ms
+     × large: no point of the footprint is nearer than d to a side or rear boundary 0ms
+     × large: the footprint keeps d away from the inside corner (0, 0) 0ms
+ Test Files  1 failed | 7 passed (8)
+      Tests  4 failed | 101 passed (105)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/engine/__tests__/footprint.test.ts > footprint on an L-shaped plot > small: no point of the footprint is nearer than d to a side or rear boundary
+AssertionError: expected 0.0014142135623730172 to be greater than or equal to 2.999999
+ FAIL  src/engine/__tests__/footprint.test.ts > footprint on an L-shaped plot > small: the footprint keeps d away from the inside corner (0, 0)
+AssertionError: expected 0.0014142135623730172 to be greater than or equal to 2.999999
+ FAIL  src/engine/__tests__/footprint.test.ts > footprint on an L-shaped plot > large: no point of the footprint is nearer than d to a side or rear boundary
+AssertionError: expected 0.0014142135623730952 to be greater than or equal to 5.999999
+ FAIL  src/engine/__tests__/footprint.test.ts > footprint on an L-shaped plot > large: the footprint keeps d away from the inside corner (0, 0)
+AssertionError: expected 0.0014142135623730952 to be greater than or equal to 5.999999
+
+## Restored run (exit 0)
+ Test Files  8 passed (8)
+      Tests  105 passed (105)
+
