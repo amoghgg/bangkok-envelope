@@ -9,6 +9,8 @@ import { ChecksTable, RulesList, errorSentence } from './ui/Result'
 import type { Use } from './state/engineClient'
 
 const SUGGESTED_WIDTH = 8
+/** Shown on every result until each engine module has been broken and re-proven (night of 3 Dec). */
+const UNDER_REVIEW = true
 
 export default function App() {
   const drawRef = useRef<DrawControl | null>(null)
@@ -129,6 +131,11 @@ export default function App() {
           <p role="status" style={{ border: '2px solid #b00020', padding: 8, color: '#b00020' }}>
             <b>Engine not connected yet.</b> Nothing is computed from your plot: no allowed space, no designs, and no rule has been checked.
             {frontEdge === null || frontWidth === null ? ' Choose the road edge and its width to run it.' : status === 'error' ? ' The engine failed; see the message above.' : ' Computing...'}
+          </p>
+        )}
+        {output && UNDER_REVIEW && (
+          <p role="status" style={{ border: '2px solid #8a5a00', padding: 8, color: '#8a5a00', fontWeight: 600 }}>
+            Engine under review: results unverified.
           </p>
         )}
         {output && errorSentence(output) && <p role="alert" style={{ color: '#b00020', fontWeight: 600 }}>{errorSentence(output)}</p>}
