@@ -1012,6 +1012,8 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     || (o.overrun != null && !(o.overrun >= 0))
     || roads.some((r) => !(r.width > 0));
   if (bad) return empty('invalid-input');
+  // Decision 7: hotels are out of scope (rules.json Z10-USE-HOTEL note).
+  if (o.use === 'hotel') return empty('use-out-of-scope');
   let s: Site;
   try {
     s = analyse(ring, roads, o);

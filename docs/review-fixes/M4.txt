@@ -1,0 +1,4 @@
+# M4 / R2 / decision 7, test written first
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'no-legal-design' to be 'use-out-of-scope' // Object.is equality
+# After: hotel.test passes; review R2 passes.

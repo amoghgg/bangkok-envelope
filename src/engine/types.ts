@@ -170,4 +170,6 @@ export type EngineError =
   /** ADDED (review M1). The clipping library failed: a calculation error, not a planning result. */
   | 'clipping-failed'
   /** ADDED (review F1). An input no building could satisfy or no number can mean (negative flats, zero width...). */
-  | 'invalid-input';
+  | 'invalid-input'
+  /** ADDED (decision 7). Hotels are out of scope for this tool. */
+  | 'use-out-of-scope';
