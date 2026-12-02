@@ -1,0 +1,61 @@
+# Proof: checks
+Mutation in src/engine/engine.ts:
+-  row(id, label, cmp(measured, limit, compare), measured, limit, unit, compare);
++  row(id, label, 'pass', measured, limit, unit, compare);
+Tests: src/engine src/state
+
+## Broken run (exit 1)
+     × C-height: Road 8 m, a design 23 m or taller 39ms
+     × C-area: Road 8 m, a design of 10,000 m2 or more 4ms
+     × E: High-rise whose top floor is 8 x 30 m (Case A plot and road) 5ms
+ Test Files  1 failed | 9 passed (10)
+      Tests  3 failed | 109 passed (112)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/engine/__tests__/golden.test.ts > golden cases > C-height: Road 8 m, a design 23 m or taller
+ FAIL  src/engine/__tests__/golden.test.ts > golden cases > C-area: Road 8 m, a design of 10,000 m2 or more
+AssertionError: check.R-33-road: expected 'pass' to be 'fail' // Object.is equality
+Expected: "fail"
+Received: "pass"
+ FAIL  src/engine/__tests__/golden.test.ts > golden cases > E: High-rise whose top floor is 8 x 30 m (Case A plot and road)
+AssertionError: check.R-33-roof: expected 'pass' to be 'fail' // Object.is equality
+Expected: "fail"
+Received: "pass"
+
+## Restored run (exit 0)
+ Test Files  10 passed (10)
+      Tests  112 passed (112)
+
+# Proof: checks
+Mutation in src/engine/engine.ts:
+-  test(id, `Road setback from the boundary (road ${fmt(w, 1)} m)`, m.frontDist, sb.fromBoundary, 'm', '>=');
++  test(id, `Road setback from the boundary (road ${fmt(w, 1)} m)`, m.otherDist, sb.fromBoundary, 'm', '>=');
+Tests: src/engine src/state
+
+## Broken run (exit 0)
+ Test Files  10 passed (10)
+      Tests  112 passed (112)
+
+## Restored run (exit 0)
+ Test Files  10 passed (10)
+      Tests  112 passed (112)
+
+# Proof: checks
+Mutation in src/engine/engine.ts:
+-  test(id, `Road setback from the boundary (road ${fmt(w, 1)} m)`, m.frontDist, sb.fromBoundary, 'm', '>=');
++  test(id, `Road setback from the boundary (road ${fmt(w, 1)} m)`, m.otherDist, sb.fromBoundary, 'm', '>=');
+Tests: src/engine src/state
+
+## Broken run (exit 1)
+     × R-55-cl41 measures the ROAD-side distance: 2 m on an 8 m road 64ms
+ Test Files  1 failed | 10 passed (11)
+      Tests  1 failed | 124 passed (125)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/engine/__tests__/checks.test.ts > check rows > R-55-cl41 measures the ROAD-side distance: 2 m on an 8 m road
+AssertionError: expected 'pass' to be 'fail' // Object.is equality
+Expected: "fail"
+Received: "pass"
+
+## Restored run (exit 0)
+ Test Files  11 passed (11)
+      Tests  125 passed (125)
+
