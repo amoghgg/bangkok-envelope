@@ -458,7 +458,7 @@ export function runChecks(s: Site, m: Measure): Check[] {
         row(id, 'Fire-engine pad 3 x 10 m and ambulance bay 2.4 x 7 m within 60 m of the fire lift', 'manual', null, null, '', '>=');
         break;
       case 'R-33-cl4':
-        test(id, '6 m from every boundary, road side and basement included', Math.min(m.frontDist, m.otherDist), paramsOf(id).distance as number, 'm', '>=');
+        test(id, '6 m from every boundary, road side included (above ground; the tool models no basement)', Math.min(m.frontDist, m.otherDist), paramsOf(id).distance as number, 'm', '>=');
         break;
       case 'R-33-cl6': {
         const g = openGroundRule(id, s.use, s.plotArea, m.largestFloor, m.openGround);
