@@ -1,0 +1,7 @@
+# Decision 5 filter disabled (one line)
+     × the plate limit bites: 30 x 40 plot, 30 m road, condo - A has a 384 m2 top plate with it off, none under 400 with it on 80ms
+     × the slenderness limit bites: Case A at 12 m is 57 m on a 28 m plate (2.04); at 2:1 every design keeps to 2 72ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 5 passed (7)
+# Restored
+      Tests  7 passed (7)

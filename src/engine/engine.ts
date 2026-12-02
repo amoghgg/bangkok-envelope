@@ -32,6 +32,7 @@ import {
   halfPlaneV,
   intersect,
   intersectAll,
+  minWidth,
   largestSquare,
   minDistToEdges,
   rectUV,
@@ -478,6 +479,33 @@ function maxDepth(maxD: number, ok: (d: number) => boolean): number {
   return lo;
 }
 
+/**
+ * Decision 5 (3 Dec): DESIGN ASSUMPTIONS, NOT LAW. Read from rules.json
+ * parameters minFloorPlate (m2) and maxSlenderness (height / narrowest plate
+ * width). Absent = no limit (null).
+ */
+export function designAssumptions(): { minFloorPlate: number | null; maxSlenderness: number | null } {
+  const n = (k: string) => (typeof parameterDefaults[k] === 'number' ? (parameterDefaults[k] as number) : null);
+  return { minFloorPlate: n('minFloorPlate'), maxSlenderness: n('maxSlenderness') };
+}
+
+/** Smallest plate area and narrowest plate width over a design's floors. */
+export function plateStats(floors: Design['floors']): { smallest: number; narrowest: number } {
+  return {
+    smallest: Math.min(...floors.map((f) => area(f.ring))),
+    narrowest: Math.min(...floors.map((f) => minWidth(f.ring))),
+  };
+}
+
+function breaksAssumptions(floors: Design['floors'], height: number): boolean {
+  const a = designAssumptions();
+  if (a.minFloorPlate === null && a.maxSlenderness === null) return false;
+  const p = plateStats(floors);
+  if (a.minFloorPlate !== null && p.smallest < a.minFloorPlate - 1e-6) return true;
+  if (a.maxSlenderness !== null && height > a.maxSlenderness * p.narrowest + 1e-9) return true;
+  return false;
+}
+
 /** A candidate dropped because a calculation failed or threw (decision 7). */
 export interface Disqualified { regime: Regime; floors: number; gfa: number; reason: string }
 
@@ -593,6 +621,8 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
       disqualified.push({ regime, floors: m.storeys, gfa: m.gfa, reason: m.failures.join('; ') });
       return;
     }
+    // Design assumptions (not law): such a design is simply not generated.
+    if (breaksAssumptions(floors, m.height)) return;
     const cand = { regime, floors, m, checks, kind: c.kind };
     (checks.some((k) => k.status === 'fail') ? rejected : survivors).push(cand);
   };

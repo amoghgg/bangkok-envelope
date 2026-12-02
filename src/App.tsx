@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
 import { connectEngine, useStore } from './state/store'
-import { ChecksTable, RulesList, errorSentence } from './ui/Result'
+import { ChecksTable, RulesList, errorSentence, AssumptionsNote } from './ui/Result'
 import type { Use } from './state/engineClient'
 
 const SUGGESTED_WIDTH = 8
@@ -167,6 +167,7 @@ export default function App() {
             </label>
           </p>
         )}
+        {design && <AssumptionsNote design={design} />}
         {design && <ChecksTable checks={design.checks} />}
         {output && (
           <details open={output.designs.length === 0}>

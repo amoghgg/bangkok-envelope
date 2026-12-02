@@ -319,3 +319,32 @@ export function largestSquare(f: Frame, plate: Ring, maxSide = 60): number {
   }
   return lo;
 }
+
+/** Narrowest width of a ring: the least distance between two parallel lines enclosing it (convex hull, rotating calipers). */
+export function minWidth(r: Ring): number {
+  const pts = [...r].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (pts.length < 3) return 0;
+  const cross = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: Pt[] = [];
+  const upper: Pt[] = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  for (const p of [...pts].reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  const hull = [...lower.slice(0, -1), ...upper.slice(0, -1)];
+  let best = Infinity;
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i];
+    const b = hull[(i + 1) % hull.length];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 1e-12) continue;
+    let far = 0;
+    for (const p of hull) far = Math.max(far, Math.abs(cross(a, b, p)) / L);
+    best = Math.min(best, far);
+  }
+  return best === Infinity ? 0 : best;
+}

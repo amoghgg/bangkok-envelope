@@ -1,0 +1,16 @@
+    {
+      "id": "minFloorPlate",
+      "name": "Smallest floor plate a generated design may have",
+      "value": 400,
+      "unit": "m2",
+      "source": "Amogh, decision 5 (3 Dec): stops pencil towers. Not in any regulation.",
+      "status": "DESIGN ASSUMPTION, NOT LAW"
+    },
+    {
+      "id": "maxSlenderness",
+      "name": "Most height per metre of the narrowest floor plate's width",
+      "value": 8,
+      "unit": "ratio",
+      "source": "Amogh, decision 5 (3 Dec): stops pencil towers. Not in any regulation.",
+      "status": "DESIGN ASSUMPTION, NOT LAW"
+    },

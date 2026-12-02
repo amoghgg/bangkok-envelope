@@ -34,7 +34,8 @@ export const parameterSchema = z.strictObject({
   value: z.union([z.number(), z.boolean(), z.string()]),
   unit: z.string(),
   source: z.string().min(1),
-  status: ruleStatus,
+  // Decision 5 (3 Dec): design choices that are not law carry their own status.
+  status: z.union([ruleStatus, z.literal('DESIGN ASSUMPTION, NOT LAW')]),
   note: z.string().optional(),
 });
 

@@ -1,6 +1,9 @@
 // Plain result panel: the reason when nothing is offered, the checks of the
 // shown design, and the rules that apply. Agent 9 restyles this in src/ui/.
 import type { AppliedRule, Check, EngineOutput } from '../state/engineClient'
+import { designAssumptions, plateStats } from '../engine/engine'
+
+type Design = EngineOutput['designs'][number]
 
 const ERRORS: Record<string, string> = {
   'plot-self-intersecting': 'The plot outline crosses itself. Redraw it so no two edges cross.',
@@ -52,4 +55,27 @@ export function RulesList({ rules }: { rules: AppliedRule[] }) {
 
 export function errorSentence(o: EngineOutput): string | null {
   return o.error ? (ERRORS[o.error] ?? o.error) : null
+}
+
+/** Decision 5: the two design assumptions, labelled as not law, with this design's own figures. */
+export function AssumptionsNote({ design }: { design: Design }) {
+  const a = designAssumptions()
+  const p = plateStats(design.floors)
+  const n = (x: number, d = 0) => x.toLocaleString('en-GB', { maximumFractionDigits: d })
+  const set = a.minFloorPlate !== null || a.maxSlenderness !== null
+  return (
+    <p style={{ fontSize: 13 }}>
+      <strong>Design assumptions, not law:</strong>{' '}
+      {set ? (
+        <>
+          {a.minFloorPlate !== null && <>every floor plate at least {n(a.minFloorPlate)} m2; </>}
+          {a.maxSlenderness !== null && <>height at most {n(a.maxSlenderness, 1)} x the narrowest plate width; </>}
+          designs outside them are not offered.
+        </>
+      ) : (
+        <>minimum floor plate and maximum slenderness are not set in rules.json, so neither limits the designs.</>
+      )}{' '}
+      This design: smallest plate {n(p.smallest)} m2, height {n(design.height / p.narrowest, 2)} x its narrowest plate width ({n(p.narrowest, 1)} m).
+    </p>
+  )
 }
