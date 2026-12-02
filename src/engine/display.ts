@@ -57,3 +57,17 @@ export function heightText(h: number, highRise: boolean, line = 23): string {
   }
   return floorTo(h, 6).toLocaleString('en-GB', { maximumFractionDigits: 6 });
 }
+
+/** Review M2: the capacity sentence, naming what binds. */
+export function capacitySentence(c: { byEnvelope: number; byFar: number; byClass: number | null; binding: 'FAR' | 'envelope' | 'class' | 'road' | 'use' }): string {
+  const lim = Math.min(c.byEnvelope, c.byFar, c.byClass ?? Infinity);
+  const what = {
+    FAR: 'the floor area ratio (FAR)',
+    envelope: 'the allowed space (setbacks and the height line)',
+    class: 'the road: it only allows a building under 23 m and under 10,000 m2',
+    road: 'the road: MR33 needs an 18 m road above 30,000 m2',
+    use: 'the office rule: over 10,000 m2 needs a 30 m road or a station within reach',
+  }[c.binding];
+  const head = c.binding === 'class' ? 'Capacity: just under 10,000 m2' : `Capacity: about ${areaText(lim)} m2`;
+  return `${head}, set by ${what}. FAR alone would allow ${areaText(c.byFar)} m2; the allowed space could hold about ${areaText(c.byEnvelope)} m2.`;
+}

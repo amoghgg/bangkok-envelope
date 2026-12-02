@@ -1,0 +1,8 @@
+# M2, tests written first
+     × 100 x 100 condo on a 12 m road: the road cap (30,000 m2, MR33 needs 18 m above it) binds
+     × 60 x 60 office on a 10 m road, station 2 km: the use cap (10,000 m2) binds
+     × 8 m soi: the class line binds (just under 10,000 m2)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected null to be 30000 // Object.is equality
+AssertionError: expected null to be 10000 // Object.is equality
+# After: capacity.test 4 passed; both review M2 tests pass.

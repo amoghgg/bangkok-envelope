@@ -274,7 +274,21 @@ function fireRoadEstimate(s: Site, regime: Regime, A: number, D: number): number
 
 function capacityOf(s: Site): Output['capacity'] {
   const byFar = s.on('Z10-FAR') ? s.zone.far * s.plotArea : Infinity;
-  const byClass = s.regimes.includes('large') ? null : PRM.underClassAreaMax();
+  // Review M2: road, class and use caps on total floor area; the lowest one is reported.
+  const caps: { v: number; by: 'class' | 'road' | 'use' }[] = [];
+  if (!s.regimes.includes('large')) caps.push({ v: PRM.underClassAreaMax(), by: 'class' });
+  else if (s.on('R-33-road')) {
+    const p = paramsOf('R-33-road');
+    if (s.frontRoad.width < (p.minRoadOverLargeArea as number) - 1e-6) caps.push({ v: p.largeAreaOver as number, by: 'road' });
+  }
+  if (s.use === 'office' && s.on('Z10-USE-OFFICE')) {
+    const p = paramsOf('Z10-USE-OFFICE');
+    const roadOk = s.frontRoad.width >= (p.minRoad as number) - 1e-6;
+    const stationOk = s.nearestStationM !== null && s.nearestStationM <= (p.stationWithin as number) + 1e-6;
+    if (!roadOk && !stationOk && s.nearestStationM !== null) caps.push({ v: p.areaOver as number, by: 'use' });
+  }
+  const cap = caps.length ? caps.reduce((a, b) => (b.v < a.v ? b : a)) : null;
+  const byClass = cap ? cap.v : null;
   let byEnvelope = 0;
   for (const r of s.regimes) {
     const rs = s.regime[r];
@@ -293,7 +307,7 @@ function capacityOf(s: Site): Output['capacity'] {
     byEnvelope = Math.max(byEnvelope, total);
   }
   const lim = Math.min(byEnvelope, byFar, byClass ?? Infinity);
-  const binding: Output['capacity']['binding'] = lim === byClass ? 'class' : lim === byFar ? 'FAR' : 'envelope';
+  const binding: Output['capacity']['binding'] = cap && lim === byClass ? cap.by : lim === byFar ? 'FAR' : 'envelope';
   return { byEnvelope, byFar, byClass, binding };
 }
 

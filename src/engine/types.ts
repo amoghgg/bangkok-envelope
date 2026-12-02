@@ -141,10 +141,14 @@ export interface Output {
   capacity: {
     byEnvelope: number;
     byFar: number;
-    /** ADDED. MR33 class cap when only the small regime exists
-     *  (road < 10 m or frontage < 12 m): just under 10,000 m2. null otherwise. */
+    /** ADDED. The lowest cap a road, class or use rule puts on total floor area
+     *  (review M2), null when none applies:
+     *  - class: only the small regime exists (road < 10 m or frontage < 12 m): just under 10,000 m2;
+     *  - road: MR33 needs an 18 m road above 30,000 m2 and the road is narrower;
+     *  - use: ย.10 office over 10,000 m2 needs a 30 m road or a station within reach, and has neither. */
     byClass: number | null;
-    binding: 'FAR' | 'envelope' | 'class'; // 'class' ADDED (Case B: "the road, not FAR")
+    /** 'class' ADDED (Case B: "the road, not FAR"); 'road' and 'use' ADDED (review M2). */
+    binding: 'FAR' | 'envelope' | 'class' | 'road' | 'use';
   };
   designs: Design[];
   requestId: number;
