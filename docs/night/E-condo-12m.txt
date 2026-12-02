@@ -13,7 +13,7 @@ Capacity: FAR allows 19,105 m2; the allowed space could hold about 36,165 m2. Bi
 Result	Check	Measured	Limit
 pass	Floor area within FAR 8 (Z10-FAR)	19,104.9	<= 19,104.97 m2
 pass	Open space at least 4% of floor area (Z10-OSR)	1,326.74	>= 764.2 m2
-manual	Planted ground at least half the required open space (fire-road ground could not be modelled) (Z10-PLANTED)	-	>= 382.1 m2
+pass	Planted ground at least half the required open space (Z10-PLANTED)	391.86	>= 382.1 m2
 pass	Road right-of-way at least 10 m (R-33-road)	12	>= 10 m
 pass	Frontage on that road at least 12 m (R-33-road)	40.02	>= 12 m
 manual	The road connects onward to a road at least as wide (check on site) (R-33-onward)	-	-

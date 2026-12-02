@@ -181,3 +181,32 @@ The repo is the source of truth.
 44. A first test plot of 1,157 m2 cannot exceed 10,000 m2 at FAR 8, so the "office
     over 10,000 m2" check could not even arise on it. The scenario needs a plot over
     1,250 m2.
+
+## The one-commit engine, and the proof night (3 Dec, about 02:00 to 05:00 IST)
+45. The engine was written and shipped in ONE commit (0338b3e) before Amogh's
+    module-by-module rules arrived, and before he answered the 5 open decisions.
+    The agent took its own recommendations as defaults, never ran the tests red
+    first, and did not stop after "checks". Tests passing first time was read as
+    a good sign; it was the warning sign. Amogh chose "keep it, prove it" (option B).
+46. Mutation proof found that 4 of 7 modules could be broken with one line and
+    still pass every test: footprint (no reflex-corner test), floor slices (no
+    capacity test), checks (no test of which distance a row measures), compute (no
+    test of where the result lands on the map). The design search's first
+    mutation was a no-op: the search only evaluates near-top candidates, so the
+    tie-break band it widened never mattered. Missing tests were added each time.
+47. The new footprint test exposed a real bug present since the first commit: the
+    disc cut at a reflex corner was an INSCRIBED 16-gon, so the footprint came
+    within 2.94 m of a 3 m line (5.88 of 6). Every L-plot design failed its own
+    clearance check and L-plots got "no legal design". Fixed (circumscribed).
+48. The fire ring (decision 3) failed on the first real plot drawn on the live
+    site: polygon-clipping throws "Unable to complete output ring" when the
+    ring's outer edge lies exactly on the plot boundary (a building at exactly
+    6 m), which is the normal case for an optimised design. The check fell back
+    to "manual" as specified, and the search then offered that design as A.
+    Rectangles aligned to the axes did not trigger it, so the synthetic tests
+    missed it; only a rotated real plot did. Fixed; regression test uses the plot
+    drawn on Soi 39.
+49. Two of the agent's own new tests were wrong before the code was: a binding
+    assertion (10,080 > 9,999 binds "class", not "envelope") and "B has at least
+    A's planted ground" (B is the most planted OTHER design). Both were caught by
+    running them against hand arithmetic, and corrected in the test, not the code.
