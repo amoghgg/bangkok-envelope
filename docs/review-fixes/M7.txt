@@ -1,0 +1,7 @@
+# M7 / decision 5, tests written first
+     × 2,400 m2 building, 1,924 m2 of flats: large building, 17 spaces (ceil(1,924 / 120))
+     × parkingFor: 1,950 m2 non-parking in a 2,100 m2 building is large; in a 2,000 m2 building it is not
+     × the PARK-BMA row says the 2,000 m2 line is read on total floor area and is assumed
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed (3)
+# After: parking-threshold.test 3 passed; review M7 passes; golden cases unchanged.

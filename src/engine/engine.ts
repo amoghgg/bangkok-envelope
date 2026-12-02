@@ -335,7 +335,7 @@ export interface Measure {
   plantedKnown: boolean;
   /** Calculations that failed for this design (decision 7): the search disqualifies it. */
   failures: string[];
-  parking: { flats: number; spaces: number; area: number; required: number; provided: number; status: Status; units: number | null };
+  parking: { flats: number; spaces: number; area: number; required: number; provided: number; status: Status; units: number | null; large: boolean };
 }
 
 function measureFloors(s: Site, floors: Design['floors']): Measure {
@@ -534,7 +534,12 @@ export function runChecks(s: Site, m: Measure): Check[] {
         // Review F1: spaces PROVIDED inside the design against spaces REQUIRED; can fail.
         const pk = m.parking;
         const flats = s.use === 'condo' && pk.units !== null && s.avgFlatSize ? `, ${pk.units} flats of about ${fmt(s.avgFlatSize)} m2` : '';
-        const label = `Parking inside the building: ${pk.provided} of ${pk.required} spaces required (${fmt(pk.area)} m2, counted in floor area${flats})`;
+        const over = paramsOf(id).largeBuildingOver as number;
+        const per = paramsOf(id).largeBuildingAreaPerSpace as number;
+        const line = pk.large
+          ? `; over ${fmt(over)} m2 of total floor area (assumed reading): at least 1 space per ${fmt(per)} m2 of non-parking floor area`
+          : `; not over ${fmt(over)} m2 of total floor area (assumed reading)`;
+        const label = `Parking inside the building: ${pk.provided} of ${pk.required} spaces required (${fmt(pk.area)} m2, counted in floor area${flats})${line}`;
         const minUnit = ((paramsOf(id).perUse as Record<string, { minUnitArea: number } | null>).condo?.minUnitArea) ?? 0;
         if (s.use === 'condo' && s.units !== null && !s.avgFlatSize && pk.flats < s.units * minUnit) {
           // Every flat entered is counted at minUnitArea or more (condoPerUnitParking note): they must fit.

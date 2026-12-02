@@ -137,10 +137,14 @@ export function bma55(height: number, minDistance: number) {
   return { limit, status: cmp(minDistance, limit, '>=') };
 }
 
-/** PARK-BMA. Required spaces; 'manual' when part of the rule cannot be evaluated. */
-export function parkingFor(use: Use, nonParkingGfa: number, units: number | null) {
+/**
+ * PARK-BMA. Required spaces; 'manual' when part of the rule cannot be evaluated.
+ * Decision 5 (3 Dec): the large-building line is measured on TOTAL building
+ * area (an assumed reading); decision 6: the 1-per-120 rate on non-parking area.
+ */
+export function parkingFor(use: Use, nonParkingGfa: number, units: number | null, totalGfa = nonParkingGfa) {
   const p = paramsOf('PARK-BMA');
-  const largeBuilding = nonParkingGfa > (p.largeBuildingOver as number) + EPS;
+  const largeBuilding = totalGfa > (p.largeBuildingOver as number) + EPS;
   const byArea = Math.ceil(nonParkingGfa / (p.largeBuildingAreaPerSpace as number) - 1e-9);
   const perUse = (p.perUse as Record<Use, { spacesPerUnit: number } | null>)[use];
   let spaces = 0;
@@ -177,16 +181,16 @@ export function splitParking(total: number, use: Use, units: number | null, avgF
   if (basis === 'totalGfa') {
     const pk = parkingFor(use, total, u(total));
     const provided = Math.min(pk.spaces, Math.floor(total / per + 1e-9));
-    return { flats: Math.max(0, Math.floor(total - provided * per)), spaces: provided, area: provided * per, required: pk.spaces, provided, status: pk.status, units: u(total) };
+    return { flats: Math.max(0, Math.floor(total - provided * per)), spaces: provided, area: provided * per, required: pk.spaces, provided, status: pk.status, units: u(total), large: pk.largeBuilding };
   }
   let F = Math.floor(total);
   // Parking is at most ~25% of F, so start low enough and climb; then step down.
   F = Math.max(0, Math.floor(total / (1 + per / 100)));
-  while (F + 1 + parkingFor(use, F + 1, u(F + 1)).area <= total + EPS) F++;
-  while (F > 0 && F + parkingFor(use, F, u(F)).area > total + EPS) F--;
-  const pk = parkingFor(use, F, u(F));
+  while (F + 1 + parkingFor(use, F + 1, u(F + 1), total).area <= total + EPS) F++;
+  while (F > 0 && F + parkingFor(use, F, u(F), total).area > total + EPS) F--;
+  const pk = parkingFor(use, F, u(F), total);
   // Review F1: what the building can actually provide is the whole spaces that
   // fit in the floor area left after the flats. It can fall short of the requirement.
   const provided = Math.min(pk.spaces, Math.floor((total - F) / per + 1e-9));
-  return { flats: F, spaces: provided, area: provided * per, required: pk.spaces, provided, status: pk.status, units: u(F) };
+  return { flats: F, spaces: provided, area: provided * per, required: pk.spaces, provided, status: pk.status, units: u(F), large: pk.largeBuilding };
 }
