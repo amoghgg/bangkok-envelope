@@ -53,3 +53,18 @@ describe('store to engine', () => {
     }
   })
 })
+
+// Regression (night of 3 Dec): this plot, drawn beside Soi 39 on the live site,
+// made polygon-clipping throw on the fire ring, so planted ground read 'manual'.
+import soi39 from './fixtures/soi39-plot.json'
+describe('Soi 39 plot, 12 m road', () => {
+  it('the fire ring is modelled for every offered design (planted ground is checked, not manual)', () => {
+    const s = useStore.getState()
+    s.setPlot(soi39 as [number, number][])
+    s.setFrontEdge(2)
+    s.setFrontWidth(12)
+    const out = compute(buildInput(useStore.getState())!)
+    expect(out.designs.length).toBeGreaterThan(0)
+    for (const d of out.designs) expect(d.checks.find((k) => k.ruleId === 'Z10-PLANTED')!.status).not.toBe('manual')
+  })
+})

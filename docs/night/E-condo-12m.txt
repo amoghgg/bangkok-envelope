@@ -1,0 +1,33 @@
+# condo-12m: road 12 m, condo, plot beside Soi 39 ([[100.572336,13.737099],[100.572343,13.73746],[100.571788,13.73747],[100.57179,13.737289],[100.571781,13.737109]])
+New plot Clear
+Top view Go to demo area
+Zone: ย.10 (FAR 8, open space 4% of floor area)
+Road frontage: edges 3, 4 (near-straight, grouped)
+Road right-of-way width (m) 
+Floor-to-floor (m)  Lift overrun (m) 
+Engine: idle, request 2
+Design ADesign B
+Design A: Most floor area: 19,105 m2 in 18 floors, 55.5 m, high-rise.
+Capacity: FAR allows 19,105 m2; the allowed space could hold about 36,165 m2. Binding: FAR.
+ Show the allowed space (translucent blue): the most the rules allow for design A's size class
+Result	Check	Measured	Limit
+pass	Floor area within FAR 8 (Z10-FAR)	19,104.9	<= 19,104.97 m2
+pass	Open space at least 4% of floor area (Z10-OSR)	1,326.74	>= 764.2 m2
+manual	Planted ground at least half the required open space (fire-road ground could not be modelled) (Z10-PLANTED)	-	>= 382.1 m2
+pass	Road right-of-way at least 10 m (R-33-road)	12	>= 10 m
+pass	Frontage on that road at least 12 m (R-33-road)	40.02	>= 12 m
+manual	The road connects onward to a road at least as wide (check on site) (R-33-onward)	-	-
+manual	A strip at least 12 m wide runs from the road to the building (check the access layout) (R-33-strip)	-	>= 12 m
+manual	A 6 m fire road reaches the building (kept clear of planting in this design) (R-33-cl3)	-	>= 6 m
+pass	6 m from every boundary, road side and basement included (R-33-cl4)	6	>= 6 m
+pass	Open ground at least 30% of the plot (large building) (R-33-cl6)	1,326.74	>= 716.44 m2
+pass	Clear roof deck at least 10 x 10 m (side of the largest square) (R-33-roof)	27.89	>= 10 m
+manual	Fire-engine pad 3 x 10 m and ambulance bay 2.4 x 7 m within 60 m of the fire lift (R-33-2021)	-	-
+pass	Road setback from the boundary (road 12.0 m) (R-55-cl41)	15.75	>= 1.2 m
+pass	Height within 2 x distance to the far side of the road (R-55-cl44)	55.5	<= 55.5 m
+pass	Open ground at least 30% of the largest floor (R-55-cl33)	1,326.74	>= 318.41 m2
+pass	Open ground at least 30% of the plot (Bangkok, residential) (BMA-52-1)	1,326.74	>= 716.44 m2
+pass	Over 15 m: 2 m from every boundary (BMA-55)	6	>= 2 m
+manual	Parking inside the building: 129 spaces (3,612 m2, counted in floor area); the per-unit part needs the unit count (PARK-BMA)	129	>= 129 spaces
+manual	EIA report required (4,000 m2 or 80 units or more) (EIA-FLAG)	19,104.9	< 4,000 m2
+Rules that apply here (21)

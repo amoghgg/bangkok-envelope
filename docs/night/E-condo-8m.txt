@@ -1,0 +1,56 @@
+# condo-8m: road 8 m, condo, plot beside Soi 39 ([[100.572336,13.737099],[100.572343,13.73746],[100.571788,13.73747],[100.57179,13.737289],[100.571781,13.737109]])
+New plot Clear
+Top view Go to demo area
+Zone: ย.10 (FAR 8, open space 4% of floor area)
+Road frontage: edges 3, 4 (near-straight, grouped)
+Road right-of-way width (m) 
+Floor-to-floor (m)  Lift overrun (m) 
+Engine: idle, request 1
+Design ADesign B
+Design A: Most floor area: 9,999 m2 in 6 floors, 19.5 m, under 23 m and under 10,000 m2.
+Capacity: FAR allows 19,105 m2, but this road allows under 10,000 m2; the allowed space could hold about 11,702 m2. Binding: class.
+ Show the allowed space (translucent blue): the most the rules allow for design A's size class
+Result	Check	Measured	Limit
+pass	Floor area within FAR 8 (Z10-FAR)	9,999.37	<= 19,104.97 m2
+pass	Open space at least 4% of floor area (Z10-OSR)	721.56	>= 399.97 m2
+pass	Planted ground at least half the required open space (Z10-PLANTED)	721.56	>= 199.99 m2
+pass	Under 23 m (not high-rise), to the highest part (R-CLASS-HIGH)	19.5	< 23 m
+pass	Under 10,000 m2 (not extra-large) (R-CLASS-XL)	9,999.37	< 10,000 m2
+pass	Road setback from the boundary (road 8.0 m) (R-55-cl41)	2.09	>= 2 m
+pass	Height within 2 x distance to the far side of the road (R-55-cl44)	19.5	<= 20.18 m
+pass	Open ground at least 30% of the largest floor (R-55-cl33)	721.56	>= 499.97 m2
+pass	Open ground at least 30% of the plot (Bangkok, residential) (BMA-52-1)	721.56	>= 716.44 m2
+pass	Over 15 m: 2 m from every boundary (BMA-55)	2.09	>= 2 m
+pass	3 m from side and rear boundaries (assumed) (R-SMALL-SIDE)	3	>= 3 m
+manual	Parking inside the building: 68 spaces (1,904 m2, counted in floor area); the per-unit part needs the unit count (PARK-BMA)	68	>= 68 spaces
+manual	EIA report required (4,000 m2 or 80 units or more) (EIA-FLAG)	9,999.37	< 4,000 m2
+Rules that apply here (21)
+Floor area ratio (Z10-FAR, checked): 19,104.97 m2 = 8 x 2,388 m2. CP2556 ข้อ 17.
+Open space ratio (Z10-OSR, checked): 4 % of floor area = open ground / floor area. CP2556 ข้อ 17.
+Planted (permeable) share of the OSR open space (Z10-PLANTED, checked): 50 % of required open space = permeable, planted. CP2556 ข้อ 17; open-space definition MR55 ข้อ 1 / MR33 ข้อ 1.
+High-rise line (R-CLASS-HIGH, checked): 23 m = height to the highest part, overrun included. MR33 ข้อ 1; MR55 ข้อ 44 ¶2.
+Extra-large line (R-CLASS-XL, checked): 10,000 m2 = total floor area. MR33 ข้อ 1.
+Road wide enough for the class (R-33-road, checked): 10 m = road 8.0 m, frontage 40.0 m. MR33 ข้อ 2 (as amended by ฉบับ 50, 2540).
+Not applicable here: road 8.0 m rules out buildings of 23 m or 10,000 m2 and more (MR33 ข้อ 2).
+Fronting road runs on unbroken to a public road of the same width class (R-33-onward, manual). MR33 ข้อ 2.
+Not applicable here: road 8.0 m rules out buildings of 23 m or 10,000 m2 and more (MR33 ข้อ 2).
+12 m wide strip of land from the road to the building (R-33-strip, manual). MR33 ข้อ 2 ¶3; CHALLENGE.md C.12.
+Not applicable here: road 8.0 m rules out buildings of 23 m or 10,000 m2 and more (MR33 ข้อ 2).
+Fire road round the building (R-33-cl3, manual). MR33 ข้อ 3.
+Not applicable here: road 8.0 m rules out buildings of 23 m or 10,000 m2 and more (MR33 ข้อ 2).
+Clearance from every boundary, road side and basement included (R-33-cl4, checked): 6 m = from every boundary. MR33 ข้อ 4.
+Not applicable here: road 8.0 m rules out buildings of 23 m or 10,000 m2 and more (MR33 ข้อ 2).
+Open space, share of the plot (R-33-cl6, checked). MR33 ข้อ 6.
+Not applicable here: road 8.0 m rules out buildings of 23 m or 10,000 m2 and more (MR33 ข้อ 2).
+Clear 10 x 10 m roof deck on a high-rise (R-33-roof, checked). MR33 ข้อ 29.
+Not applicable here: road 8.0 m rules out buildings of 23 m or 10,000 m2 and more (MR33 ข้อ 2).
+Fire-engine pad and ambulance bay (R-33-2021, manual). MR33 ข้อ 29/1 (amendment 69, 2564).
+Not applicable here: road 8.0 m rules out buildings of 23 m or 10,000 m2 and more (MR33 ข้อ 2).
+Road setback (R-55-cl41, checked): 2 m from the boundary = 6 - 8.0 / 2. MR55 ข้อ 41.
+Height against road width (R-55-cl44, checked): 16 m at the boundary = 2 x (road 8.0 m + distance back). MR55 ข้อ 44.
+Open space, share of the largest floor (R-55-cl33, checked). MR55 ข้อ 33.
+Bangkok: residential open space, share of the plot (BMA-52-1, medium). BMA 2544 ข้อ 52(1).
+Bangkok: clear space all round above 15 m (BMA-55, medium): 2 m = over 15 m, all round. BMA 2544 ข้อ 55.
+Small regime: side and rear distance (R-SMALL-SIDE, assumed): 3 m = side and rear (assumed). MR55 ข้อ 50 / BMA 2544 ข้อ 54 (walls with openings above 9 m).
+Parking (PARK-BMA, medium). BMA 2544 ข้อ 84(16), 84(3).
+EIA likely required (informational) (EIA-FLAG, medium). MoNRE notification (No. 2) 2561 under NEQA s.48 (ONEP); research/regulations.md E1 and §8 call 14.

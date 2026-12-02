@@ -187,8 +187,10 @@ function multiArea(m: MultiPolygon): number {
  * clipped to the plot, minus the plate. null if it cannot be computed.
  */
 export function fireRingArea(plate: Ring, plot: Ring, f: Frame, w: number): number | null {
+  const r = ccw(plate);
+  const P = ccw(plot);
+  let grown: MultiPolygon;
   try {
-    const r = ccw(plate);
     const parts: PcPolygon[] = [pc(r)];
     for (let i = 0; i < r.length; i++) {
       const a = r[i];
@@ -199,12 +201,40 @@ export function fireRingArea(plate: Ring, plot: Ring, f: Frame, w: number): numb
       const c = (du: number, dv: number) => add(a, add(mul(f.t, du), mul(f.n, dv)));
       parts.push(pc([c(-w, -w), c(w, -w), c(w, w), c(-w, w)]));
     }
-    const grown = polygonClipping.union(parts[0], ...parts.slice(1));
-    const inPlot = polygonClipping.intersection(grown, pc(ccw(plot)));
-    return Math.max(0, multiArea(inPlot) - area(r));
+    grown = polygonClipping.union(parts[0], ...parts.slice(1));
   } catch {
     return null;
   }
+  // Usual case: the building keeps 6 m from every boundary, so the ring lies
+  // inside the plot with its outer edge ON the boundary. Clipping coincident
+  // edges is where polygon-clipping fails ("Unable to complete output ring"),
+  // so skip the clip when every grown vertex is inside or on the plot.
+  const onOrIn = (p: Pt) => pointInRing(p, P) || P.some((q, k) => distToSeg(p, q, P[(k + 1) % P.length]) < 1e-6);
+  if (grown.every((poly) => poly.every((ring) => ring.every((p) => onOrIn(p as Pt))))) {
+    return Math.max(0, multiArea(grown) - area(r));
+  }
+  // Otherwise clip; on the coincident-edge failure retry against the plot
+  // grown by a few micrometres about its centroid.
+  for (const k of [1, 1 + 1e-7]) {
+    try {
+      const c = centroid(P);
+      const Pk = k === 1 ? P : P.map((p) => add(c, mul(sub(p, c), k)));
+      return Math.max(0, multiArea(polygonClipping.intersection(grown, pc(Pk))) - area(r));
+    } catch {
+      /* next */
+    }
+  }
+  return null;
+}
+
+/** Point strictly inside a ring (even-odd). */
+export function pointInRing(p: Pt, r: Ring): boolean {
+  let inside = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i], [xj, yj] = r[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 }
 
 /** Min distance between a plate and a set of plot edges (both directions). */

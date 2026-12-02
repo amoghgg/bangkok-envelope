@@ -1,0 +1,6 @@
+# Fire ring fix: both parts disabled (fast path off, no retry)
+     × the fire ring is modelled for every offered design (planted ground is checked, not manual) 71ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 5 passed (6)
+# Restored
+      Tests  6 passed (6)
