@@ -1,0 +1,13 @@
+# Block 3, tests written first
+     × empty: parking and EIA stay manual on every design, and no flat count is shown 3ms
+     × 80 m2: each design counts ceil(its own flat area / 80); parking is computed from that count 1ms
+     × A and B get different counts (12 m road: 18,902 m2 tower vs 9,999 m2 block) 1ms
+     × EIA uses the derived count: 80 flats or more is flagged (manual), never a pass 1ms
+     × the size is sent for condos only 0ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: s.setAvgFlatSize is not a function
+TypeError: s.setAvgFlatSize is not a function
+TypeError: s.setAvgFlatSize is not a function
+TypeError: s.setAvgFlatSize is not a function
+# After (one assertion of mine corrected: flats + parking <= total, whole m2 of flats)
+      Tests  206 passed | 1 skipped (207)

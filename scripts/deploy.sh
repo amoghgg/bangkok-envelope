@@ -9,7 +9,11 @@ BRANCH=$(git rev-parse --abbrev-ref HEAD)
 HASH=$(git rev-parse HEAD)
 git fetch -q origin
 if [ "$(git rev-parse "origin/$BRANCH" 2>/dev/null)" != "$HASH" ]; then echo "REFUSED: $HASH is not what origin/$BRANCH points to. Push first."; exit 1; fi
-CI=$(gh api "repos/amoghgg/bangkok-envelope/actions/runs?head_sha=$HASH&status=success" -q '.total_count')
+CI=0
+for i in 1 2 3 4 5 6; do  # the runs list lags a few seconds behind a finished run
+  CI=$(gh api "repos/amoghgg/bangkok-envelope/actions/runs?head_sha=$HASH&status=success" -q '.total_count')
+  [ "$CI" != "0" ] && break; sleep 5
+done
 if [ "$CI" = "0" ]; then echo "REFUSED: no passing CI run for $HASH. Run scripts/push.sh first."; exit 1; fi
 DIR=$(mktemp -d)
 git archive "$HASH" | tar -x -C "$DIR"

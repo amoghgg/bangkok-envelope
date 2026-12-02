@@ -70,6 +70,7 @@ const PRM = {
 export interface Options {
   use: Use;
   units: number | null;
+  avgFlatSize?: number | null;
   nearestStationM: number | null;
   zone?: Input['zone'];
   floorHeight?: number;
@@ -99,6 +100,7 @@ export interface Site {
   frontage: number;
   use: Use;
   units: number | null;
+  avgFlatSize: number | null;
   nearestStationM: number | null;
   zone: Input['zone'];
   fh: number;
@@ -178,7 +180,7 @@ export function analyse(ringIn: Ring, roads: Road[], o: Options): Site {
 
   const site: Site = {
     ring, plotArea, roads, frames, front, frontRoad, frontEdges, otherEdges, frontage,
-    use: o.use, units: o.units, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
+    use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
     regimes, largeSkippedBy, regime,
     capacity: { byEnvelope: 0, byFar: 0, byClass: null, binding: 'FAR' },
     heightAtV, heightOf, floorsAtV, faceForFloors, faceForHeight, lineHeightOf, limitAt,
@@ -272,7 +274,7 @@ export interface Measure {
   plantedKnown: boolean;
   /** Calculations that failed for this design (decision 7): the search disqualifies it. */
   failures: string[];
-  parking: { flats: number; spaces: number; area: number; status: Status };
+  parking: { flats: number; spaces: number; area: number; status: Status; units: number | null };
 }
 
 function measureFloors(s: Site, floors: Design['floors']): Measure {
@@ -280,7 +282,7 @@ function measureFloors(s: Site, floors: Design['floors']): Measure {
   const gfa = areas.reduce((a, b) => a + b, 0);
   const storeys = floors.length;
   const height = s.heightOf(storeys);
-  const parking = splitParking(gfa, s.use, s.units);
+  const parking = splitParking(gfa, s.use, s.units, s.avgFlatSize);
   const classArea = PRM.parkingCountsInClassArea() ? gfa : parking.flats;
   const cls = classify(height, classArea);
   const regime = regimeOf(cls);
@@ -318,7 +320,7 @@ export function measureBlock(s: Site, d: { floors: number; gfa: number; height: 
   return {
     ...m, cls, regime, gfa: d.gfa, height: d.height, classArea: d.gfa,
     topSquare: d.topPlate ? Math.min(d.topPlate[0], d.topPlate[1]) : m.topSquare,
-    parking: splitParking(d.gfa, s.use, s.units),
+    parking: splitParking(d.gfa, s.use, s.units, s.avgFlatSize),
   };
 }
 
@@ -426,15 +428,19 @@ export function runChecks(s: Site, m: Measure): Check[] {
         test(id, '3 m from side and rear boundaries (assumed)', m.otherDist, paramsOf(id).distance as number, 'm', '>=');
         break;
       case 'PARK-BMA': {
-        const req = parkingFor(s.use, m.parking.flats, s.units);
-        const label = `Parking inside the building: ${m.parking.spaces} spaces (${fmt(m.parking.area)} m2, counted in floor area)`;
+        const req = parkingFor(s.use, m.parking.flats, m.parking.units);
+        const flats = s.use === 'condo' && m.parking.units !== null ? `, ${m.parking.units} flats of about ${fmt(s.avgFlatSize ?? 0)} m2` : '';
+        const label = `Parking inside the building: ${m.parking.spaces} spaces (${fmt(m.parking.area)} m2, counted in floor area${flats})`;
         if (req.status === 'manual') row(id, `${label}; the per-unit part needs the unit count`, 'manual', m.parking.spaces, req.spaces, 'spaces', '>=');
         else test(id, label, m.parking.spaces, req.spaces, 'spaces', '>=');
         break;
       }
       case 'EIA-FLAG': {
-        const e = eiaFlag(s.units, m.gfa);
-        row(id, e.flag ? 'EIA report required (4,000 m2 or 80 units or more)' : 'EIA report: needs the unit count', e.status, m.gfa, paramsOf(id).areaAtLeast as number, 'm2', '<');
+        const e = eiaFlag(m.parking.units, m.gfa);
+        const what = e.flag ? 'EIA report required (4,000 m2 or 80 units or more)'
+          : m.parking.units === null ? 'EIA report: needs the unit count'
+          : `No EIA report needed (under 4,000 m2 and ${m.parking.units} units, under 80)`;
+        row(id, what, e.status, m.gfa, paramsOf(id).areaAtLeast as number, 'm2', '<');
         break;
       }
     }
@@ -703,7 +709,8 @@ function toDesign(c: Candidate, id: 'A' | 'B', goal: string): Design {
   return {
     id, goal, floors: c.floors, regime: c.regime, cls: c.m.cls, gfa: c.m.gfa, height: c.m.height,
     openGround: c.m.openGround, plantedGround: c.m.planted,
-    parking: { spaces: c.m.parking.spaces, area: c.m.parking.area }, checks: c.checks,
+    parking: { spaces: c.m.parking.spaces, area: c.m.parking.area },
+    flats: { area: c.m.parking.flats, count: c.m.parking.units }, checks: c.checks,
   };
 }
 
@@ -912,7 +919,7 @@ export function compute(input: Input): EngineResult {
   const open = input.plot.coordinates[0].slice(0, -1) as LngLat[];
   const { ring, origin } = toLocal(open);
   const out = computeLocal(ring, input.roads, {
-    use: input.use, units: input.units, nearestStationM: input.nearestStationM, zone: input.zone,
+    use: input.use, units: input.units, avgFlatSize: input.avgFlatSize ?? null, nearestStationM: input.nearestStationM, zone: input.zone,
     floorHeight: input.floorHeight, overrun: input.overrun, active: input.active,
   });
   return { ...out, origin };

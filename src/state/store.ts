@@ -59,6 +59,8 @@ export interface AppState {
   /** Input.nearestStationM / units (types.ts ADDED fields); null = unknown, engine marks manual. */
   nearestStationM: number | null
   units: number | null
+  /** Condo average flat size, m2 (block 3); null = not given, parking and EIA stay manual. */
+  avgFlatSize: number | null
   output: EngineOutput | null
   shownDesign: 'A' | 'B' | 'none'
   status: 'idle' | 'computing' | 'error'
@@ -69,8 +71,7 @@ export interface AppState {
   setFrontEdge(i: number | null): void
   setFrontWidth(w: number | null): void
   setUse(u: Use): void
-  /** Number of flats (condo only); null = not given, parking stays manual. */
-  setUnits(n: number | null): void
+  setAvgFlatSize(m2: number | null): void
   /** Draw the allowed-space solid. */
   showEnvelope: boolean
   setShowEnvelope(v: boolean): void
@@ -123,6 +124,7 @@ export const useStore = create<AppState>()((set, get) => ({
   active: {},
   nearestStationM: null,
   units: null,
+  avgFlatSize: null,
   output: null,
   shownDesign: 'none',
   status: 'idle',
@@ -156,7 +158,7 @@ export const useStore = create<AppState>()((set, get) => ({
     set({ frontWidth: w, roads: deriveRoads(get().plotRing, get().frontEdge, w) })
   },
   setUse: (use) => set({ use }),
-  setUnits: (n) => set({ units: n !== null && Number.isFinite(n) && n >= 0 ? Math.floor(n) : null }),
+  setAvgFlatSize: (m2) => set({ avgFlatSize: m2 !== null && Number.isFinite(m2) && m2 > 0 ? m2 : null }),
   showEnvelope: true,
   setShowEnvelope: (showEnvelope) => set({ showEnvelope }),
   setFloorHeight: (floorHeight) => set({ floorHeight }),
@@ -177,8 +179,9 @@ export function buildInput(s: AppState): EngineInput | null {
     overrun: s.overrun,
     active: s.active,
     nearestStationM: s.nearestStationM,
-    // The unit count is a condo input (decision d, 3 Dec); other uses send none.
-    units: s.use === 'condo' ? s.units : null,
+    units: null,
+    // Average flat size is a condo input (block 3, 3 Dec); other uses send none.
+    avgFlatSize: s.use === 'condo' ? s.avgFlatSize : null,
   }
 }
 
@@ -218,7 +221,7 @@ export function connectEngine(): () => void {
   const unsub = useStore.subscribe((s, p) => {
     if (s.plot !== p.plot || s.roads !== p.roads || s.zone !== p.zone || s.use !== p.use ||
         s.floorHeight !== p.floorHeight || s.overrun !== p.overrun || s.active !== p.active ||
-        s.nearestStationM !== p.nearestStationM || s.units !== p.units) {
+        s.nearestStationM !== p.nearestStationM || s.avgFlatSize !== p.avgFlatSize) {
       schedule()
     }
   })

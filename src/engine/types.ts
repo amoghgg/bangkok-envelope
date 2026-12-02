@@ -78,6 +78,10 @@ export interface Input {
    *  Needed by Z10-USE-HOTEL (> 80 rooms), PARK-BMA per-use condo rate
    *  and EIA-FLAG (>= 80 units). */
   units: number | null;
+  /** ADDED (block 3, 3 Dec). Condo average flat size, m2. Each design derives
+   *  its own flat count from its own flat area: ceil(flat area / size).
+   *  null = not given. Takes precedence over `units` when set. */
+  avgFlatSize?: number | null;
 }
 
 export interface AppliedRule {
@@ -119,6 +123,8 @@ export interface Design {
   openGround: number;                  // uncovered ground, incl. open-air parking
   plantedGround: number;               // permeable planted ground only
   parking: { spaces: number; area: number };
+  /** ADDED (block 3). Non-parking floor area and the flat count it gives (null = size not given). */
+  flats: { area: number; count: number | null };
   checks: Check[];
 }
 

@@ -69,34 +69,48 @@ describe('Soi 39 plot, 12 m road', () => {
   })
 })
 
-// (d) 3 Dec: unit count for condos. Given, parking is computed; not given, manual.
-describe('condo unit count', () => {
-  const park = (units: number | null, use: 'condo' | 'office' = 'condo') => {
+// Block 3 (3 Dec): average flat size for condos. Each design derives its own
+// flat count from its own flat (non-parking) area. Empty: parking and EIA stay manual.
+describe('condo average flat size', () => {
+  const run = (size: number | null, use: 'condo' | 'office' = 'condo', w = 12) => {
     const s = useStore.getState()
-    s.setPlot(ring); s.setFrontEdge(2); s.setFrontWidth(12); s.setUse(use); s.setUnits(units)
+    s.setPlot(ring); s.setFrontEdge(2); s.setFrontWidth(w); s.setUse(use); s.setAvgFlatSize(size)
     const input = buildInput(useStore.getState())!
-    const out = compute(input)
-    return { input, rows: out.designs.map((d) => ({ d, k: d.checks.find((c) => c.ruleId === 'PARK-BMA')! })) }
+    return { input, out: compute(input) }
   }
-  it('no count: parking stays manual on every design', () => {
-    const { rows } = park(null)
-    expect(rows.length).toBeGreaterThan(0)
-    for (const { k } of rows) expect(k.status).toBe('manual')
-  })
-  it('250 flats: parking is computed (pass), at least 250 spaces, provided = required, inside the floor area', () => {
-    const { input, rows } = park(250)
-    expect(input.units).toBe(250)
-    for (const { d, k } of rows) {
-      expect(k.status).toBe('pass')
-      expect(k.limit).toBeGreaterThanOrEqual(250)
-      expect(k.measured).toBe(k.limit)
-      expect(d.parking.spaces).toBe(k.limit)
-      expect(d.parking.area).toBe(28 * d.parking.spaces)
+  const row = (d: { checks: { ruleId: string; status: string; limit: number | null }[] }, id: string) => d.checks.find((c) => c.ruleId === id)!
+  it('empty: parking and EIA stay manual on every design, and no flat count is shown', () => {
+    const { out } = run(null)
+    expect(out.designs.length).toBeGreaterThan(0)
+    for (const d of out.designs) {
+      expect(row(d, 'PARK-BMA').status).toBe('manual')
+      expect(row(d, 'EIA-FLAG').status).toBe('manual')
+      expect(d.flats.count).toBeNull()
     }
   })
-  it('the count is sent for condos only', () => {
-    const { input } = park(250, 'office')
-    expect(input.units).toBeNull()
+  it('80 m2: each design counts ceil(its own flat area / 80); parking is computed from that count', () => {
+    const { out } = run(80)
+    for (const d of out.designs) {
+      expect(d.flats.count).toBe(Math.ceil(d.flats.area / 80 - 1e-9))
+      expect(d.flats.area + d.parking.area).toBeLessThanOrEqual(d.gfa + 1e-6) // whole m2 of flats; the split never exceeds the total
+      const k = row(d, 'PARK-BMA')
+      expect(k.status).toBe('pass')
+      expect(d.parking.spaces).toBeGreaterThanOrEqual(d.flats.count!)
+    }
+  })
+  it('A and B get different counts (12 m road: 18,902 m2 tower vs 9,999 m2 block)', () => {
+    const { out } = run(80)
+    expect(out.designs.map((d) => d.id)).toEqual(['A', 'B'])
+    expect(out.designs[0].flats.count).not.toBe(out.designs[1].flats.count)
+  })
+  it('EIA uses the derived count: 80 flats or more is flagged (manual), never a pass', () => {
+    const { out } = run(80)
+    for (const d of out.designs) if (d.flats.count! >= 80) expect(row(d, 'EIA-FLAG').status).toBe('manual')
+  })
+  it('the size is sent for condos only', () => {
+    const { input } = run(80, 'office')
+    expect(input.avgFlatSize).toBeNull()
     useStore.getState().setUse('condo')
+    useStore.getState().setAvgFlatSize(null)
   })
 })

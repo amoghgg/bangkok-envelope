@@ -169,18 +169,20 @@ export function eiaFlag(units: number | null, gfa: number) {
  * non-parking area F whose total F + parking fits under `total`.
  * Basis from parameters.parkingBasis.
  */
-export function splitParking(total: number, use: Use, units: number | null) {
+export function splitParking(total: number, use: Use, units: number | null, avgFlatSize: number | null = null) {
   const basis = parameterDefaults.parkingBasis as string;
   const per = P.perSpace();
+  // Block 3: with an average flat size, the count follows the flat area itself.
+  const u = (F: number) => (avgFlatSize ? Math.ceil(F / avgFlatSize - 1e-9) : units);
   if (basis === 'totalGfa') {
-    const pk = parkingFor(use, total, units);
-    return { flats: Math.floor(total - pk.area), spaces: pk.spaces, area: pk.area, status: pk.status };
+    const pk = parkingFor(use, total, u(total));
+    return { flats: Math.floor(total - pk.area), spaces: pk.spaces, area: pk.area, status: pk.status, units: u(total) };
   }
   let F = Math.floor(total);
   // Parking is at most ~25% of F, so start low enough and climb; then step down.
   F = Math.max(0, Math.floor(total / (1 + per / 100)));
-  while (F + 1 + parkingFor(use, F + 1, units).area <= total + EPS) F++;
-  while (F > 0 && F + parkingFor(use, F, units).area > total + EPS) F--;
-  const pk = parkingFor(use, F, units);
-  return { flats: F, spaces: pk.spaces, area: pk.area, status: pk.status };
+  while (F + 1 + parkingFor(use, F + 1, u(F + 1)).area <= total + EPS) F++;
+  while (F > 0 && F + parkingFor(use, F, u(F)).area > total + EPS) F--;
+  const pk = parkingFor(use, F, u(F));
+  return { flats: F, spaces: pk.spaces, area: pk.area, status: pk.status, units: u(F) };
 }
