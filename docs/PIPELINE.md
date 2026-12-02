@@ -6,8 +6,8 @@ No backend. A static site. Every stage below is free and needs no API key.
 
     USER INPUT            OPEN DATA
     draw plot             base map + buildings (OpenFreeMap, OSM data)
-    pick road edge        road line + tags (Overpass API)
-    pick type + zone      rule records (rules.json in the repo)
+    pick road edge        road lines (already in the map tiles)
+    pick use              rule records, zoning slice, height file (in the repo)
             \               /
              v             v
     ENGINE (pure TypeScript, runs in a Web Worker)
@@ -16,8 +16,8 @@ No backend. A static site. Every stage below is free and needs no API key.
     3 setbacks        -> buildable footprint      (polygon-clipping)
     4 height field    -> wedge mesh               (earcut)
     5 slice floors    -> capacity vs FAR
-    6 sweep designs   -> Design A, Design B
-    7 run checks      -> pass / fail with numbers
+    6 search designs  -> small regime and large regime; class derived
+    7 run every check on every candidate -> Design A, Design B
                     |
                     v
     RENDER
@@ -36,8 +36,9 @@ No backend. A static site. Every stage below is free and needs no API key.
 | Map          | MapLibre GL JS                   | Map, camera, 3D extrusions            | BSD-3-Clause   |
 | Tiles        | OpenFreeMap                      | Vector tiles with a building layer and render_height; no key | Data: ODbL |
 | Drawing      | Terra Draw + maplibre-gl-terradraw | Draw and edit the plot polygon       | MIT            |
-| Roads        | Overpass API                     | Road geometry and tags near the plot  | Data: ODbL     |
-| Height gaps  | Overture buildings, GHS-OBAT     | Heights where OSM has none (prepared offline for the demo area) | ODbL; check GHS-OBAT terms |
+| Roads        | Tile transportation layer        | Road lines near the plot; no live API call | Data: ODbL |
+| Zoning       | Slice of the BMA zoning map      | ย.10 boundary for the demo area; source has no licence, so bundle only the slice and credit it | none stated |
+| Heights      | Overture buildings, GHS-OBAT, hand entry | Only about 11% of nearby OSM buildings have a height. Bundle a height file for the demo area | ODbL; check GHS-OBAT terms |
 | Geometry     | polygon-clipping                 | Difference and intersection of polygons | MIT          |
 | Geometry     | Turf.js                          | Area, distance, bearings, helpers     | MIT            |
 | Mesh         | earcut                           | Triangulate the footprint             | ISC            |
@@ -46,7 +47,7 @@ No backend. A static site. Every stage below is free and needs no API key.
 | Rules        | Zod                              | Validate rule records at load         | MIT            |
 | UI           | React, Zustand                   | Panels and one state store            | MIT            |
 | Build / test | Vite, Vitest, TypeScript         | Dev server, unit tests                | MIT / Apache-2.0 |
-| Deploy       | GitHub Pages or Cloudflare Pages | Static hosting                        | free tier      |
+| Deploy       | Vercel                           | assignment.amoghbajpai.com            | existing project |
 
 ## Why a mesh for the allowed space
 MapLibre's fill-extrusion can only draw flat tops. The Thai height rule
@@ -58,4 +59,5 @@ by deck.gl. Flat things (neighbours, design floors) stay in MapLibre.
   @deck.gl/maplibre needs MapLibre GL JS 4.5.1 or newer.
 - OpenFreeMap's public server comes with no uptime promise. Keep a
   second style URL ready.
-- Share of Bangkok buildings with a real height in the tiles: unknown.
+- Coverage of Overture and GHS-OBAT heights around Phrom Phong: not
+  checked. If thin, hand-enter the twenty or so towers that frame the view.

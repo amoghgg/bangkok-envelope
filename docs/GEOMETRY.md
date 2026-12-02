@@ -9,11 +9,13 @@ Pure functions. No map, no UI. Units are metres, in a local flat frame.
 3. Setbacks: offset each edge inward by its own distance (R1, R5, R7).
    The result is the buildable footprint.
 4. Height field: for any point p in the footprint,
-       hMax(p) = min( 2 * distance(p, far side of road),   R2
-                      23 m if the class is "under 23 m" )
+       hMax(p) = min( 2 * distance(p, far side of the NEAREST road),
+                      just under 23 m in the small regime )
+   Height counts the lift overrun. Check every public road touching or
+   near the plot, including a lane behind it, and take the lowest limit.
 5. Allowed space = the footprint lifted up to hMax. For a straight road this
    is a wedge: a prism with one sloping top face.
-6. Floor capacity: slice the solid every 3.5 m and add up the slice areas.
+6. Floor capacity: slice the solid every 3.0 m and add up the slice areas.
 7. Compare with FAR x plot area. Whichever is smaller is the real limit.
 8. Designs: generate candidates, then run every check on each.
 
@@ -28,39 +30,59 @@ For a curved or angled road the surface is not one plane. Compute
 distance-to-far-edge per point (or per vertex of a fine grid) instead of
 assuming a single plane.
 
-## Hand-worked test cases
+## Hand-worked test cases (zone ย.10: FAR 8, OSR 4%; 3.0 m floors; 1.5 m overrun)
 
-Case A. Plot 40 x 60 m, road 12 m, high-rise, FAR 6, OSR 5%, housing.
-- Plot area                       2,400 m2
-- R1 setback: 12/10               1.2 m
-- R5 clear space                  6 m on all sides (overrides 1.2 m at front)
-- Buildable footprint             28 x 48 = 1,344 m2
-- Height limit at front face      2 x (12 + 6)  = 36 m
-- Height limit at rear face       2 x (12 + 54) = 132 m
-- FAR allowance                   6 x 2,400 = 14,400 m2
-- Open ground, 30% of plot        720 m2
-- Open ground for OSR at full FAR 5% x 14,400 = 720 m2
+Case A. Plot 40 x 60 m, road 12 m, housing.
+- Plot area                        2,400 m2
+- FAR allowance                    8 x 2,400 = 19,200 m2  -> extra-large
+- Class regime                     large (6 m from every boundary)
+- Buildable footprint              28 x 48 = 1,344 m2
+- Height limit at front face       2 x (12 + 6)  = 36 m
+- Straight block at the front      (36 - 1.5) / 3.0 = 11 floors = 14,784 m2
+- Open space for OSR at full FAR   4% x 19,200 = 768 m2
+- Planted ground                   half of that = 384 m2
+- Open ground, 30% of plot         720 m2
+- Parking at full FAR              19,200 / 120 = 160 spaces, about 4,480 m2
+- Road check                       12 m >= 10 m, frontage 40 m >= 12 m: pass
 
-Case B. Same plot, road 8 m, under 23 m class.
-- R1 setback: 6 - 8/2             2 m from the front boundary
-- Height limit at 2 m back        2 x (8 + 2) = 20 m
-- Height limit reaches 23 m at    23/2 - 8 = 3.5 m back; flat 23 m cap beyond
+Case B. Same plot, road 8 m.
+- Road under 10 m                  small regime only: under 23 m AND under 10,000 m2
+- Floor area limit                 min(19,200, 9,999) = 9,999 m2. The road, not FAR.
+- Road setback: 6 - 8/2            2 m from the front boundary
+- Height limit at 2 m back         2 x (8 + 2) = 20 m -> 6 floors at the front line
+- 7 floors (22.5 m with overrun)   needs the face 22.5/2 - 8 = 3.25 m back
+- 8 floors                         25.5 m: high-rise, forbidden on this road
+- Largest legal scheme             6 floors x 1,666 m2 = 9,996 m2
 
-Case C. Same plot, road 8 m, high-rise requested.
-- R6: road under 10 m             FAIL before any geometry
+Case C. Same plot, road 8 m, any design at 23 m or more, or 10,000 m2 or more.
+- R-33-road                        FAIL. No such design may be offered.
+
+Case D. Same plot, road 10 m, office of 12,000 m2.
+- ย.10 condition                   office over 10,000 m2 needs a 12 m road
+                                   or a station within 500 m. No station: FAIL.
+                                   Same plot 400 m from a station: PASS.
+
+Case E. High-rise whose top floor is 8 x 30 m.
+- R-33-roof                        no clear 10 x 10 m deck: FAIL
+
+## Two regimes, because class is an output
+Clearances depend on class, class depends on the design, and the design
+depends on the clearances. Break the circle by running the search twice:
+- small regime: under 23 m and under 10,000 m2, smaller clearances
+- large regime: 6 m everywhere, fire road, roof deck, road conditions
+Keep every candidate that passes all checks in its own regime. On a soi
+under 10 m only the small regime exists.
 
 ## Design generator
 
-Sweep three parameters and keep only candidates that pass every check:
-- floor plate depth (fraction of buildable depth)
-- distance of the front face from the front boundary
-- number of floors
-
-Then pick two that differ for a reason:
-- Design A: most floor area (usually a deeper, lower block)
-- Design B: most open ground for the same floor area (a slimmer tower
-  pushed back, where the height line is higher)
+Both designs come from one search in which every candidate runs every
+check, parking and planted ground included. Nothing is offered that has
+not passed. Then pick two that differ for a reason:
+- Design A: most floor area
+- Design B: most planted ground among candidates within 10% of A's area
+Where both regimes are legal, prefer one design from each.
 
 ## Checks per design
-road setback | side and rear clearance | under the height line |
-height class (23 m) and road access | FAR | OSR | open ground share
+road setback | boundary clearance for the class | under the height line |
+class and road width | 10 x 10 m roof deck | fire road, pad and ambulance bay |
+FAR | OSR | planted ground | open ground share | parking fits

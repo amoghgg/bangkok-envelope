@@ -110,3 +110,22 @@ the MR55 consolidated copy. I also point-tested the zoning GeoJSON.
   count them, flag it, and make it a toggle.
 - Google 3D Tiles coverage of Phrom Phong (needs a key to test).
 - The exact transitional wording that keeps CP2556 in force (Town Planning Act 2562 s.110).
+
+## F. Second pass, on the updated documents (3 Dec, about 00:45 IST)
+
+18. **ย.10's road condition for hotels and offices has a station exemption, and the docs dropped it.**
+    - The rule: a 12 m road OR within 500 m of a mass-transit station (ข้อ 17 (8) and (10)).
+    - Case D as written would fail a legal office next to a BTS station.
+    - Fixed in RULES.md and GEOMETRY.md. We need bundled station points.
+19. **The Bangkok ordinance's 30%-of-plot open space for residential (BMA ข้อ 52(1)) had dropped out of RULES.md.** Restored, as medium confidence.
+20. **The small-regime side and rear distances were "not modelled"** in RULES.md, while the explainer used 3 m. Decided: 3 m on every non-road edge, stated as an assumption.
+21. **Parking rates for offices and hotels are not verified.** The Bangkok "large building" floor of 1 per 120 m² applies to every use, so use that and label it.
+22. **The "MR 68 changes clause 44" note is unverified.** A search found no text. Keep "overrun counts" as a parameter defaulting to true, which follows the clause 44 text that was read.
+23. **Stale lines would have stopped every agent** under the "if two docs disagree, stop" rule:
+    - HLD.md step 3: the user picking a class.
+    - HLD.md: Overpass in the diagram.
+    - LLD.md: `cls` in the rule example and a single `roadWidth` in the store.
+
+    Fixed.
+24. **Ordering in SUBAGENTS.md:** agents 2 and 4 can't run tests before a project exists. Move the scaffold (package.json, Vitest, tsconfig) into wave 0 next to Agent 1, and give dependency installs to a single owner.
+25. **"Height limit = minimum over every nearby road" is stricter than the law,** which uses the road nearest the building. Kept as a conservative call, shown in the UI.

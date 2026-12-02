@@ -1,5 +1,8 @@
 # Research routes
 
+A curated reading list, not a systematic review. The papers support the
+method. None of them validates the Bangkok rules.
+
 ## Route 1  Rules as data, geometry by calculation      <- we build this
 1. Eastman, Lee, Jeong, Lee (2009). Automatic rule-based checking of
    building designs. Automation in Construction 18(8), 1011-1033.
@@ -28,8 +31,10 @@
 
 ## Route 4  Learned generators                          <- mention only
 9. Chang et al. (2021). Building-GAN. ICCV. arXiv:2104.13316.
-   Take: it assumes a "valid design space" as input. That is our envelope.
-10. CoMa-20K (2026). arXiv:2601.08464. Vision-language massing generation.
+   Take: generates volumes inside a given design space. Enforcing FAR
+   is left to future work, so it is not a compliance checker.
+10. Maslov et al. (2026). CoMa: Contextual Massing Generation with
+    Vision-Language Models. arXiv:2601.08464. (CoMa-20K is the dataset.)
 
 ## Bangkok anchors
 - Cherdsuriya, Tochaiwat (2024). A study of the criteria used to determine

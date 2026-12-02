@@ -20,7 +20,9 @@
         worker.ts           message handler
         __tests__/
       data/
-        overpass.ts         fetchRoadNear
+        roads.ts            roadsNear (from loaded tiles)
+        heights.ts          bundled heights for the demo area
+        zoning.ts           bundled ย.10 slice
         roadWidth.ts        resolveRoadWidth
       map/
         MapView.tsx         MapLibre setup, layer order
@@ -33,16 +35,17 @@
 
     type Pt = [number, number];            // metres, local frame
     type Ring = Pt[];                      // closed, counter-clockwise
-    type BuildingClass = 'low' | 'high';   // under 23 m | 23 m and over
-    type Use = 'housing' | 'commercial';
+    type Use = 'condo' | 'office' | 'hotel';
+    interface DesignClass { highRise: boolean; extraLarge: boolean }  // derived
+    type Regime = 'small' | 'large';       // small: under 23 m AND under 10,000 m2
 
     interface Input {
       plot: GeoJSON.Polygon;               // lng/lat
-      frontEdge: number;                   // index of the plot edge on the road
-      roadWidth: number;                   // metres, confirmed by the user
-      zone: { id: string; far: number; osr: number };
-      cls: BuildingClass;
+      roads: { line: [Pt, Pt]; width: number; fronting: boolean }[];
+      zone: { id: string; far: number; osr: number; plantedShare: number };
       use: Use;
+      floorHeight: number;                 // default 3.0
+      overrun: number;                     // default 1.5, counted in height
       active: Record<RuleId, boolean>;
     }
 
@@ -59,7 +62,10 @@
       id: 'A' | 'B';
       goal: string;
       floors: { ring: Ring; z0: number; z1: number }[];
-      gfa: number; height: number; openGround: number;
+      regime: Regime; cls: DesignClass;
+      gfa: number; height: number;         // height includes the overrun
+      openGround: number; plantedGround: number;
+      parking: { spaces: number; area: number };
       checks: Check[];
     }
 
@@ -76,23 +82,28 @@
       "id": "R2",
       "name": "Height against road width",
       "kind": "heightPlane",
-      "when": { "cls": ["low", "high"] },
+      "when": { "regime": ["small", "large"] },
       "params": { "ratio": 2 },
       "source": "MR 55 (B.E. 2543) cl. 44",
       "confidence": "MED"
     }
 
-    kinds: roadSetback | boundaryClearance | heightPlane | heightCap |
-           roadAccess | far | osr | openGround
+    kinds: roadSetback | boundaryClearance | heightPlane | classLine |
+           roadAccess | roofDeck | fireAccess | far | osr | plantedGround |
+           openGround | parking
 
 selectRules filters by `when`, then drops any rule switched off.
 
 ## 4. Engine functions
 
     toLocal(poly): { ring: Ring; origin: [lng, lat] }
-      Equirectangular about the centroid:
-      x = (lng - lng0) * cos(lat0) * 111320,  y = (lat - lat0) * 110540.
-      Error is well under a centimetre across one plot.
+      Local tangent frame at the centroid (lat0 in radians as f):
+      mLat = 111132.92 - 559.82 cos 2f + 1.175 cos 4f      (110,637 at Bangkok)
+      mLng = 111412.84 cos f - 93.5 cos 3f                 (108,150 at Bangkok)
+      x = (lng - lng0) * mLng,  y = (lat - lat0) * mLat.
+      Do NOT use the round constants 111320 and 110540: at 13.75 N they
+      are 9 cm out per 100 m north-south. Do not use UTM 47N either: its
+      grid scale is about 0.99992 here, 8 mm short per 100 m.
 
     classifyEdges(ring, frontEdge): EdgeKind[]
       front = the chosen edge, plus neighbours within 15 degrees of it.
@@ -104,39 +115,58 @@ selectRules filters by `when`, then drops any rule switched off.
 
     buildableFootprint(ring, kinds, d): Ring | null
       For each edge build a strip: the edge swept inward by its distance d[kind].
-      footprint = ring minus the union of strips        (polygon-clipping)
+      At every REFLEX vertex (interior angle over 180) add a 16-gon disc of
+      radius max(d of the two edges). Without it an L-shaped plot keeps a
+      notch that sits closer than d to the inner corner.
+      footprint = ring minus the union of strips and discs   (polygon-clipping)
+      Strips, not a library offset: offsets take one distance, and the
+      front, side and rear distances differ.
       Keep the largest piece. Null if its area is under 36 m2.
 
-    heightAt(p, farLine, rules): number
-      min( ratio * distance(p, farLine),  cap if cls is 'low' )
+    heightAt(p, roads, regime): number
+      min over every road of ratio * distance(p, far side of that road),
+      and just under 23 m when regime is 'small'.
 
     envelopeMesh(footprint, farLine, rules)
-      1. If a height cap applies, split the footprint along the line where
-         ratio * distance = cap, so each piece has a planar top.
-      2. Triangulate each piece (earcut).
+      The top is the minimum of several planes: one per straight road
+      segment, plus the flat cap in the small regime.
+      1. For each plane i, piece_i = footprint clipped by the half-planes
+         { plane_i <= plane_j } for every other j. Each condition is a
+         straight line in plan, so this is plain polygon clipping.
+      2. Triangulate each piece (earcut). Its top is exactly planar, so
+         any triangulation is correct. No grid, no interior points.
       3. Top vertices at heightAt(v); bottom copy at z = 0; one quad per
-         boundary edge for the walls.
-      With a single straight far line the top is exactly planar per piece.
-      For a bent road: subdivide to a 2 m grid before step 3.
+         outer boundary edge for the walls.
+      A curved road is first simplified to straight segments (0.25 m
+      tolerance).
 
-    floorSlices(footprint, farLine, rules, floorH = 3.5): Ring[]
+    floorSlices(footprint, farLine, rules, floorH = 3.0): Ring[]
       For floor k, top at z = k * floorH:
       slice = footprint intersect { p : heightAt(p) >= z }
             = footprint clipped by the far line moved inward by z / ratio.
       Stop when the slice area is under 36 m2.
 
     capacity(slices, zone, plotArea)
-      byEnvelope = sum of slice areas; byFar = far * plotArea.
+      byEnvelope = sum of min(slice area, max ground coverage).
+      It is an UPPER BOUND for a building stepped at every floor, shown
+      as "the most the space could hold". Real designs come from the
+      search below. byFar = far * plotArea.
 
     generateDesigns(footprint, slices, farLine, zone, plotArea, rules)
-      A "stepped block": take slices from the ground up until FAR is
-        reached. Trim the last floor's depth to land on FAR.
-      B "set-back tower": rectangle aligned to the front edge.
-        Sweep depth in {30..60%} of footprint depth, position from the
-        rear forward in 1 m steps, floors from 1 up. Keep candidates that
-        pass every check. Pick the one with the most open ground among
-        those reaching at least 90% of the best floor area found.
-      If B equals A within 5% floor area, lower the 90% bar to 75%.
+      regimes = roads' fronting width < 10 ? ['small'] : ['small', 'large']
+      Every plate = that regime's footprint intersected with a band in
+        the front-edge frame, so it can never leave a tapered plot.
+      A flat-roofed plate is governed by its point nearest each road.
+      For each regime: footprint and slices for that regime, then sweep
+        plate depth, plate width, position and floor count; optional
+        podium + tower with a top plate of at least 10 x 10 m.
+      For each candidate: derive class; reject if class does not match
+        the regime; size parking (gfa / 120 spaces x 28 m2) into podium
+        or basement; compute open and planted ground; run ALL checks.
+      A = most floor area among survivors.
+      B = most planted ground among survivors within 10% of A's area;
+          prefer the other regime when one exists.
+      Nothing is offered that has not passed every check.
 
     runChecks(design, ctx): Check[]
       One pure function per rule kind. Each returns measured and limit,
@@ -157,8 +187,8 @@ The mesh arrays are passed as transferables.
 ## 6. Store
 
     {
-      plot, frontEdge, roadWidth, roadWidthSource: 'osm' | 'estimated' | 'user',
-      zone, cls, use, active,
+      plot, frontEdge, roads: { line, width, widthSource: 'estimated' | 'user', fronting }[],
+      zone, use, floorHeight, overrun, active,
       output, shownDesign: 'A' | 'B' | 'none',
       status: 'idle' | 'computing' | 'error'
     }
@@ -171,7 +201,7 @@ produces at most one compute per frame.
 | Layer id        | Type                 | Source                         |
 |-----------------|----------------------|--------------------------------|
 | base            | style layers         | OpenFreeMap style              |
-| ctx-buildings   | fill-extrusion       | tiles, source-layer "building", height from render_height, default 9 m |
+| ctx-buildings   | fill-extrusion       | tiles, source-layer "building"; height from the bundled file, then render_height, then a default shown as estimated |
 | plot-fill       | fill                 | store.plot                     |
 | far-line        | line                 | far side of the road           |
 | footprint-line  | line (dashed)        | output.footprint               |
@@ -184,33 +214,40 @@ ctx-buildings so the site reads as empty.
 
 ## 8. Road lookup
 
-    [out:json][timeout:10];
-    way(around:40, LAT, LNG)[highway];
-    out tags geom;
+    map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation' })
 
-Pick the way closest to the midpoint of the front edge.
-Width, in order: `width` tag -> lanes x 3 m marked "estimated" -> ask.
-Always show the value in an editable field before computing.
-On timeout, skip straight to asking.
+Keep road lines within 40 m of the plot. Mark the one nearest the
+clicked edge as fronting. Keep the others too: any of them can set the
+height line. Width is never in the tiles: propose a value by road
+class, mark it "estimated", and show it in an editable field.
+No live Overpass call.
 
 ## 9. Tests
 
 | Test                                   | Expect                           |
 |----------------------------------------|----------------------------------|
-| Case A footprint                       | 28 x 48 m, 1,344 m2              |
-| Case A height at front and rear face   | 36 m and 132 m                   |
-| Case B setback on an 8 m road          | 2 m                              |
-| Case B cap line                        | 3.5 m behind the front boundary  |
-| Case C high-rise on an 8 m road        | roadAccess fails, no designs     |
+| Case A footprint, large regime         | 28 x 48 m, 1,344 m2              |
+| Case A allowance and class             | 19,200 m2, extra-large           |
+| Case B, 8 m road                       | Only the small regime; limit 9,999 m2 |
+| Case B, 8 floors                       | 25.5 m: rejected                 |
+| Case C, any large design on an 8 m road | roadAccess fails; never offered  |
+| Case D, 12,000 m2 office on a 10 m road | fails the 12 m condition         |
+| Case E, 8 x 30 m top floor on a high-rise | roofDeck fails                 |
+| Overrun tips 22 m of floors past 23 m  | Class becomes high-rise          |
+| Lane behind the plot                   | Height limit drops at the rear   |
+| Surface parking added                  | Open space unchanged, planted ground falls |
 | Rotate the plot 37 degrees             | Same areas to 0.01 m2            |
 | Switch any rule on                     | Volume never increases           |
 | Design A and B                         | Every check passes; they differ  |
 | L-shaped plot                          | Footprint is one valid ring      |
 
 ## 10. Tolerances
-Lengths 1 mm. Areas 0.01 m2. A check passes when measured <= limit + 1e-6.
+Engine tests are written in local metres, so projection error cannot
+enter them. Lengths 1 mm. Areas 0.01 m2. A check passes when
+measured <= limit + 1e-6. One separate test checks toLocal against a
+known 100 m geodesic to 1 mm.
 
 ## 11. Error states
-plot-self-intersecting | no-footprint | road-too-narrow-for-class |
-unsupported-corner-plot | road-lookup-failed (non-blocking)
+plot-self-intersecting | no-footprint | no-legal-design |
+unsupported-corner-plot | road-not-found (non-blocking)
 Each maps to one sentence in the UI that says what to change.

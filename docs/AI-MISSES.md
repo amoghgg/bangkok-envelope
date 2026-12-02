@@ -1,58 +1,119 @@
 # What the AI missed, and how it was caught
 
-They will ask this. Log every case here as it happens.
-Format: what the AI said | what is true or still unknown | who caught it, how.
+Caught by: Amogh, reading CP2556, MR 33, MR 55 and the zoning map
+directly, on Wed 2 Dec. Full reasoning in docs/CHALLENGE.md.
 
-## Open at the end of Wednesday
+## Rules the research missed
+1. Roof deck. A high-rise needs a clear 10 x 10 m roof deck
+   (MR 33 clause 29). Tapered designs fail at the top.
+2. 2021 amendment. A 3 x 10 m fire-engine pad and an ambulance bay.
+3. Height is measured to the highest part. The lift overrun counts and
+   can tip a design over 23 m.
+4. Open-air parking is open space but not planted ground. The AI
+   tracked one number where the law needs two.
+5. In ย.10, hotels over 80 rooms and offices over 10,000 m2 need a
+   12 m road, not 10 m.
 
-1. "6 m fire lane" was treated as a setback.
-   Reported requirement: a clear, drivable, unobstructed 6 m road surface
-   around high-rise and extra-large buildings. A setback full of planters
-   would fail. Caught by: reading a 2025 Bangkok Post report.
+## Errors in the AI's design documents
+6. Extra-large buildings were marked "out of scope". In ย.10 they are
+   the normal case (any plot over 1,250 m2 at FAR 8). On a soi under
+   10 m the law then caps the building under 23 m and under 10,000 m2:
+   the classic 8-storey soi condo. The AI left out the most important
+   rule interaction in the zone.
+7. Hand-worked Case B was illegal: 14,400 m2 on an 8 m road. The tests
+   would have passed a building the law forbids.
+8. Building class was a user input. It follows from height and floor
+   area, so it is an output.
+9. Parking was left out. It is about 25% of the floor area.
+10. 3.5 m floors are too tall for a condo and cost a floor under 23 m.
+11. Design A filled slices up to FAR and could fail the open-space
+    rule. Both designs must come from the search that runs every check.
+12. The height line used the fronting road. The law uses the nearest
+    road, which may be a lane behind the plot.
 
-2. Clause numbers 41 and 44 of MR 55 come from an informal English
-   translation on a forum, which itself mislabels the regulation as "No. 5".
-   Not yet checked against the Thai text. Caught by: tracing the source.
+## Data
+13. Only about 11% of nearby OSM buildings have a height or floor
+    count. Most neighbours would show at a default height, in a
+    district full of towers.
+14. The live road API (Overpass) is a failure point during testing.
+    The road lines are already in the map tiles.
+15. The zoning map file has no licence. Bundle only the slice needed
+    and credit the source.
 
-3. The visualiser applies "6 m from the road centre" to every building on a
-   road under 10 m. The text also has a 3 m rule for roads under 6 m, and
-   the switch between them depends on height or storeys. The threshold is
-   from memory. Status: unverified.
+## What the AI had flagged itself, before the check
+- The "6 m fire lane" is a clear drivable road, not only a setback. Confirmed.
+- Clause numbers came from an informal translation. Now checked.
+- FAR and OSR per zone were unverified. Now checked for ย.10.
+- OSM heights might be sparse. Confirmed: about 11%.
+- Corner and two-road plots not modelled. Still true; see 12.
 
-4. Side and rear distances for buildings under 23 m (2 m / 3 m), and the
-   30% / 10% open ground shares, are from the AI's memory. No source was
-   found in this pass. Status: unverified.
+## Pattern worth stating in the write-up
+The AI was reliable on individual rules it was asked about and
+unreliable on how rules combine. Misses 6, 7, 8 and 11 are all the
+same mistake: treating each rule as a separate cut instead of asking
+which class a design lands in and what that class then triggers.
 
-5. FAR and OSR per zone: the AI did not verify any zone's numbers. A news
-   report quotes the DRAFT plan ("Y.9: FAR 5, OSR 8%"), which is not the
-   2013 table. Risk: mixing the two. Status: read the 2013 table directly.
+## Second review (an outside AI critique of the first-draft docs), 2 Dec late
 
-6. Corner plots and plots on two roads have their own height clauses
-   (45, 46). The first plan did not mention them. Status: not modelled.
+Accepted, fixed in LLD.md
+16. toLocal used round constants (111320, 110540). At Bangkok's
+    latitude that is 9 cm out per 100 m. The AI had written "well under
+    a centimetre". Replaced with the WGS84 series at lat0.
+17. Strip-based setbacks left a notch at reflex corners of L-shaped
+    plots. Added discs at reflex vertices.
+18. "Subdivide to a 2 m grid, then earcut" could not work: earcut adds
+    no interior points. Replaced with exact partition into planar pieces.
+19. Envelope capacity ignored ground-coverage limits and read like a
+    buildable figure. Now capped and labelled an upper bound.
+20. A rectangle tower can leave a tapered plot. Plates are now clipped
+    to the footprint.
 
-7. "OSM boxes look like the real city" assumes OSM has heights. Many
-   Bangkok footprints may have none. The AI stated this from general
-   knowledge and did not measure it. Status: count tags on the chosen site.
+Rejected, with reasons
+- "Use UTM 47N": its grid scale here is about 0.99992, so it is 8 mm
+  short per 100 m. Worse than the fix above.
+- "Swap polygon-clipping for a Clipper offset": an offset takes one
+  distance; front, side and rear distances differ.
+- "Front setback for a high-rise is MR 55 only, because the public road
+  serves as the fire road": contradicts Amogh's reading of MR 33 (6 m
+  from every boundary). The critique also had the arithmetic backwards.
+  Keep 6 m unless the Thai text says the road side is exempt.
+- "The 2013 plan caps FAR by road width in commercial zones": no clause
+  cited, zones not ours. Not adopted. ย.10's road conditions are in RULES.md.
+- "Vanegas et al. 2012 formalises envelope clipping": those papers are
+  about parcel subdivision and inverse procedural modelling. Not added.
 
-8. Google photoreal coverage of the chosen site was not confirmed. The
-   coverage page is an interactive map that could not be read automatically.
+Already fixed before this review: Overpass replaced by tile roads.
+The reviewer was reading the first draft.
 
-9. Extra-large buildings (10,000 m2 and up) trigger rules of their own.
-   The visualiser only models the 23 m switch.
+## Third review (independent adversarial audit PDF), 3 Dec
 
-## Add new entries below as you catch them
+Accepted
+21. MR 55 cl. 33 measures open space against the LARGEST FLOOR AREA.
+    The AI wrote "of the plot" and cited the wrong clause; the plot-area
+    test is MR 33 cl. 6 (and 10% for non-residential, not 30% for all).
+22. MR 33 cl. 3 (fire road) and cl. 4 (6 m to other land and to the
+    public road) are separate duties. A setback proves only cl. 4.
+23. MR 55 cl. 41 branches by building category; the AI applied the
+    6 m-from-centre rule to everything.
+24. MR 55 cl. 50 is 2 m up to 9 m and 3 m above; solid walls differ.
+25. MR 68 (2020) changed clause 44 on rooftop structures. Nobody had
+    read it. It bears directly on miss 3 (lift overrun) and on whether
+    an 8-storey building fits under 23 m.
+26. "Every rule is a cut" was wrong framing. Only setbacks and the
+    height line shape the space; FAR, open space and access do not.
+27. MR 33 cl. 2 needs a continuous route to another qualifying road.
+28. Research overreach: Building-GAN does not enforce FAR; CoMa was
+    cited by its dataset name; Knowles is an analogy, not a source.
+29. The page read like a compliance tool. Now labelled a teaching model.
 
-## Found on Thursday 00:00 IST by re-reading the primary texts (details in CHALLENGE.md)
+Already fixed before this audit (it read the first draft)
+- "Fit" ignoring road access; class as a toggle; 3.5 m floors;
+  extra-large missing; Overpass; projection constants.
 
-10. The research missed MR33 ข้อ 29: a clear 10 x 10 m roof deck is required on a high-rise.
-    Caught by reading the consolidated MR33 text clause by clause.
-11. The research missed MR33 ข้อ 29/1 (amendment 69, 2564): a 3 x 10 m fire-engine pad and an
-    ambulance bay. The amendment existed, but its content was not reported.
-12. Height is measured to the highest part of the building (MR55 ข้อ 44, second paragraph),
-    so rooftop structures count. Not reflected in the design docs.
-13. The design docs put extra-large buildings (10,000 m2 or more) out of scope. In ย.10 that is
-    the default case, and on roads under 10 m it is the binding limit.
-    GEOMETRY.md Case B would have passed an illegal 14,400 m2 building on an 8 m soi.
-    Caught by running the hand-worked numbers against MR33 ข้อ 2.
-14. Building class was modelled as a user input. It is an output of the design.
-15. Parking was out of scope, but it is about 25% of the GFA in a ย.10 condo.
+Settled by this audit
+- The earlier reviewer's claim that a high-rise front setback follows
+  MR 55 only is wrong: cl. 4 names the public road. 6 m stays.
+
+Not adopted
+- "No map, no zoning lookup, no worker": true, and expected. Nothing is
+  built yet; the page is an explainer for the build.

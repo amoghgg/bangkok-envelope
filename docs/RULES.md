@@ -1,85 +1,104 @@
 # Rules as data
 
-Confidence: HIGH = read in a primary or official source.
-MED = secondary source or informal translation. LOW = from memory only.
-Nothing below has yet been checked against the Thai gazette text.
+Status key
+CHECKED  = Amogh read it in the Thai text (CP2556, MR 33, MR 55, zoning map).
+ASSUMED  = working value, not yet read in the text.
+The detailed reading is in docs/CHALLENGE.md in the repo.
 
-## R1  Setback from the public road            MR 55 (B.E. 2543), clause 41
-- Road narrower than 6 m: building at least 3 m from the road centre line.
-- Taller buildings, road under 10 m: at least 6 m from the road centre line.
-- Road 10 m to 20 m: at least 1/10 of the road width from the road boundary.
-- Road over 20 m: at least 2 m from the road boundary.
-- Confidence: MED. Source is an informal English translation.
-- Open issue: the height/storey threshold that switches from the 3 m line to
-  the 6 m line (believed: over 2 storeys or over 8 m). LOW. Verify.
+## Zone: ย.10 (Bangkok Comprehensive Plan 2013, CP2556)          CHECKED
+- FAR 8: total floor area <= 8 x plot area.
+- OSR 4%: open space >= 4% of total floor area.
+- Half of that open space must be planted ground water can soak into.
+  Open-air parking counts as open space but NOT as planted ground.
+  Track the two quantities separately.
+- Condominiums: no use restriction.
+- Hotels over 80 rooms and offices over 10,000 m2: road ROW at least 12 m
+  wide, OR within 500 m of a mass-transit station (ข้อ 17 (8), (10); the
+  distance is measured from the station surroundings, ข้อ 37). CHECKED.
+  Needs bundled BTS/MRT station points. Phrom Phong BTS is about 1.1 km
+  from Soi 39, so the demo sois are mostly outside the 500 m ring.
+- Demo area: Sukhumvit Soi 31, 33, 39 and BTS Phrom Phong are all ย.10.
+  Asok is พ.5 and Soi 24 is ย.9, for contrast.
 
-## R2  Height against road width               MR 55, clause 44
-- Height at any point <= 2 x horizontal distance from that point,
-  measured perpendicular, to the boundary on the FAR side of the road.
-- Formula: h(d) <= 2 * (roadWidth + d), d = distance behind the front boundary.
-- Confidence: MED. Same informal translation, supported by a 2024 Thai
-  journal paper that describes road-based height control under MR 55.
-- Open issues: how height is measured (to roof slab? parapet?); what counts
-  as the road boundary when a widening line exists.
+## Building class is an OUTPUT
+- High-rise: 23 m or taller. Height is measured to the highest part of
+  the building, so the lift overrun counts.
+- Extra-large: total floor area 10,000 m2 or more.
+- In ย.10 extra-large is the normal case: any plot over 1,250 m2 can
+  pass 10,000 m2 at FAR 8.
 
-## R3  Plots on two roads, corner plots        MR 55, clauses 45 and 46
-- Special cases let the wider road govern for a limited depth (60 m appears
-  in the translation).
-- Confidence: LOW. NOT MODELLED. Decide: support, or block with a message.
+## MR 33: high-rise and extra-large buildings                   CHECKED
+- R-33-road: site must front a road at least 10 m wide with 12 m of
+  frontage; over 30,000 m2 the road must be at least 18 m.
+  CONSEQUENCE: on a soi under 10 m the building must stay under 23 m
+  AND under 10,000 m2. This is the key rule interaction in ย.10.
+- R-33-cl3 fire road: a clear, unobstructed traffic surface at least
+  6 m wide round the building. A setback cannot prove this. It needs a
+  continuous drivable route with nothing in it.
+- R-33-cl4 boundary: building's outer edge at least 6 m from other
+  land AND from a public road, basements included. So the front is 6 m
+  too, whatever MR 55 says.
+- R-33-cl6 open space: 30% of the PLOT for housing, 10% for
+  non-residential.
+- R-33-cl2 also needs the fronting road to run on, without a break, to
+  another public road of the same width class. MANUAL REVIEW.
+- R-33-roof (clause 29): a high-rise needs a clear 10 x 10 m roof deck.
+  A design that tapers under the height line can fail this at the top.
+- R-33-2021: the 2021 amendment requires a 3 x 10 m fire-engine pad and
+  an ambulance bay.
 
-## R4  High-rise threshold                     Building Control Act
-- High-rise = 23 m or taller.
-- Confidence: HIGH (definition quoted from the Act in a Japanese
-  government summary of Thai building law).
+## MR 55                                                         CHECKED
+- R-55-cl41 road setback. General rule: road under 6 m, 3 m from the
+  road centre. For buildings over 2 storeys or over 8 m, row buildings,
+  commercial, factory, public and warehouse uses: road under 10 m, 6 m
+  from the centre; 10 to 20 m, one tenth of the width; over 20 m, 2 m.
+- R-55-cl33 open space: 30% (housing) or 10% (other) of the LARGEST
+  FLOOR AREA, not of the plot. The first draft had this wrong.
+- R-55-cl50 walls with openings: 2 m up to 9 m tall, 3 m above 9 m and
+  under 23 m. Solid walls have their own branches. NOT MODELLED.
+- UNVERIFIED (searched 3 Dec, no text found): MR 68 (2020) added a third paragraph to clause 44 that leaves certain
+  separately built rooftop structures out of the height. READ THIS: it
+  decides whether the lift overrun counts. Also adds clauses 51 to 53.
+  A reading copy that stops at clause 50 is not the current text.
+- R-55-height: height at any point <= 2 x horizontal distance to the far
+  side of the NEAREST public road. The nearest road may be a lane behind
+  the plot, not the road the plot faces.
 
-## R5  Clear space round high-rise and extra-large buildings   MR 33
-- A clear road surface at least 6 m wide, unobstructed, around the building
-  so fire engines can get in and out.
-- Confidence: MED-HIGH (industrial estate handbook; Bangkok Post, May 2025,
-  quoting a Department of Public Works legal expert: "even plant pots" count
-  as obstructions).
-- Open issue: it is a clear, drivable strip, not only a setback. The tool
-  treats it as a 6 m setback on all sides. Say so in the UI.
+## BMA 2544 (Bangkok ordinance)                                 MEDIUM (digitised text)
+- ข้อ 52(1): residential buildings keep 30% of the PLOT open. Applies in
+  the small regime too, where MR 55 only asks 30% of the largest floor.
+  Take the strictest of all open-space tests.
+- ข้อ 55: over 15 m tall, 2 m clear all round.
+- Small-regime side and rear distance: model 3 m on every non-road edge
+  (walls with openings above 9 m, MR 55 ข้อ 50 / BMA ข้อ 54). Blank-wall
+  branches are not modelled; stated as an assumption.
 
-## R6  Road access for tall or large buildings MR 33
-- Buildings taller than 23 m are not permitted on roads narrower than 10 m.
-- Over 30,000 m2 total floor area: frontage of at least 12 m on a road at
-  least 18 m wide, itself connected to a road at least 18 m wide.
-- Confidence: MED (Bangkok Post 2018; industrial estate handbook).
-- Open issue: BMA rules also limit buildings up to 9,999 m2 to roads of at
-  least 6 m (Bangkok Post). The exact ladder of thresholds needs the text.
+## Parking                                                        CHECKED (ratio from Amogh's note)
+- Large building (BMA: over 2,000 m2): the greater of 1 space per 120 m2
+  and the per-use rate. Per-use rates for office and hotel are NOT
+  verified, so use 1 per 120 m2 for all uses and label it.
+  Condo units of 60 m2 or more: 1 per unit (BMA ข้อ 84(3)).
+- About 1 space per 120 m2: 12,800 m2 needs about 107 spaces.
+- Roughly 25% of the floor area. Cannot be left out of a design.
 
-## R7  Side and rear distance for buildings under 23 m   MR 55, clause 50
-- Walls with openings: 2 m if under 9 m tall, 3 m if 9 m to under 23 m.
-- Confidence: LOW. From memory, not confirmed in this research pass.
+## Still assumed
+- Lift overrun: 1.5 m above the top floor.
+- Floor-to-floor: 3.0 m for a condo.
+- Area per parking space including aisles: 28 m2.
 
-## R8  Floor area ratio (FAR)                  Bangkok Comprehensive Plan 2013
-- Total floor area <= FAR x plot area. FAR is set per land-use zone.
-- Confidence that FAR zoning exists and that the 2013 plan is in force: HIGH.
-- Zone-by-zone values: NOT YET VERIFIED. Fill from the plan's own table.
-
-## R9  Open space ratio (OSR)                  Bangkok Comprehensive Plan 2013
-- Open ground >= OSR x total floor area. OSR is set per zone, paired with FAR.
-- Confidence in the definition: MED. Zone values: NOT YET VERIFIED.
-
-## R10 Open ground on the plot                 MR 55, clause 33
-- Housing: at least 30% of the plot open. Commercial: at least 10%.
-- Confidence: LOW. From memory.
-
-## Which plan is in force
-The 2013 plan (third revision). The fourth revision finished its 90-day
-public display on 9 November 2026, drew about 5,000 petitions, and is
-expected to take effect around mid-2027. Do NOT mix values from the draft
-(for example the draft's "Y.9: FAR 5, OSR 8%") with the 2013 table.
+## Which plan
+The 2013 plan is in force. The fourth revision finished public display
+on 9 Nov 2026 and is targeted for 2027; the date that counts is its
+legal publication, not a forecast. Never mix draft values into the 2013 table.
 
 ## Record format
 
     {
-      "id": "R2",
-      "name": "Height against road width",
-      "appliesTo": ["all"],
-      "params": { "ratio": 2 },
-      "source": "MR 55 (B.E. 2543) cl. 44",
-      "confidence": "MED",
-      "note": "Measured to the far-side road boundary"
+      "id": "R-33-road",
+      "name": "Road wide enough for the class",
+      "kind": "roadAccess",
+      "when": { "class": ["high", "xl"] },
+      "params": { "minRoad": 10, "minRoadOver30000": 18, "minFrontage": 12 },
+      "source": "MR 33",
+      "status": "CHECKED"
     }

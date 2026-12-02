@@ -24,18 +24,18 @@ Conditions
 - Timebox the toggle to 2 hours. If it is not working by then, drop it.
 
 ## D2  Building types offered
-Pending. The rules branch on two things: height class (under 23 m, or
-high-rise) and use (housing or commercial, which changes the open ground
-share). Offer at least one type on each side of the 23 m line so the tool
-shows the rules switching.
+The user picks a USE (condo, office, hotel). Class is never picked:
+high-rise and extra-large follow from each design's height and floor
+area, and the tool reports them. (Changed after Amogh's check, miss 8.)
 
 ## D3  Which plan
 Use the 2013 Comprehensive Plan, which is in force. Show a note that the
 fourth revision is expected around mid-2027.
 
-## D4  Zone
-Pending the research agent's recommendation. Prefer a zone whose FAR and
-OSR we can read directly from the plan table.
+## D4  Zone and demo area
+Zone ย.10: FAR 8, OSR 4%, half of the open space planted. Demo area:
+Sukhumvit Soi 31, 33, 39 and BTS Phrom Phong. Asok (พ.5) and Soi 24
+(ย.9) sit next door for contrast. Checked against CP2556 and the map.
 
 ## D5  Engine before map
 Build and test the geometry engine on hand-worked numbers before touching
@@ -44,4 +44,31 @@ test it.
 
 ## D6  Unsupported cases
 Corner plots and plots on two roads: show a clear "not supported yet"
-message instead of a wrong answer.
+message instead of a wrong answer. But always test every nearby public
+road for the height line, including a lane behind the plot.
+
+## D7  Extra-large buildings are in scope
+They are the normal case in ย.10. The soi rule (road under 10 m: under
+23 m and under 10,000 m2) is the headline interaction to demo.
+
+## D8  Both designs come from the checked search
+No design is built by a shortcut. Every candidate runs every check.
+
+## D9  Parking and planted ground are modelled
+Parking at about 1 space per 120 m2. Open space and planted ground are
+two separate numbers.
+
+## D10 Roads from the map tiles
+No live Overpass call during the demo. Road lines come from the tiles
+already loaded; the user confirms the width.
+
+## D11 Surrounding building heights
+Only about 11% of nearby OSM buildings have a height. Bundle a small
+height file for the demo area and mark estimated buildings as estimated.
+
+## D12 Zoning map
+The file has no licence. Bundle only the slice for the demo area and
+credit the source.
+
+## D13 Deploy
+assignment.amoghbajpai.com on the existing Vercel project.

@@ -17,6 +17,10 @@ smoothly on a laptop and looks ready for a client.
 | PIPELINE.md   | Final pipeline and the open-source resources used          |
 | HLD.md        | High-level design: components, data flow, decisions        |
 | LLD.md        | Low-level design: types, functions, layers, tests          |
+| EDGE-CASES.md | Cases that need a test or a block message                  |
+| LIFECYCLE.md  | Phases, gates and schedule for the build                   |
+| PROMPTS.md    | One prompt per build session                               |
+| SUBAGENTS.md  | Assignment, files owned and prompt for each of ten subagents |
 | RULES.md      | Every rule as data: formula, source, confidence, open issues |
 | GEOMETRY.md   | How plot + rules become the allowed space; hand-worked tests |
 | DECISIONS.md  | Each call we made, the options, and why                    |
@@ -47,5 +51,6 @@ The engine has no map or UI imports, so it can be tested on its own.
 
 ## Status
 
-Research and planning. Nothing in RULES.md is final until it has been
-checked against the Thai text. See AI-MISSES.md.
+Rules checked against the Thai text on 2 Dec (zone ย.10, MR 33, MR 55).
+Design documents revised after that check. Nothing is built yet.
+See AI-MISSES.md for what changed and why.
