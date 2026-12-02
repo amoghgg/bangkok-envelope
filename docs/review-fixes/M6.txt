@@ -1,0 +1,6 @@
+# M6, tests written first
+     × goal line names the rules that were off
+     × the design card says so too
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 1 passed (3)
+# After: ruleoff.test 3 passed; review M6 passes.

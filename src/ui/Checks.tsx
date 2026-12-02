@@ -104,6 +104,7 @@ export function DesignPicker({ designs, shown, onShow }: { designs: Design[]; sh
       {designs.map((d) => {
         const on = d.id === shown
         const fails = d.checks.filter((k) => k.status === 'fail').length
+        const off = new Set(d.checks.filter((k) => k.status === 'off').map((k) => k.ruleId)).size
         return (
           <button key={d.id} role="radio" aria-checked={on} type="button" onClick={() => onShow(d.id)}
             style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', borderBottom: hair, padding: '7px 0', cursor: 'pointer', color: ink, font: 'inherit' }}>
@@ -114,6 +115,7 @@ export function DesignPicker({ designs, shown, onShow }: { designs: Design[]; sh
             </span>
             <span style={{ display: 'block', paddingLeft: 16, fontSize: 12, color: muted }}>
               Class: {classText(d.cls)}{fails ? ` · ${fails} fail` : ''}
+              {off > 0 && <> · <strong>{off} rule{off === 1 ? '' : 's'} switched off</strong></>}
               {d.flats.count !== null && <> · {d.flats.count} flats</>}
             </span>
           </button>

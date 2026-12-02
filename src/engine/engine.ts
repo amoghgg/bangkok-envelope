@@ -834,9 +834,12 @@ function toDesign(c: Candidate, id: 'A' | 'B', goal: string, toWorld: (p: Pt) =>
 function goalOf(c: Candidate, role: 'A' | 'B', A?: Candidate): string {
   const cls = c.m.cls.highRise ? 'high-rise' : c.m.cls.extraLarge ? 'extra-large' : 'under 23 m and under 10,000 m2';
   const base = `${areaText(c.m.gfa)} m2 in ${c.m.storeys} floors, ${heightText(c.m.height, c.m.cls.highRise, PRM.highRiseMin())} m, ${cls}`;
-  if (role === 'A') return `Most floor area: ${base}.`;
-  if (A && c.regime !== A.regime) return `Best design in the other size class: ${base}.`;
-  return `Most planted ground within 10% of A's area: ${base}.`;
+  // Review M6: a design checked with any rule switched off says so.
+  const off = [...new Set(c.checks.filter((k) => k.status === 'off').map((k) => k.ruleId))];
+  const offText = off.length ? ` Checked with ${off.length} rule${off.length === 1 ? '' : 's'} switched off: ${off.join(', ')}.` : '';
+  if (role === 'A') return `Most floor area: ${base}.${offText}`;
+  if (A && c.regime !== A.regime) return `Best design in the other size class: ${base}.${offText}`;
+  return `Most planted ground within 10% of A's area: ${base}.${offText}`;
 }
 
 // --------------------------------------------------------------------- mesh
