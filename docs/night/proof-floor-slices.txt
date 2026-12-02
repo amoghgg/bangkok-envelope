@@ -1,0 +1,32 @@
+# Proof: floor-slices
+Mutation in src/engine/engine.ts:
+-  total += Math.min(prof.between(v, rs.bounds.v1), maxCover);
++  total += prof.between(v, rs.bounds.v1);
+Tests: src/engine src/state
+
+## Broken run (exit 0)
+ Test Files  9 passed (9)
+      Tests  110 passed (110)
+
+## Restored run (exit 0)
+ Test Files  9 passed (9)
+      Tests  110 passed (110)
+
+# Proof: floor-slices
+Mutation in src/engine/engine.ts:
+-  total += Math.min(prof.between(v, rs.bounds.v1), maxCover);
++  total += prof.between(v, rs.bounds.v1);
+Tests: src/engine src/state
+
+## Broken run (exit 1)
+     × Case B, overrun 3 m: 6 slices, each capped at 2,400 - 720 = 1,680 -> 10,080 21ms
+ Test Files  1 failed | 9 passed (10)
+      Tests  1 failed | 111 passed (112)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/engine/__tests__/slices.test.ts > floor slices > Case B, overrun 3 m: 6 slices, each capped at 2,400 - 720 = 1,680 -> 10,080
+AssertionError: expected 11203 to be close to 10080, received difference is 1123, but expected 0.05
+
+## Restored run (exit 0)
+ Test Files  10 passed (10)
+      Tests  112 passed (112)
+
