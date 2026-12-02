@@ -11,6 +11,9 @@ const ERRORS: Record<string, string> = {
 }
 
 const n = (x: number | null, dp = 1) => (x === null ? '-' : x.toLocaleString('en-GB', { maximumFractionDigits: dp }))
+/** Decision 7: 'manual' on an offered design is a rule that needs review by a person. */
+export const statusText = (s: Check['status']): string => (s === 'manual' ? 'needs review' : s)
+
 const COLOR: Record<Check['status'], string> = { pass: '#0a6b2f', fail: '#b00020', manual: '#8a5a00', off: '#666' }
 
 export function ChecksTable({ checks }: { checks: Check[] }) {
@@ -22,7 +25,7 @@ export function ChecksTable({ checks }: { checks: Check[] }) {
       <tbody>
         {checks.map((k, i) => (
           <tr key={i} style={{ borderTop: '1px solid #ddd', verticalAlign: 'top' }} title={k.source}>
-            <td style={{ color: COLOR[k.status], fontWeight: 600, paddingRight: 6 }}>{k.status}</td>
+            <td style={{ color: COLOR[k.status], fontWeight: 600, paddingRight: 6 }}>{statusText(k.status)}</td>
             <td>{k.label} <span style={{ color: '#666' }}>({k.ruleId})</span></td>
             <td>{n(k.measured, 2)}</td>
             <td style={{ whiteSpace: 'nowrap' }}>{k.limit === null ? '-' : `${k.compare} ${n(k.limit, 2)}`} {k.unit}</td>

@@ -268,6 +268,8 @@ export interface Measure {
   classArea: number;
   /** False when the fire-road ground could not be modelled: planted ground is then unknown. */
   plantedKnown: boolean;
+  /** Calculations that failed for this design (decision 7): the search disqualifies it. */
+  failures: string[];
   parking: { flats: number; spaces: number; area: number; status: Status };
 }
 
@@ -300,6 +302,7 @@ function measureFloors(s: Site, floors: Design['floors']): Measure {
     regime, cls, gfa, height, storeys, ground, largestFloor, openGround, planted, frontDist, otherDist, topSquare,
     heightLine: { measured: worst.measured, limit: worst.limit },
     classArea, plantedKnown: fire !== null, parking,
+    failures: fire === null ? ['fire-road ground could not be modelled (polygon clipping failed)'] : [],
   };
 }
 
@@ -475,9 +478,12 @@ function maxDepth(maxD: number, ok: (d: number) => boolean): number {
   return lo;
 }
 
-export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejected: Candidate[] } {
+/** A candidate dropped because a calculation failed or threw (decision 7). */
+export interface Disqualified { regime: Regime; floors: number; gfa: number; reason: string }
+
+export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejected: Candidate[]; disqualified: Disqualified[] } {
   const rs = s.regime[regime];
-  if (!rs) return { survivors: [], rejected: [] };
+  if (!rs) return { survivors: [], rejected: [], disqualified: [] };
   const fp = rs.footprint;
   const { u0, u1, v0, v1 } = rs.bounds;
   const w = s.frontRoad.width;
@@ -566,15 +572,27 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
 
   const survivors: Candidate[] = [];
   const rejected: Candidate[] = [];
+  const disqualified: Disqualified[] = [];
   const done = new Set<Raw>();
   const evaluate = (c: Raw) => {
     if (done.has(c)) return;
     done.add(c);
-    const floors = c.build();
-    if (!floors) return;
-    const m = measureFloors(s, floors);
-    if (m.regime !== regime) return; // class must match the regime it was built for
-    const checks = runChecks(s, m);
+    let floors: Design['floors'] | null, m: Measure, checks: Check[];
+    try {
+      floors = c.build();
+      if (!floors) return;
+      m = measureFloors(s, floors);
+      if (m.regime !== regime) return; // class must match the regime it was built for
+      checks = runChecks(s, m);
+    } catch (err) {
+      // Decision 7: a calculation that throws disqualifies the candidate; never a silent 'manual'.
+      disqualified.push({ regime, floors: c.n, gfa: c.estG, reason: `calculation threw: ${err instanceof Error ? err.message : String(err)}` });
+      return;
+    }
+    if (m.failures.length) {
+      disqualified.push({ regime, floors: m.storeys, gfa: m.gfa, reason: m.failures.join('; ') });
+      return;
+    }
     const cand = { regime, floors, m, checks, kind: c.kind };
     (checks.some((k) => k.status === 'fail') ? rejected : survivors).push(cand);
   };
@@ -594,7 +612,7 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
   // Among the near-equal best, also try the lowest buildings (pick() prefers them).
   const bestS = Math.max(0, ...survivors.map((c) => c.m.gfa));
   for (const c of byG.filter((x) => x.estG >= 0.97 * bestS && x.estG <= 1.01 * bestS).sort((a, b) => a.n - b.n).slice(0, 12)) evaluate(c);
-  return { survivors, rejected };
+  return { survivors, rejected, disqualified };
 }
 
 /** A: most floor area. B: most planted ground within 10% of A, preferring the other regime. */
@@ -733,7 +751,11 @@ export interface Rejected {
   checks: Check[];
 }
 
-export type EngineResult = Output & { rejected: Rejected | null };
+export type EngineResult = Output & {
+  rejected: Rejected | null;
+  /** Candidates dropped because a calculation failed or threw, with the reason (decision 7). */
+  disqualified: Disqualified[];
+};
 
 function appliedRules(s: Site, rejected: Candidate | null): AppliedRule[] {
   const w = s.frontRoad.width;
@@ -785,7 +807,7 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   const empty = (error: EngineError, s?: Site): EngineResult => ({
     rules: s ? appliedRules(s, null) : [], footprint: null, mesh: null,
     capacity: s?.capacity ?? { byEnvelope: 0, byFar: 0, byClass: null, binding: 'envelope' },
-    designs: [], requestId: 0, origin: [0, 0], error, rejected: null,
+    designs: [], requestId: 0, origin: [0, 0], error, rejected: null, disqualified: [],
   });
   if (roads.length === 0) return empty('road-not-found');
   const s = analyse(ring, roads, o);
@@ -794,10 +816,15 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   if (!s.regime.small) return empty('no-footprint', s);
   const survivors: Candidate[] = [];
   const rejected: Candidate[] = [];
+  const disqualified: Disqualified[] = [];
   for (const r of s.regimes) {
     const x = search(s, r);
     survivors.push(...x.survivors);
     rejected.push(...x.rejected);
+    disqualified.push(...x.disqualified);
+  }
+  if (disqualified.length) {
+    console.warn(`engine: ${disqualified.length} candidate(s) disqualified:`, [...new Set(disqualified.map((d) => d.reason))].join(' | '));
   }
   const picked = pick(survivors);
   const bestRejected = [...rejected].filter((c) => c.m.gfa > (picked[0]?.m.gfa ?? 0)).sort((a, b) => b.m.gfa - a.m.gfa)[0] ?? null;
@@ -813,6 +840,7 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     origin: [0, 0],
     error: designs.length ? null : 'no-legal-design',
     rejected: bestRejected ? { regime: bestRejected.regime, gfa: bestRejected.m.gfa, height: bestRejected.m.height, checks: bestRejected.checks } : null,
+    disqualified,
   };
 }
 

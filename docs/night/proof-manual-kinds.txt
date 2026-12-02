@@ -1,0 +1,10 @@
+# Decision 7, tests written first (before the engine change)
+     × road 12 m: design A is offered with its site-visit rows, and they read "needs review" 210ms
+     × fire-road ground returns null: no offered design carries that manual; each dropped candidate is logged 38ms
+     × a calculation throws: the candidate is disqualified with the error message, compute does not crash 13ms
+AssertionError: expected undefined to deeply equal []
+AssertionError: expected 'large' to be 'small' // Object.is equality
+Error: test: clipping blew up
+      Tests  3 failed (3)
+# After the change (full suite)
+      Tests  183 passed | 1 skipped (184)
