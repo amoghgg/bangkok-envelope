@@ -117,3 +117,17 @@ Settled by this audit
 Not adopted
 - "No map, no zoning lookup, no worker": true, and expected. Nothing is
   built yet; the page is an explainer for the build.
+
+## Fourth review (terminal session, against the repo docs), 3 Dec
+30. Research page led with papers and gave the legal texts no entry.
+    Primary texts now come first.
+31. Case B claimed 9,996 m2 of flats on the soi and ignored parking.
+    With parking inside the building and counted toward 9,999 m2, the
+    flats come to roughly 8,000 m2. Marked RECHECK.
+32. The road-setback rule text was simplified. Now gives both branches.
+33. Bangkok needs 30% of the plot open even for smaller housing. The
+    audit's "largest floor" reading of MR 55 is right nationally; the
+    BMA ordinance is stricter. The model takes the stricter one.
+Note: the repo docs are now ahead of this artifact on the station
+exemption, office and hotel parking, and side and rear distances.
+The repo is the source of truth.

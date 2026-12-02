@@ -14,6 +14,8 @@ hands over and how it is judged. No two agents may write the same file.
 | 3 | 10, then owners fix what it finds | No open finding rated "false pass" |
 
 Critical path: 1 -> 2 -> 3 -> 5. If time is short, protect those four.
+Ten is the maximum split, not a requirement. Sensible merges for a
+48-hour build: 2 with 3, 6 with 8, 7 with 9. Keep 1, 4, 5 and 10 separate.
 Agents 6, 8 and 9 work against fixture files from Agent 1 until the
 real engine lands, so nobody waits.
 

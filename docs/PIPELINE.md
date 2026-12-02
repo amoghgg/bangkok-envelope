@@ -56,7 +56,10 @@ by deck.gl. Flat things (neighbours, design floors) stay in MapLibre.
 
 ## Not verified yet
 - Nobody has run this exact stack together. Pin versions on install.
-  @deck.gl/maplibre needs MapLibre GL JS 4.5.1 or newer.
+  deck.gl documents two overlays for MapLibre: MapLibreOverlay in
+  @deck.gl/maplibre (newer, needs MapLibre 4.5.1+) and MapboxOverlay in
+  @deck.gl/mapbox. Use whichever the installed deck.gl version ships,
+  and read that version's docs before coding.
 - OpenFreeMap's public server comes with no uptime promise. Keep a
   second style URL ready.
 - Coverage of Overture and GHS-OBAT heights around Phrom Phong: not

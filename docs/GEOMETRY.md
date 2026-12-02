@@ -52,7 +52,15 @@ Case B. Same plot, road 8 m.
 - Height limit at 2 m back         2 x (8 + 2) = 20 m -> 6 floors at the front line
 - 7 floors (22.5 m with overrun)   needs the face 22.5/2 - 8 = 3.25 m back
 - 8 floors                         25.5 m: high-rise, forbidden on this road
-- Largest legal scheme             6 floors x 1,666 m2 = 9,996 m2
+- Plate limit                      30% of the plot open (Bangkok): plate <= 1,680 m2
+- Gross scheme                     6 floors x 1,666 m2 = 9,996 m2 of building
+- Parking cannot sit on the ground 2,400 - 1,666 = 734 m2 free, 720 m2 must stay open
+- So parking goes inside           and counts toward the 9,999 m2 class line
+- Flats F, parking 28 F / 120      F x 1.233 = 9,999 -> about 8,100 m2 of flats,
+                                   about 68 spaces, about 1,900 m2 of parking
+- RECHECK before using as a golden case: whether parking is counted per
+  m2 or per unit, and whether it counts toward the class line. The first
+  draft claimed 9,996 m2 of flats, which ignored parking.
 
 Case C. Same plot, road 8 m, any design at 23 m or more, or 10,000 m2 or more.
 - R-33-road                        FAIL. No such design may be offered.
