@@ -1,0 +1,32 @@
+# Proof: compute
+Mutation in src/engine/engine.ts:
+-  return { ...out, origin };
++  return { ...out, origin: [0, 0] };
+Tests: src/engine src/state
+
+## Broken run (exit 0)
+ Test Files  12 passed (12)
+      Tests  129 passed (129)
+
+## Restored run (exit 0)
+ Test Files  12 passed (12)
+      Tests  129 passed (129)
+
+# Proof: compute
+Mutation in src/engine/engine.ts:
+-  return { ...out, origin };
++  return { ...out, origin: [0, 0] };
+Tests: src/engine src/state
+
+## Broken run (exit 1)
+     × places the result on the drawn plot: origin is the plot frame origin and every floor lies inside the plot 149ms
+ Test Files  1 failed | 11 passed (12)
+      Tests  1 failed | 129 passed (130)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/state/__tests__/pipeline.test.ts > store to engine > places the result on the drawn plot: origin is the plot frame origin and every floor lies inside the plot
+AssertionError: expected +0 to be close to 100.57381466945469, received difference is 100.57381466945469, but expected 5e-13
+
+## Restored run (exit 0)
+ Test Files  12 passed (12)
+      Tests  130 passed (130)
+

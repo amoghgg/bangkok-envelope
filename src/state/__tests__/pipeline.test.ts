@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildInput, useStore } from '../store'
 import { compute } from '../../engine/engine'
-import { toLngLat } from '../localFrame'
+import { toLngLat, toLocal } from '../localFrame'
 
 // A 40 x 60 m plot near Soi 39 whose south (road) side is drawn as two
 // near-straight edges, so the frontage is a group of two (edges 3 and 4 here).
@@ -30,6 +30,26 @@ describe('store to engine', () => {
       expect(d.height).toBeLessThan(23)
       expect(d.gfa).toBeLessThan(10000)
       expect(d.checks.find((k) => k.ruleId === 'R-55-cl41')!.limit).toBeCloseTo(2, 6)
+    }
+  })
+
+  it('places the result on the drawn plot: origin is the plot frame origin and every floor lies inside the plot', () => {
+    const s = useStore.getState()
+    s.setPlot(ring)
+    s.setFrontEdge(2)
+    s.setFrontWidth(12)
+    const out = compute(buildInput(useStore.getState())!)
+    const o = toLocal(ring).origin
+    expect(out.origin[0]).toBeCloseTo(o[0], 12)
+    expect(out.origin[1]).toBeCloseTo(o[1], 12)
+    // Back to lng/lat, then into the frame the plot was drawn in: inside the 40 x 60 rectangle.
+    for (const d of out.designs) for (const f of d.floors) {
+      const back = toLocal(toLngLat(f.ring, out.origin), origin).ring
+      for (const [x, y] of back) {
+        expect(Math.abs(x - 0)).toBeLessThanOrEqual(20 + 1e-6)
+        expect(y).toBeGreaterThanOrEqual(-30.6 - 1e-6)
+        expect(y).toBeLessThanOrEqual(30 + 1e-6)
+      }
     }
   })
 })
