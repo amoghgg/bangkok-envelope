@@ -1,12 +1,12 @@
-// Walking skeleton (docs/PROMPTS.md P6): map, drawing, road edge + width,
-// engine worker, floors, and a plain JSON dump of the checks.
-// Agent 9 replaces the side panel with src/ui/.
+// The tool: map, drawing, road edge + width, engine worker, and the result
+// panel (src/ui/Checks.tsx: one row per check, designs with their class).
 import { useEffect, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
 import { connectEngine, useStore } from './state/store'
 import { areaText } from './ui/format'
-import { ChecksTable, RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
+import { ChecksList, DesignPicker } from './ui/Checks'
+import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
 import type { Use } from './state/engineClient'
 
 const SUGGESTED_WIDTH = 8
@@ -68,7 +68,7 @@ export default function App() {
 
   return (
     <div style={{ display: 'flex', height: '100vh' }}>
-      <aside style={{ width: 380, flexShrink: 0, overflowY: 'auto', padding: 12, boxSizing: 'border-box', borderRight: '1px solid #ccc' }}>
+      <aside style={{ width: 440, flexShrink: 0, overflowY: 'auto', padding: '12px 16px', boxSizing: 'border-box', borderRight: '1px solid #d0d0d0', font: '13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif', color: '#1a1a1a' }}>
         <h1 style={{ fontSize: 18, margin: '0 0 8px' }}>Bangkok envelope</h1>
         <p>{step}</p>
         <p>
@@ -148,16 +148,10 @@ export default function App() {
           Engine: {status}
           {output ? `, request ${output.requestId}` : ''}
         </p>
-        {output && output.designs.length > 1 && (
-          <p>
-            {output.designs.map((d) => (
-              <button key={d.id} type="button" onClick={() => useStore.getState().setShownDesign(d.id)} disabled={d.id === shownDesign}>
-                Design {d.id}
-              </button>
-            ))}
-          </p>
+        {output && output.designs.length > 0 && (
+          <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} />
         )}
-        {design && <p>Design {design.id}: {design.goal}</p>}
+        {design && <p style={{ fontSize: 13, margin: '4px 0' }}>Design {design.id}: {design.goal}</p>}
         {plotRing && !output && (
           <p role="status" style={{ border: '2px solid #b00020', padding: 8, color: '#b00020' }}>
             <b>Engine not connected yet.</b> Nothing is computed from your plot: no allowed space, no designs, and no rule has been checked.
@@ -186,7 +180,7 @@ export default function App() {
         )}
         {design && output && <AssumptionsNote design={design} drops={output.assumptionDrops} />}
         {output && <DisqualifiedNote list={output.disqualified} />}
-        {design && <ChecksTable checks={design.checks} />}
+        {design && <ChecksList checks={design.checks} />}
         {output && (
           <details open={output.designs.length === 0}>
             <summary style={{ cursor: 'pointer', marginTop: 8 }}>Rules that apply here ({output.rules.length})</summary>
