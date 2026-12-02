@@ -1,0 +1,11 @@
+# (d) unit count, tests written first
+     × no count: parking stays manual on every design 3ms
+     × 250 flats: parking is computed (pass), at least 250 spaces, provided = required, inside the floor area 1ms
+     × the count is sent for condos only 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: s.setUnits is not a function
+TypeError: s.setUnits is not a function
+TypeError: s.setUnits is not a function
+      Tests  3 failed | 3 passed (6)
+# After the change (full suite)
+      Tests  193 passed | 1 skipped (194)

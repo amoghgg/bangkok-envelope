@@ -29,6 +29,7 @@ export default function App() {
   const zoneNote = useStore((s) => s.zoneNote)
   const floorHeight = useStore((s) => s.floorHeight)
   const showEnvelope = useStore((s) => s.showEnvelope)
+  const units = useStore((s) => s.units)
   const overrun = useStore((s) => s.overrun)
   const zone = useStore((s) => s.zone)
   const [isTop, setIsTop] = useState(true)
@@ -115,6 +116,20 @@ export default function App() {
             </select>
           </label>
         </p>
+        {use === 'condo' && (
+          <p>
+            <label>
+              Number of flats{' '}
+              <input type="number" min={0} step={1} placeholder="not given" value={units ?? ''} style={{ width: 80 }}
+                onChange={(e) => useStore.getState().setUnits(e.target.value === '' ? null : Number(e.target.value))} />
+            </label>
+            <br />
+            <small>
+              Parking: 1 space per flat of 60 m2 or more. Every flat entered is counted, so the parking is never
+              understated. Leave it empty and parking (and the EIA flag) stay "needs review".
+            </small>
+          </p>
+        )}
         <p>
           <label>
             Floor-to-floor (m){' '}

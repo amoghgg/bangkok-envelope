@@ -68,3 +68,35 @@ describe('Soi 39 plot, 12 m road', () => {
     for (const d of out.designs) expect(d.checks.find((k) => k.ruleId === 'Z10-PLANTED')!.status).not.toBe('manual')
   })
 })
+
+// (d) 3 Dec: unit count for condos. Given, parking is computed; not given, manual.
+describe('condo unit count', () => {
+  const park = (units: number | null, use: 'condo' | 'office' = 'condo') => {
+    const s = useStore.getState()
+    s.setPlot(ring); s.setFrontEdge(2); s.setFrontWidth(12); s.setUse(use); s.setUnits(units)
+    const input = buildInput(useStore.getState())!
+    const out = compute(input)
+    return { input, rows: out.designs.map((d) => ({ d, k: d.checks.find((c) => c.ruleId === 'PARK-BMA')! })) }
+  }
+  it('no count: parking stays manual on every design', () => {
+    const { rows } = park(null)
+    expect(rows.length).toBeGreaterThan(0)
+    for (const { k } of rows) expect(k.status).toBe('manual')
+  })
+  it('250 flats: parking is computed (pass), at least 250 spaces, provided = required, inside the floor area', () => {
+    const { input, rows } = park(250)
+    expect(input.units).toBe(250)
+    for (const { d, k } of rows) {
+      expect(k.status).toBe('pass')
+      expect(k.limit).toBeGreaterThanOrEqual(250)
+      expect(k.measured).toBe(k.limit)
+      expect(d.parking.spaces).toBe(k.limit)
+      expect(d.parking.area).toBe(28 * d.parking.spaces)
+    }
+  })
+  it('the count is sent for condos only', () => {
+    const { input } = park(250, 'office')
+    expect(input.units).toBeNull()
+    useStore.getState().setUse('condo')
+  })
+})

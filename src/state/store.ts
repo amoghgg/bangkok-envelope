@@ -69,6 +69,8 @@ export interface AppState {
   setFrontEdge(i: number | null): void
   setFrontWidth(w: number | null): void
   setUse(u: Use): void
+  /** Number of flats (condo only); null = not given, parking stays manual. */
+  setUnits(n: number | null): void
   /** Draw the allowed-space solid. */
   showEnvelope: boolean
   setShowEnvelope(v: boolean): void
@@ -154,6 +156,7 @@ export const useStore = create<AppState>()((set, get) => ({
     set({ frontWidth: w, roads: deriveRoads(get().plotRing, get().frontEdge, w) })
   },
   setUse: (use) => set({ use }),
+  setUnits: (n) => set({ units: n !== null && Number.isFinite(n) && n >= 0 ? Math.floor(n) : null }),
   showEnvelope: true,
   setShowEnvelope: (showEnvelope) => set({ showEnvelope }),
   setFloorHeight: (floorHeight) => set({ floorHeight }),
@@ -174,7 +177,8 @@ export function buildInput(s: AppState): EngineInput | null {
     overrun: s.overrun,
     active: s.active,
     nearestStationM: s.nearestStationM,
-    units: s.units,
+    // The unit count is a condo input (decision d, 3 Dec); other uses send none.
+    units: s.use === 'condo' ? s.units : null,
   }
 }
 
