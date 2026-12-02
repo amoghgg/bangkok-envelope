@@ -77,6 +77,54 @@
       "unit": "enum: requiredOpenSpace | actualOpenSpace",
       "source": "Lead instruction 3 Dec; GEOMETRY.md Case A (half of 768 = 384)",
       "status": "ASSUMED"
+    },
+    {
+      "id": "parkingCountsInClassArea",
+      "name": "Car-park floors count toward the 10,000 m2 extra-large line",
+      "value": true,
+      "unit": "bool",
+      "source": "GEOMETRY.md Case B ('counts toward the 9,999 m2 class line'); MR33 ข้อ 1 floor-area definition not re-read on this point",
+      "status": "ASSUMED"
+    },
+    {
+      "id": "underClassAreaMax",
+      "name": "Largest total floor area treated as 'under 10,000 m2'",
+      "value": 9999,
+      "unit": "m2",
+      "source": "cases.json Case B capacity.byClass = 9,999",
+      "status": "ASSUMED"
+    },
+    {
+      "id": "overrunPosition",
+      "name": "Where the overrun is placed when checking the 2:1 height line",
+      "value": "wholeTopFloor",
+      "unit": "enum: wholeTopFloor | setBackCore",
+      "source": "MR55 ข้อ 44 ¶2 (highest part); GEOMETRY.md Case B (7 floors: 22.5 / 2 - 8 = 3.25 m)",
+      "status": "ASSUMED"
+    },
+    {
+      "id": "fireRoadGround",
+      "name": "Ground taken by the 6 m fire road on a large building",
+      "value": "ringRoundBuilding",
+      "unit": "enum: ringRoundBuilding | widthTimesFrontage | none",
+      "source": "MR33 ข้อ 3; R-33-cl3 mayUseRoadSideSetback",
+      "status": "ASSUMED"
+    },
+    {
+      "id": "smallClassSetbacksAssumeOver15m",
+      "name": "Small-class setbacks assume over 15 m and over 2 storeys",
+      "value": true,
+      "unit": "bool",
+      "source": "BMA 2544 ข้อ 55 (2 m over 15 m); MR55 ข้อ 41 tall trigger",
+      "status": "ASSUMED"
+    },
+    {
+      "id": "stationDistanceTo",
+      "name": "Station distance for the ย.10 use condition is measured to",
+      "value": "nearestPlatform",
+      "unit": "enum: nearestPlatform | stationPoint",
+      "source": "CP2556 ข้อ 37 (measuring points not re-read)",
+      "status": "ASSUMED"
     }
   ],
   "rules": [
