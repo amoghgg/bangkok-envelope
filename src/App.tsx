@@ -46,7 +46,7 @@ export default function App() {
       ? '2. Click the edge of the plot that fronts the road. It turns red.'
       : frontWidth === null
         ? '3. Enter the road right-of-way width (full width between property lines).'
-        : 'Drag corners to edit. Click another edge to change the fronting road.'
+        : 'The yellow shape is your plot of land. Drag its corners (or the small mid-edge handles, to add a corner) to reshape it. Click another edge to change which side faces the road.'
 
   return (
     <div style={{ display: 'flex', height: '100vh' }}>
@@ -54,7 +54,11 @@ export default function App() {
         <h1 style={{ fontSize: 18, margin: '0 0 8px' }}>Bangkok envelope (skeleton)</h1>
         <p>{step}</p>
         <p>
-          <button type="button" disabled={!drawReady} onClick={() => { camera.top(); drawRef.current?.startDrawing() }}>Draw plot</button>{' '}
+          <button type="button" disabled={!drawReady} onClick={() => {
+              if (plotRing && !window.confirm('Start a new plot? This replaces the current one. To change it instead, drag its corners.')) return
+              camera.top()
+              drawRef.current?.startDrawing()
+            }}>{plotRing ? 'New plot' : 'Draw plot'}</button>{' '}
           <button type="button" disabled={!drawReady || !plotRing} onClick={() => drawRef.current?.clear()}>Clear</button>
         </p>
         <p>
