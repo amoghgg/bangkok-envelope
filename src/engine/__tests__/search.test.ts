@@ -1,0 +1,36 @@
+// Design search: A is the most floor area, B the most planted ground near it.
+import { describe, expect, it } from 'vitest'
+import { computeLocal } from '../engine'
+import type { Ring, Road } from '../types'
+
+const rect: Ring = [[-20, -30], [20, -30], [20, 30], [-20, 30]]
+const road = (w: number): Road[] => [{ line: [[-100, -30 - w / 2], [100, -30 - w / 2]], width: w, fronting: true }]
+const run = (w: number) => computeLocal(rect, road(w), { use: 'condo', units: null, nearestStationM: null, overrun: 3 })
+
+describe('design search', () => {
+  it('Case B (8 m, overrun 3 m): A reaches the 9,999 m2 class cap in at most 6 floors', () => {
+    // 6 floors x 1,666.5 at 21 m: face 21/2 - 8 = 2.5 m back, footprint 34 x 54.5 = 1,853 >= 1,666.5;
+    // open 733.5 >= 720 (BMA 52(1)); planted 733.5 >= 200. So 9,999 is reachable.
+    const A = run(8).designs[0]
+    expect(A.gfa).toBeGreaterThan(9998)
+    expect(A.gfa).toBeLessThanOrEqual(9999)
+    expect(A.floors.length).toBeLessThanOrEqual(6)
+  })
+  it('Case A (12 m, overrun 3 m): A reaches at least 98% of FAR (19,200)', () => {
+    // Reachable: plate 28 x 30 set 24 m back (72 m line), 6 m ring 2 x 6 x 58 + 144 = 840, planted 720 >= 384.
+    const A = run(12).designs[0]
+    expect(A.gfa).toBeGreaterThanOrEqual(0.98 * 19200)
+  })
+  it('B differs from A; in the same class it is within 10% of A\'s area; otherwise it is the other class', () => {
+    for (const w of [8, 12]) {
+      const [A, B] = run(w).designs
+      expect(B).toBeDefined()
+      expect(Math.abs(B.gfa - A.gfa) > 1 || B.floors.length !== A.floors.length).toBe(true)
+      if (B.regime === A.regime) expect(B.gfa).toBeGreaterThanOrEqual(0.9 * A.gfa)
+    }
+    expect(run(12).designs.map((d) => d.regime).sort()).toEqual(['large', 'small'])
+  })
+  it('nothing offered fails a check', () => {
+    for (const w of [8, 10, 12, 20]) for (const d of run(w).designs) expect(d.checks.filter((k) => k.status === 'fail')).toEqual([])
+  })
+})

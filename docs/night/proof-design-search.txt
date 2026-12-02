@@ -1,0 +1,45 @@
+# Proof: design-search
+Mutation in src/engine/engine.ts:
+-  return xs.filter((c) => c.m.gfa >= 0.98 * top).sort((a, b) => a.m.height - b.m.height || b.m.gfa - a.m.gfa)[0];
++  return xs.filter((c) => c.m.gfa >= 0.5 * top).sort((a, b) => a.m.height - b.m.height || b.m.gfa - a.m.gfa)[0];
+Tests: src/engine src/state
+
+## Broken run (exit 0)
+ Test Files  12 passed (12)
+      Tests  129 passed (129)
+
+## Restored run (exit 0)
+ Test Files  12 passed (12)
+      Tests  129 passed (129)
+
+(The mutation above was ineffective: the search only evaluates candidates near the top area, so widening pick()'s band changes nothing. Real break below.)
+
+# Proof: design-search
+Mutation in src/engine/engine.ts:
+-  const byG = [...raw].sort((a, b) => b.estG - a.estG || a.n - b.n);
++  const byG = [...raw].sort((a, b) => a.estG - b.estG || a.n - b.n);
+Tests: src/engine src/state
+
+## Broken run (exit 1)
+     × Case B (8 m, overrun 3 m): A reaches the 9,999 m2 class cap in at most 6 floors 98ms
+     × Case A (12 m, overrun 3 m): A reaches at least 98% of FAR (19,200) 118ms
+     × B differs from A; in the same class it is within 10% of A's area; otherwise it is the other class 12ms
+     × office at 10 m, station 400 m: over 10,000 m2 can be offered 45ms
+ Test Files  2 failed | 10 passed (12)
+      Tests  4 failed | 125 passed (129)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/engine/__tests__/golden.test.ts > design search on the golden plots > office at 10 m, station 400 m: over 10,000 m2 can be offered
+AssertionError: expected false to be true // Object.is equality
+- Expected
++ Received
+ FAIL  src/engine/__tests__/search.test.ts > design search > Case B (8 m, overrun 3 m): A reaches the 9,999 m2 class cap in at most 6 floors
+AssertionError: expected 4891.920523199996 to be greater than 9998
+ FAIL  src/engine/__tests__/search.test.ts > design search > Case A (12 m, overrun 3 m): A reaches at least 98% of FAR (19,200)
+AssertionError: expected 4139.520537600001 to be greater than or equal to 18816
+ FAIL  src/engine/__tests__/search.test.ts > design search > B differs from A; in the same class it is within 10% of A's area; otherwise it is the other class
+AssertionError: expected 3668.940392399996 to be greater than or equal to 4402.728470879996
+
+## Restored run (exit 0)
+ Test Files  12 passed (12)
+      Tests  129 passed (129)
+
