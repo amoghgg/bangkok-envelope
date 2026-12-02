@@ -46,7 +46,7 @@ the MR55 consolidated copy. I also point-tested the zoning GeoJSON.
    - This has to be in scope. It is the single most important rule interaction in the zone.
 7. **GEOMETRY.md Case B is wrong.**
    - The case: a 40 × 60 m plot on an 8 m road, under 23 m.
-   - FAR gives 14,400 m², but MR33 ข้อ 2 caps it below 10,000 m², because 8 m is under the
+   - FAR gave 14,400 m² in the old draft's FAR 6 (19,200 m² at ย.10's FAR 8), but MR33 ข้อ 2 caps it below 10,000 m², because 8 m is under the
      10 m road width.
    - The test as written would bless an illegal design.
 8. **Building class should not be a user input.**
