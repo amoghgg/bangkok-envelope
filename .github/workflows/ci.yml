@@ -1,7 +1,9 @@
 name: CI
 on:
   push:
+    branches: [main, night-work, cases-overrun-3m, '**']
   pull_request:
+  workflow_dispatch:
 jobs:
   check:
     runs-on: ubuntu-latest
