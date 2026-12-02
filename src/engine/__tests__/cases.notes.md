@@ -1,0 +1,128 @@
+# Arithmetic for cases.json and the fixtures
+
+Frame: local metres. Plot ring for A to E: x -20..20, y -30..30 (40 m frontage,
+60 m deep), front edge y = -30 (south). Road centreline at y = -30 - w/2, far
+side at y = -30 - w. Defaults: FAR 8, OSR 4%, planted 50% of REQUIRED open
+space, floor 3.0 m, overrun 1.5 m (counted), 28 m2 per space, parking per 120 m2
+of NON-PARKING floor area, parking inside the building and counted in FAR.
+
+Parking with parking inside the floor area (used throughout):
+F = flats (non-parking) area, spaces = ceil(F / 120), P = 28 x spaces, total T = F + P.
+Largest F for a cap T is found by integer search (checked by brute force):
+T 9,999 -> F 8,095, 68 sp, 1,904; T 19,200 -> F 15,560, 130 sp, 3,640;
+T 12,782 -> F 10,346, 87 sp, 2,436; T 11,704 -> F 9,480, 79 sp, 2,212;
+T 9,996 -> F 8,092, 68 sp, 1,904; T 9,044 -> F 7,320, 61 sp, 1,708.
+
+## Case A (road 12 m, condo)
+- plotArea = 40 x 60 = 2,400
+- capacity.byFar = 8 x 2,400 = 19,200; >= 10,000 so extra-large is possible
+- regimes: road 12 >= 10 and frontage 40 >= 12 -> small and large
+- setback.R-55-cl41.front: tall building, road 10..20 -> 12 / 10 = 1.2 m from boundary
+- frontDistance.large = max(1.2, MR33 ข้อ 4 6) = 6
+- footprint.large = (40 - 2x6) x (60 - 2x6) = 28 x 48 = 1,344 (x -14..14, y -24..24)
+- heightAt.large.frontFace = 2 x (12 + 6) = 36 (face y = -24, far side y = -42)
+- straightBlock.floors = floor((36 - 1.5) / 3.0) = floor(11.5) = 11; height 11 x 3 + 1.5 = 34.5
+- straightBlock.gfa = 11 x 1,344 = 14,784
+- frontDistance.small.over15m = max(cl41 1.2, BMA 55 2) = 2
+- footprint.small.over15m = (40 - 3 - 3) x (60 - 2 - 3) = 34 x 55 = 1,870
+- osr.required.atFullFar = 0.04 x 19,200 = 768; planted = 0.5 x 768 = 384
+- openGround R-33-cl6 = BMA-52-1 = 0.30 x 2,400 = 720
+- parking.atFullFar.totalBasis = 19,200 / 120 = 160 spaces; 160 x 28 = 4,480 (GEOMETRY.md's figure)
+- parking.atFullFar.nonParkingBasis: F 15,560 (15,560/120 = 129.67 -> 130), P = 130 x 28 = 3,640, T = 19,200
+- check.R-33-road: 12 >= 10, 40 >= 12, area <= 30,000 -> pass
+
+## Case B (road 8 m, condo)
+- regimes: 8 < 10 -> small only; largeRegimeSkippedBy R-33-road
+- capacity.byClass = 9,999 (strictly: under 10,000); byFar 19,200; binding = class
+- setback.R-55-cl41.front = 6 - 8/2 = 2; BMA 55 (> 15 m) 2 -> frontDistance 2
+- footprint.small.over15m = (40 - 6) x (60 - 2 - 3) = 34 x 55 = 1,870
+- heightAt.2mBack = 2 x (8 + 2) = 20; floors at front line floor((20 - 1.5)/3) = floor(6.17) = 6
+- height.7Floors = 7 x 3 + 1.5 = 22.5 (< 23); face distance 22.5/2 - 8 = 11.25 - 8 = 3.25. VERIFIED.
+- height.8Floors = 8 x 3 + 1.5 = 25.5 >= 23 -> high-rise -> R-33-road fails on 8 m. VERIFIED.
+- plate.maxByBMA-52-1 = 2,400 - 720 = 1,680
+- plate 1,666 (9,996 / 6): free ground 2,400 - 1,666 = 734; R-55-cl33 0.3 x 1,666 = 499.8
+- surfaceParking.maxSpaces.plate1666 = floor((734 - 720) / 28) = floor(0.5) = 0. VERIFIED: parking must go inside.
+- nonParkingBasis: F 8,095, 68 spaces (8,095/120 = 67.46 -> 68), P 1,904, T 9,999.
+  GEOMETRY.md says "F x 1.233 = 9,999 -> about 8,100": continuous F = 9,999 / (1 + 28/120)
+  = 8,107.3, but 8,107 needs 68 spaces = 1,904 -> T = 10,011, over the line. Integer answer 8,095.
+- totalBasis: T 9,999 -> ceil(9,999/120) = ceil(83.3) = 84 spaces, P 2,352, F 7,647
+- osr.required.at9999 = 0.04 x 9,999 = 399.96; planted 0.5 x 399.96 = 199.98
+
+## Case C
+- C-height: 8 floors, 25.5 m >= 23 -> highRise, regime large; road 8 < 10 -> R-33-road fail; not offered
+- C-area: 10,000 >= 10,000 -> extraLarge, 19.5 m < 23 -> not highRise; R-33-road fail
+
+## Case D (road 10 m, office 12,000 m2)
+- R-33-road: 10 >= 10, frontage 40 >= 12, 12,000 <= 30,000 -> pass
+- design 10 floors: 10 x 3 + 1.5 = 31.5 -> highRise; 12,000 -> extraLarge
+- heightAt.large.frontFace = 2 x (10 + 6) = 32 (cl41: 10/10 = 1.0 < 6)
+- R-33-cl6 office = 0.10 x 2,400 = 240
+- Z10-USE-OFFICE: 12,000 > 10,000; road 10 < 12; station 1,100 > 500 -> fail.
+  Station 400 <= 500 -> pass.
+
+## Case E
+- 11 floors, 34.5 m -> highRise; top plate 8 x 30: shorter side 8 < 10 -> R-33-roof fail
+
+## Thresholds
+- height-23: >= 23 -> 22.99 false, 23.00 true
+- overrun: 5 x 4.4 = 22.0; +1.5 = 23.5 (counted) -> true; 22.0 (not counted) -> false.
+  7 x 3 + 1.5 = 22.5 false; 8 x 3 + 1.5 = 25.5 true
+- area-10000: >= 10,000 -> 9,999 / 9,999.99 false, 10,000 true
+- area-30000: > 30,000 needs 18. 30,000 on 10 -> pass; 30,001 on 10 / 17.99 -> fail; on 18 -> pass
+- road-10: 9.99 < 10 -> fail, small only; 10 -> pass, both regimes
+- frontage-12: 11.9 < 12 -> fail, small only; 12 -> pass
+- cl41-bands (tall: > 2 storeys or > 8 m; from boundary):
+  5.99: 6 - 2.995 = 3.005 (general rule 3 - 2.995 = 0.005 is smaller); 6: 6 - 3 = 3.0;
+  8: 6 - 4 = 2.0; 9.99: 6 - 4.995 = 1.005; 10: 10/10 = 1.0; 12: 1.2; 20: 20/10 = 2.0; 20.01: 2.0.
+  Small (2 storeys, 8 m): 5.99: 3 - 2.995 = 0.005; 6: no band in the docs -> 0
+- two-storey-switch: 2 storeys at 8.00 m is not over either -> general -> road 8 >= 6 -> 0;
+  8.01 m or 3 storeys -> tall -> 6 - 4 = 2.0
+- office-10000: > 10,000 triggers. 10,000 -> pass. 10,001 with road 10 and station 1,100 -> fail;
+  road 12 -> pass; road 11.99 -> fail; station 400 -> pass; station unknown -> manual
+- station-500: <= 500 -> 500 pass, 500.01 fail
+- hotel-80: > 80 rooms triggers. 80 pass; 81 on 10 m fail; 81 on 12 m pass; unknown on 10 m manual;
+  unknown on 12 m pass (road satisfies it whatever the count)
+- roof-deck: shorter side >= 10. 10 x 10 pass; 9.99 fail; 8 x 30 fail; not high-rise -> does not apply
+- open-space-class-switch: office plate 1,000 on 2,400: small 0.10 x 1,000 = 100, open 200 pass;
+  large 0.10 x 2,400 = 240, open 200 fail. Condo: BMA 0.30 x 2,400 = 720, open 700 fail
+- planted-vs-parking: required 0.5 x 0.04 x 9,999 = 199.98. Open 734 unchanged by surface parking.
+  0 spaces: planted 734 pass; 5: 734 - 140 = 594 pass; 20: 734 - 560 = 174 fail
+- basement: >= 6. 5.99 fail, 6 pass, 0 fail
+- bma55-15m: over 15 m -> 2 m. 15.00 -> limit 0 (1 m branch not in RULES.md); 15.01 at 1.2 fail; at 2 pass
+- parking-2000: large building > 2,000 m2. Office 2,000 -> per-use unverified -> manual.
+  Office 2,001 -> ceil(2,001/120) = ceil(16.675) = 17, 17 x 28 = 476.
+  Condo 2,001 unknown units -> 17 from 1/120, per-unit part manual.
+  Condo 2,001, 30 units -> max(17, 30) = 30, 840. Condo 2,000, 10 units -> not large -> 10, 280
+- eia: units >= 80 or area >= 4,000. 79/3,999 no; 80 yes; 4,000 yes; unknown units at 3,999 -> manual
+
+## Fixtures (fixtures/output.caseA.json, output.caseB.json)
+Hand-built placeholders for the map and UI. They are NOT engine expectations;
+golden values are only the ones in cases.json.
+
+Case A design A: plate x -14..14, y -24..17.5 = 28 x 41.5 = 1,162; 11 floors -> 12,782; height 34.5.
+- Open ground 2,400 - 1,162 = 1,238.
+- Fire road modelled as a 6 m band round the building, all inside the 6 m clearance:
+  sides 2 x 6 x 41.5 = 498; front and rear 2 x 28 x 6 = 336; corners 4 x 36 = 144; total 978.
+- Planted = 1,238 - 978 = 260 (the rear strip 40 x 6.5).
+- Required: OSR 0.04 x 12,782 = 511.28; planted 255.64 <= 260 pass; cl6 and BMA 720.
+- cl33: 0.3 x 1,162 = 348.6.
+- Parking: F 10,346, 87 spaces, 2,436.
+- The 6.5 m rear strip is the least d with 40d >= 0.02 x 308 x (48 - d), i.e. d >= 6.41.
+Case A design B: plate 28 x 38 = 1,064; 11 floors -> 11,704 (>= 0.9 x 12,782 = 11,503.8).
+- Open 1,336; fire road 456 + 336 + 144 = 936; planted 400 (40 x 10).
+- Required planted 234.08; OSR 468.16; cl33 319.2. Parking: F 9,480, 79 spaces, 2,212.
+Case A capacity.byEnvelope (LLD §4 floorSlices on the large footprint, slice at z = 3k):
+- k = 1..12 full: 12 x 1,344 = 16,128.
+- k = 13..43: 28 x (66 - 1.5k), summed 28 x 744 = 20,832 (stop when < 36 m2).
+- Total 36,960; ground-coverage cap 2,400 - 720 = 1,680 does not bite; binding FAR.
+Case A mesh: wedge over the large footprint, top z = 2 (y + 42): 36 at y -24, 132 at y 24.
+
+Case B design A: plate x -17..17, y -28..21 = 34 x 49 = 1,666; 6 floors -> 9,996; 19.5 m <= 20.
+- Open 734 >= 720. Planted 734 (no fire road in the small regime, no surface parking).
+- Parking: F 8,092, 68 spaces, 1,904.
+Case B design B: plate x -17..17, y -26.5..11.5 = 34 x 38 = 1,292; 7 floors -> 9,044; 22.5 m.
+- Height limit at 3.5 m back 2 x 11.5 = 23 >= 22.5. Open and planted 1,108; required planted 180.88.
+- Parking: F 7,320, 61 spaces, 1,708.
+Case B capacity.byEnvelope: slices k = 1..6 full 1,870, k = 7 (z 21) y >= -27.5 -> 34 x 54.5 = 1,853;
+k = 8 is z 24 >= 23, stop. Each slice capped at coverage 1,680 -> 7 x 1,680 = 11,760. byClass 9,999, binding class.
+Case B mesh: top z = min(2 (y + 38), 23): 20 at y -28, 23 from y -26.5 to 27.

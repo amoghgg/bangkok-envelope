@@ -1,0 +1,653 @@
+{
+  "plan": "Bangkok Comprehensive Plan 2013 (CP2556), in force Dec 2026. No 4th-revision draft values.",
+  "units": "metres, square metres; shares are fractions (0.3 = 30%)",
+  "parameters": [
+    {
+      "id": "floorHeight",
+      "name": "Floor-to-floor height",
+      "value": 3,
+      "unit": "m",
+      "source": "RULES.md 'Still assumed'; CHALLENGE.md C.10",
+      "status": "ASSUMED"
+    },
+    {
+      "id": "overrun",
+      "name": "Lift overrun / rooftop structure above the top floor",
+      "value": 1.5,
+      "unit": "m",
+      "source": "RULES.md 'Still assumed'; GEOMETRY.md test-case header",
+      "status": "ASSUMED",
+      "note": "CHALLENGE.md B.3 says 'assume 3 m' for rooftop structures; the lead's brief and GEOMETRY.md use 1.5. Flagged, not resolved."
+    },
+    {
+      "id": "overrunCounts",
+      "name": "Lift overrun counts toward height",
+      "value": true,
+      "unit": "bool",
+      "source": "MR55 ข้อ 44 ¶2 (height to the highest part); CHALLENGE.md F.22",
+      "status": "CHECKED",
+      "note": "MR68 may exclude some rooftop structures; text not found. Keep as a toggle."
+    },
+    {
+      "id": "parkingAreaPerSpace",
+      "name": "Area per parking space incl. aisles",
+      "value": 28,
+      "unit": "m2",
+      "source": "RULES.md 'Still assumed'",
+      "status": "ASSUMED"
+    },
+    {
+      "id": "plantedMayOverlapFireRoad",
+      "name": "Planted ground may overlap the fire road",
+      "value": false,
+      "unit": "bool",
+      "source": "SUBAGENTS.md Agent 1 'Watch'; conservative default",
+      "status": "ASSUMED"
+    },
+    {
+      "id": "parkingCountsInFAR",
+      "name": "Car-park floors count toward FAR",
+      "value": true,
+      "unit": "bool",
+      "source": "CHALLENGE.md E (call: count them, flag, toggle)",
+      "status": "ASSUMED"
+    },
+    {
+      "id": "parkingBasis",
+      "name": "Floor area the 1-per-120 m2 rate is taken on",
+      "value": "nonParkingGfa",
+      "unit": "enum: nonParkingGfa | totalGfa",
+      "source": "Lead instruction 3 Dec (GEOMETRY.md Case B RECHECK); research/regulations.md §8 call 9 (GFA excluding parking floors)",
+      "status": "ASSUMED",
+      "note": "RULES.md (12,800 -> 107) and GEOMETRY.md Case A (19,200/120 = 160) divide total floor area; totalGfa is the stricter setting."
+    },
+    {
+      "id": "condoPerUnitParking",
+      "name": "Condo per-unit rate (units >= 60 m2: 1 per unit) joins the max() when a unit count is given",
+      "value": true,
+      "unit": "bool",
+      "source": "BMA 2544 ข้อ 84(3); lead instruction 3 Dec",
+      "status": "ASSUMED",
+      "note": "Without a unit count the per-unit part is manual. All units counted as >= 60 m2 (conservative)."
+    },
+    {
+      "id": "plantedShareBasis",
+      "name": "The 50% planted share is taken of",
+      "value": "requiredOpenSpace",
+      "unit": "enum: requiredOpenSpace | actualOpenSpace",
+      "source": "Lead instruction 3 Dec; GEOMETRY.md Case A (half of 768 = 384)",
+      "status": "ASSUMED"
+    }
+  ],
+  "rules": [
+    {
+      "id": "Z10-FAR",
+      "name": "Floor area ratio",
+      "kind": "far",
+      "when": {
+        "zone": [
+          "ย.10"
+        ],
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "far": 8
+      },
+      "source": "CP2556 ข้อ 17",
+      "status": "CHECKED"
+    },
+    {
+      "id": "Z10-OSR",
+      "name": "Open space ratio",
+      "kind": "osr",
+      "when": {
+        "zone": [
+          "ย.10"
+        ],
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "osrOfGfa": 0.04
+      },
+      "source": "CP2556 ข้อ 17",
+      "status": "CHECKED"
+    },
+    {
+      "id": "Z10-PLANTED",
+      "name": "Planted (permeable) share of the OSR open space",
+      "kind": "plantedGround",
+      "when": {
+        "zone": [
+          "ย.10"
+        ],
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "plantedShareOfOsr": 0.5,
+        "openAirParkingIsOpen": true,
+        "openAirParkingIsPlanted": false
+      },
+      "source": "CP2556 ข้อ 17; open-space definition MR55 ข้อ 1 / MR33 ข้อ 1",
+      "status": "CHECKED"
+    },
+    {
+      "id": "Z10-USE-HOTEL",
+      "name": "Hotel over 80 rooms: 12 m road or station within 500 m",
+      "kind": "useCondition",
+      "when": {
+        "zone": [
+          "ย.10"
+        ],
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "hotel"
+        ]
+      },
+      "params": {
+        "roomsOver": 80,
+        "minRoad": 12,
+        "stationWithin": 500,
+        "unknownRooms": "manual"
+      },
+      "source": "CP2556 ข้อ 17 (8)/(10); distance per ข้อ 37",
+      "status": "CHECKED",
+      "note": "Docs cite '(8) and (10)' together without saying which item is hotel and which office."
+    },
+    {
+      "id": "Z10-USE-OFFICE",
+      "name": "Office over 10,000 m2: 12 m road or station within 500 m",
+      "kind": "useCondition",
+      "when": {
+        "zone": [
+          "ย.10"
+        ],
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "office"
+        ]
+      },
+      "params": {
+        "areaOver": 10000,
+        "minRoad": 12,
+        "stationWithin": 500,
+        "unknownStation": "manual"
+      },
+      "source": "CP2556 ข้อ 17 (8)/(10); distance per ข้อ 37",
+      "status": "CHECKED"
+    },
+    {
+      "id": "R-CLASS-HIGH",
+      "name": "High-rise line",
+      "kind": "classLine",
+      "when": {
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "highRiseMinHeight": 23,
+        "measuredTo": "highestPart",
+        "comparison": ">="
+      },
+      "source": "MR33 ข้อ 1; MR55 ข้อ 44 ¶2",
+      "status": "CHECKED"
+    },
+    {
+      "id": "R-CLASS-XL",
+      "name": "Extra-large line",
+      "kind": "classLine",
+      "when": {
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "extraLargeMinArea": 10000,
+        "comparison": ">="
+      },
+      "source": "MR33 ข้อ 1",
+      "status": "CHECKED"
+    },
+    {
+      "id": "R-33-road",
+      "name": "Road wide enough for the class",
+      "kind": "roadAccess",
+      "when": {
+        "regime": [
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "minRoad": 10,
+        "minFrontage": 12,
+        "largeAreaOver": 30000,
+        "minRoadOverLargeArea": 18
+      },
+      "source": "MR33 ข้อ 2 (as amended by ฉบับ 50, 2540)",
+      "status": "CHECKED",
+      "note": "Consequence: road < 10 m or frontage < 12 m means only the small regime exists."
+    },
+    {
+      "id": "R-33-onward",
+      "name": "Fronting road runs on unbroken to a public road of the same width class",
+      "kind": "roadAccess",
+      "when": {
+        "regime": [
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "sameWidthClass": true
+      },
+      "source": "MR33 ข้อ 2",
+      "status": "MANUAL"
+    },
+    {
+      "id": "R-33-strip",
+      "name": "12 m wide strip of land from the road to the building",
+      "kind": "roadAccess",
+      "when": {
+        "regime": [
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "minStripWidth": 12
+      },
+      "source": "MR33 ข้อ 2 ¶3; CHALLENGE.md C.12",
+      "status": "MANUAL",
+      "note": "Flag-shaped plots. Not in the lead's list; included because CHALLENGE C.12 names it and it must not pass silently."
+    },
+    {
+      "id": "R-33-cl3",
+      "name": "Fire road round the building",
+      "kind": "fireAccess",
+      "when": {
+        "regime": [
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "minWidth": 6,
+        "mayUseRoadSideSetback": true
+      },
+      "source": "MR33 ข้อ 3",
+      "status": "MANUAL",
+      "note": "A setback cannot prove a continuous clear drivable route. Manual unless geometry proves it."
+    },
+    {
+      "id": "R-33-cl4",
+      "name": "Clearance from every boundary, road side and basement included",
+      "kind": "boundaryClearance",
+      "when": {
+        "regime": [
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "distance": 6,
+        "includesBasement": true,
+        "includesRoadSide": true
+      },
+      "source": "MR33 ข้อ 4",
+      "status": "CHECKED"
+    },
+    {
+      "id": "R-33-cl6",
+      "name": "Open space, share of the plot",
+      "kind": "openGround",
+      "when": {
+        "regime": [
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "basis": "plot",
+        "shareByUse": {
+          "condo": 0.3,
+          "hotel": 0.3,
+          "office": 0.1
+        }
+      },
+      "source": "MR33 ข้อ 6",
+      "status": "CHECKED",
+      "note": "Hotel treated as residential (30%): conservative reading, not stated in the docs."
+    },
+    {
+      "id": "R-33-roof",
+      "name": "Clear 10 x 10 m roof deck on a high-rise",
+      "kind": "roofDeck",
+      "when": {
+        "regime": [
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "minSide": 10,
+        "appliesTo": "highRise"
+      },
+      "source": "MR33 ข้อ 29",
+      "status": "CHECKED"
+    },
+    {
+      "id": "R-33-2021",
+      "name": "Fire-engine pad and ambulance bay",
+      "kind": "fireAccess",
+      "when": {
+        "regime": [
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "padWidth": 3,
+        "padLength": 10,
+        "ambulanceWidth": 2.4,
+        "ambulanceLength": 7,
+        "ambulanceMaxWalkToFireLift": 60
+      },
+      "source": "MR33 ข้อ 29/1 (amendment 69, 2564)",
+      "status": "MANUAL"
+    },
+    {
+      "id": "R-55-cl41",
+      "name": "Road setback",
+      "kind": "roadSetback",
+      "when": {
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "general": {
+          "roadUnder": 6,
+          "fromCentreline": 3
+        },
+        "tallTrigger": {
+          "storeysOver": 2,
+          "heightOver": 8
+        },
+        "tallBands": [
+          {
+            "roadUnder": 10,
+            "fromCentreline": 6
+          },
+          {
+            "roadFrom": 10,
+            "roadTo": 20,
+            "fromBoundaryShareOfWidth": 0.1
+          },
+          {
+            "roadOver": 20,
+            "fromBoundary": 2
+          }
+        ]
+      },
+      "source": "MR55 ข้อ 41",
+      "status": "CHECKED",
+      "note": "Bands: under 10 exclusive; 10 to 20 inclusive both ends; over 20 exclusive (EDGE-CASES §1). Tall trigger also covers row buildings, commercial, factory, public and warehouse uses."
+    },
+    {
+      "id": "R-55-cl44",
+      "name": "Height against road width",
+      "kind": "heightPlane",
+      "when": {
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "ratio": 2,
+        "to": "farSideOfNearestPublicRoad",
+        "conservativeMinOverAllNearbyRoads": true
+      },
+      "source": "MR55 ข้อ 44",
+      "status": "CHECKED",
+      "note": "Taking the minimum over every nearby road is stricter than the law (CHALLENGE.md F.25)."
+    },
+    {
+      "id": "R-55-cl33",
+      "name": "Open space, share of the largest floor",
+      "kind": "openGround",
+      "when": {
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "basis": "largestFloor",
+        "shareByUse": {
+          "condo": 0.3,
+          "hotel": 0.3,
+          "office": 0.1
+        }
+      },
+      "source": "MR55 ข้อ 33",
+      "status": "CHECKED",
+      "note": "Hotel at 30%: conservative reading. In the large regime MR33 ข้อ 6 (plot) is never weaker, so applying both is the same as picking by class."
+    },
+    {
+      "id": "BMA-52-1",
+      "name": "Bangkok: residential open space, share of the plot",
+      "kind": "openGround",
+      "when": {
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "hotel"
+        ]
+      },
+      "params": {
+        "basis": "plot",
+        "share": 0.3
+      },
+      "source": "BMA 2544 ข้อ 52(1)",
+      "status": "MEDIUM",
+      "note": "Hotel included as residential: conservative reading, not stated in the docs."
+    },
+    {
+      "id": "BMA-55",
+      "name": "Bangkok: clear space all round above 15 m",
+      "kind": "boundaryClearance",
+      "when": {
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "heightOver": 15,
+        "distance": 2,
+        "allRound": true
+      },
+      "source": "BMA 2544 ข้อ 55",
+      "status": "MEDIUM"
+    },
+    {
+      "id": "R-SMALL-SIDE",
+      "name": "Small regime: side and rear distance",
+      "kind": "boundaryClearance",
+      "when": {
+        "regime": [
+          "small"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "distance": 3,
+        "edges": "nonRoad"
+      },
+      "source": "MR55 ข้อ 50 / BMA 2544 ข้อ 54 (walls with openings above 9 m)",
+      "status": "ASSUMED",
+      "note": "Blank-wall branches not modelled."
+    },
+    {
+      "id": "PARK-BMA",
+      "name": "Parking",
+      "kind": "parking",
+      "when": {
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "largeBuildingOver": 2000,
+        "largeBuildingAreaPerSpace": 120,
+        "rule": "max(ceil(area / 120), perUse) when area > 2000; else perUse",
+        "perUse": {
+          "condo": {
+            "minUnitArea": 60,
+            "spacesPerUnit": 1,
+            "source": "BMA 2544 ข้อ 84(3)"
+          },
+          "office": null,
+          "hotel": null
+        },
+        "perUseUnknown": "office and hotel per-use rates unverified: use 1 per 120 m2"
+      },
+      "source": "BMA 2544 ข้อ 84(16), 84(3)",
+      "status": "MEDIUM"
+    },
+    {
+      "id": "EIA-FLAG",
+      "name": "EIA likely required (informational)",
+      "kind": "flag",
+      "when": {
+        "regime": [
+          "small",
+          "large"
+        ],
+        "use": [
+          "condo",
+          "office",
+          "hotel"
+        ]
+      },
+      "params": {
+        "unitsAtLeast": 80,
+        "areaAtLeast": 4000,
+        "informational": true
+      },
+      "source": "MoNRE notification (No. 2) 2561 under NEQA s.48 (ONEP); research/regulations.md E1 and §8 call 14",
+      "status": "MEDIUM",
+      "note": "Uses GFA as a conservative stand-in for usable area."
+    }
+  ]
+}

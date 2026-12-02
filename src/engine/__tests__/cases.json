@@ -1,0 +1,269 @@
+{
+  "about": "Golden cases. Local metres; plot rings counter-clockwise, implicitly closed; road lines are CENTRELINES with right-of-way widths. Arithmetic for every expected number is in cases.notes.md. Tolerances per LLD section 10: lengths 1 mm, areas 0.01 m2. Expected keys are 'quantity.qualifier'; 'check.<RuleId>' is a Check status.",
+  "defaults": {
+    "zone": { "id": "ย.10", "far": 8, "osr": 0.04, "plantedShare": 0.5 },
+    "floorHeight": 3.0,
+    "overrun": 1.5,
+    "overrunCounts": true,
+    "parkingAreaPerSpace": 28,
+    "parkingCountsInFAR": true,
+    "parkingBasis": "nonParkingGfa",
+    "plantedShareBasis": "requiredOpenSpace",
+    "plantedMayOverlapFireRoad": false
+  },
+  "golden": [
+    {
+      "id": "A",
+      "title": "Plot 40 x 60 m, road 12 m, housing",
+      "source": "GEOMETRY.md Case A",
+      "input": {
+        "plot": [[-20, -30], [20, -30], [20, 30], [-20, 30]],
+        "roads": [{ "line": [[-100, -36], [100, -36]], "width": 12, "fronting": true }],
+        "use": "condo", "units": null, "nearestStationM": null
+      },
+      "expected": {
+        "plotArea": 2400,
+        "capacity.byFar": 19200,
+        "cls.atFullFar.extraLarge": true,
+        "regimes": "small,large",
+        "setback.R-55-cl41.front": 1.2,
+        "frontDistance.large": 6,
+        "footprint.large.width": 28,
+        "footprint.large.depth": 48,
+        "footprint.large.area": 1344,
+        "heightAt.large.frontFace": 36,
+        "straightBlock.floors": 11,
+        "straightBlock.height": 34.5,
+        "straightBlock.gfa": 14784,
+        "frontDistance.small.over15m": 2,
+        "footprint.small.over15m.area": 1870,
+        "osr.required.atFullFar": 768,
+        "planted.required.atFullFar": 384,
+        "openGround.R-33-cl6.required": 720,
+        "openGround.BMA-52-1.required": 720,
+        "parking.atFullFar.totalBasis.spaces": 160,
+        "parking.atFullFar.totalBasis.area": 4480,
+        "parking.atFullFar.nonParkingBasis.flats": 15560,
+        "parking.atFullFar.nonParkingBasis.spaces": 130,
+        "parking.atFullFar.nonParkingBasis.area": 3640,
+        "check.R-33-road": "pass"
+      }
+    },
+    {
+      "id": "B",
+      "title": "Same plot, road 8 m: the road, not FAR, is the limit",
+      "source": "GEOMETRY.md Case B (updated 3 Dec, RECHECK)",
+      "input": {
+        "plot": [[-20, -30], [20, -30], [20, 30], [-20, 30]],
+        "roads": [{ "line": [[-100, -34], [100, -34]], "width": 8, "fronting": true }],
+        "use": "condo", "units": null, "nearestStationM": null
+      },
+      "expected": {
+        "regimes": "small",
+        "largeRegimeSkippedBy": "R-33-road",
+        "capacity.byFar": 19200,
+        "capacity.byClass": 9999,
+        "capacity.binding": "class",
+        "setback.R-55-cl41.front": 2,
+        "frontDistance.small.over15m": 2,
+        "footprint.small.over15m.width": 34,
+        "footprint.small.over15m.depth": 55,
+        "footprint.small.over15m.area": 1870,
+        "heightAt.2mBack": 20,
+        "floors.atFrontLine": 6,
+        "faceSetback.for7Floors": 3.25,
+        "height.7Floors": 22.5,
+        "height.8Floors": 25.5,
+        "cls.8Floors.highRise": true,
+        "openGround.BMA-52-1.required": 720,
+        "plate.maxByBMA-52-1": 1680,
+        "openGround.R-55-cl33.required.plate1666": 499.8,
+        "openGround.free.plate1666": 734,
+        "surfaceParking.maxSpaces.plate1666": 0,
+        "total.max": 9999,
+        "flats.max.nonParkingBasis": 8095,
+        "parking.nonParkingBasis.spaces": 68,
+        "parking.nonParkingBasis.area": 1904,
+        "flats.max.totalBasis": 7647,
+        "parking.totalBasis.spaces": 84,
+        "parking.totalBasis.area": 2352,
+        "osr.required.at9999": 399.96,
+        "planted.required.at9999": 199.98
+      }
+    },
+    {
+      "id": "C-height",
+      "title": "Road 8 m, a design 23 m or taller",
+      "source": "GEOMETRY.md Case C",
+      "input": {
+        "plot": [[-20, -30], [20, -30], [20, 30], [-20, 30]],
+        "roads": [{ "line": [[-100, -34], [100, -34]], "width": 8, "fronting": true }],
+        "use": "condo", "units": null, "nearestStationM": null
+      },
+      "design": { "floors": 8, "gfa": 9000, "height": 25.5 },
+      "expected": {
+        "cls.highRise": true,
+        "cls.extraLarge": false,
+        "regime": "large",
+        "check.R-33-road": "fail",
+        "offered": false
+      }
+    },
+    {
+      "id": "C-area",
+      "title": "Road 8 m, a design of 10,000 m2 or more",
+      "source": "GEOMETRY.md Case C",
+      "input": {
+        "plot": [[-20, -30], [20, -30], [20, 30], [-20, 30]],
+        "roads": [{ "line": [[-100, -34], [100, -34]], "width": 8, "fronting": true }],
+        "use": "condo", "units": null, "nearestStationM": null
+      },
+      "design": { "floors": 6, "gfa": 10000, "height": 19.5 },
+      "expected": {
+        "cls.highRise": false,
+        "cls.extraLarge": true,
+        "regime": "large",
+        "check.R-33-road": "fail",
+        "offered": false
+      }
+    },
+    {
+      "id": "D-no-station",
+      "title": "Road 10 m, office 12,000 m2, nearest station 1,100 m",
+      "source": "GEOMETRY.md Case D; RULES.md (Phrom Phong about 1.1 km from Soi 39)",
+      "input": {
+        "plot": [[-20, -30], [20, -30], [20, 30], [-20, 30]],
+        "roads": [{ "line": [[-100, -35], [100, -35]], "width": 10, "fronting": true }],
+        "use": "office", "units": null, "nearestStationM": 1100
+      },
+      "design": { "floors": 10, "gfa": 12000, "height": 31.5 },
+      "expected": {
+        "cls.extraLarge": true,
+        "cls.highRise": true,
+        "regimes": "small,large",
+        "check.R-33-road": "pass",
+        "heightAt.large.frontFace": 32,
+        "openGround.R-33-cl6.required": 240,
+        "check.Z10-USE-OFFICE": "fail"
+      }
+    },
+    {
+      "id": "D-station",
+      "title": "Same as D, plot 400 m from a station",
+      "source": "GEOMETRY.md Case D; CHALLENGE.md F.18",
+      "input": {
+        "plot": [[-20, -30], [20, -30], [20, 30], [-20, 30]],
+        "roads": [{ "line": [[-100, -35], [100, -35]], "width": 10, "fronting": true }],
+        "use": "office", "units": null, "nearestStationM": 400
+      },
+      "design": { "floors": 10, "gfa": 12000, "height": 31.5 },
+      "expected": {
+        "check.R-33-road": "pass",
+        "check.Z10-USE-OFFICE": "pass"
+      }
+    },
+    {
+      "id": "E",
+      "title": "High-rise whose top floor is 8 x 30 m (Case A plot and road)",
+      "source": "GEOMETRY.md Case E; MR33 ข้อ 29",
+      "input": {
+        "plot": [[-20, -30], [20, -30], [20, 30], [-20, 30]],
+        "roads": [{ "line": [[-100, -36], [100, -36]], "width": 12, "fronting": true }],
+        "use": "condo", "units": null, "nearestStationM": null
+      },
+      "design": { "floors": 11, "topPlate": [8, 30], "gfa": 12000, "height": 34.5 },
+      "expected": {
+        "cls.highRise": true,
+        "check.R-33-roof": "fail",
+        "offered": false
+      }
+    }
+  ],
+  "thresholds": [
+    { "id": "T-h-2299", "tag": "height-23", "ruleId": "R-CLASS-HIGH", "title": "22.99 m is not high-rise", "given": { "height": 22.99 }, "expected": { "highRise": false }, "source": "MR33 ข้อ 1; EDGE-CASES §1" },
+    { "id": "T-h-2300", "tag": "height-23", "ruleId": "R-CLASS-HIGH", "title": "23.00 m is high-rise", "given": { "height": 23.0 }, "expected": { "highRise": true }, "source": "MR33 ข้อ 1; EDGE-CASES §1" },
+
+    { "id": "T-ov-on", "tag": "overrun", "ruleId": "R-CLASS-HIGH", "title": "22 m of floors + 1.5 m overrun counted", "given": { "floors": 5, "floorHeight": 4.4, "overrun": 1.5, "overrunCounts": true }, "expected": { "height": 23.5, "highRise": true }, "source": "MR55 ข้อ 44 ¶2; LLD §9" },
+    { "id": "T-ov-off", "tag": "overrun", "ruleId": "R-CLASS-HIGH", "title": "22 m of floors, overrun not counted", "given": { "floors": 5, "floorHeight": 4.4, "overrun": 1.5, "overrunCounts": false }, "expected": { "height": 22.0, "highRise": false }, "source": "EDGE-CASES §1 (both settings)" },
+    { "id": "T-ov-7", "tag": "overrun", "ruleId": "R-CLASS-HIGH", "title": "7 floors at 3.0 m + 1.5 m", "given": { "floors": 7, "floorHeight": 3.0, "overrun": 1.5, "overrunCounts": true }, "expected": { "height": 22.5, "highRise": false }, "source": "GEOMETRY.md Case B" },
+    { "id": "T-ov-8", "tag": "overrun", "ruleId": "R-CLASS-HIGH", "title": "8 floors at 3.0 m + 1.5 m", "given": { "floors": 8, "floorHeight": 3.0, "overrun": 1.5, "overrunCounts": true }, "expected": { "height": 25.5, "highRise": true }, "source": "GEOMETRY.md Case B" },
+
+    { "id": "T-a-9999", "tag": "area-10000", "ruleId": "R-CLASS-XL", "title": "9,999 m2 is not extra-large", "given": { "gfa": 9999 }, "expected": { "extraLarge": false }, "source": "MR33 ข้อ 1" },
+    { "id": "T-a-999999", "tag": "area-10000", "ruleId": "R-CLASS-XL", "title": "9,999.99 m2 is not extra-large", "given": { "gfa": 9999.99 }, "expected": { "extraLarge": false }, "source": "MR33 ข้อ 1" },
+    { "id": "T-a-10000", "tag": "area-10000", "ruleId": "R-CLASS-XL", "title": "10,000 m2 is extra-large", "given": { "gfa": 10000 }, "expected": { "extraLarge": true }, "source": "MR33 ข้อ 1" },
+
+    { "id": "T-30k-10", "tag": "area-30000", "ruleId": "R-33-road", "title": "30,000 m2 on a 10 m road", "given": { "roadWidth": 10, "frontage": 40, "gfa": 30000 }, "expected": { "minRoad": 10, "status": "pass" }, "source": "MR33 ข้อ 2" },
+    { "id": "T-30001-10", "tag": "area-30000", "ruleId": "R-33-road", "title": "30,001 m2 on a 10 m road", "given": { "roadWidth": 10, "frontage": 40, "gfa": 30001 }, "expected": { "minRoad": 18, "status": "fail" }, "source": "MR33 ข้อ 2 ¶2" },
+    { "id": "T-30001-1799", "tag": "area-30000", "ruleId": "R-33-road", "title": "30,001 m2 on a 17.99 m road", "given": { "roadWidth": 17.99, "frontage": 40, "gfa": 30001 }, "expected": { "minRoad": 18, "status": "fail" }, "source": "MR33 ข้อ 2 ¶2" },
+    { "id": "T-30001-18", "tag": "area-30000", "ruleId": "R-33-road", "title": "30,001 m2 on an 18 m road", "given": { "roadWidth": 18, "frontage": 40, "gfa": 30001 }, "expected": { "minRoad": 18, "status": "pass" }, "source": "MR33 ข้อ 2 ¶2" },
+
+    { "id": "T-r-999", "tag": "road-10", "ruleId": "R-33-road", "title": "10,000 m2 on a 9.99 m road", "given": { "roadWidth": 9.99, "frontage": 40, "gfa": 10000 }, "expected": { "status": "fail", "regimes": "small" }, "source": "MR33 ข้อ 2" },
+    { "id": "T-r-10", "tag": "road-10", "ruleId": "R-33-road", "title": "10,000 m2 on a 10 m road", "given": { "roadWidth": 10, "frontage": 40, "gfa": 10000 }, "expected": { "status": "pass", "regimes": "small,large" }, "source": "MR33 ข้อ 2" },
+
+    { "id": "T-f-119", "tag": "frontage-12", "ruleId": "R-33-road", "title": "Frontage 11.9 m on a 12 m road", "given": { "roadWidth": 12, "frontage": 11.9, "gfa": 10000 }, "expected": { "status": "fail", "regimes": "small" }, "source": "MR33 ข้อ 2; EDGE-CASES §1" },
+    { "id": "T-f-12", "tag": "frontage-12", "ruleId": "R-33-road", "title": "Frontage 12 m on a 12 m road", "given": { "roadWidth": 12, "frontage": 12, "gfa": 10000 }, "expected": { "status": "pass", "regimes": "small,large" }, "source": "MR33 ข้อ 2" },
+
+    { "id": "T-41-599", "tag": "cl41-bands", "ruleId": "R-55-cl41", "title": "Tall building, road 5.99 m", "given": { "roadWidth": 5.99, "storeys": 3, "height": 10 }, "expected": { "fromBoundary": 3.005 }, "source": "MR55 ข้อ 41(1)" },
+    { "id": "T-41-6", "tag": "cl41-bands", "ruleId": "R-55-cl41", "title": "Tall building, road 6 m", "given": { "roadWidth": 6, "storeys": 3, "height": 10 }, "expected": { "fromBoundary": 3.0 }, "source": "MR55 ข้อ 41(1)" },
+    { "id": "T-41-8", "tag": "cl41-bands", "ruleId": "R-55-cl41", "title": "Tall building, road 8 m", "given": { "roadWidth": 8, "storeys": 3, "height": 10 }, "expected": { "fromBoundary": 2.0 }, "source": "MR55 ข้อ 41(1); GEOMETRY.md Case B" },
+    { "id": "T-41-999", "tag": "cl41-bands", "ruleId": "R-55-cl41", "title": "Tall building, road 9.99 m", "given": { "roadWidth": 9.99, "storeys": 3, "height": 10 }, "expected": { "fromBoundary": 1.005 }, "source": "MR55 ข้อ 41(1)" },
+    { "id": "T-41-10", "tag": "cl41-bands", "ruleId": "R-55-cl41", "title": "Tall building, road 10 m", "given": { "roadWidth": 10, "storeys": 3, "height": 10 }, "expected": { "fromBoundary": 1.0 }, "source": "MR55 ข้อ 41(2)" },
+    { "id": "T-41-12", "tag": "cl41-bands", "ruleId": "R-55-cl41", "title": "Tall building, road 12 m", "given": { "roadWidth": 12, "storeys": 3, "height": 10 }, "expected": { "fromBoundary": 1.2 }, "source": "MR55 ข้อ 41(2)" },
+    { "id": "T-41-20", "tag": "cl41-bands", "ruleId": "R-55-cl41", "title": "Tall building, road 20 m", "given": { "roadWidth": 20, "storeys": 3, "height": 10 }, "expected": { "fromBoundary": 2.0 }, "source": "MR55 ข้อ 41(2)" },
+    { "id": "T-41-2001", "tag": "cl41-bands", "ruleId": "R-55-cl41", "title": "Tall building, road 20.01 m", "given": { "roadWidth": 20.01, "storeys": 3, "height": 10 }, "expected": { "fromBoundary": 2.0 }, "source": "MR55 ข้อ 41(3)" },
+    { "id": "T-41-s-599", "tag": "cl41-bands", "ruleId": "R-55-cl41", "title": "2-storey 8 m building, road 5.99 m", "given": { "roadWidth": 5.99, "storeys": 2, "height": 8 }, "expected": { "fromBoundary": 0.005 }, "source": "MR55 ข้อ 41 ¶1" },
+    { "id": "T-41-s-6", "tag": "cl41-bands", "ruleId": "R-55-cl41", "title": "2-storey 8 m building, road 6 m", "given": { "roadWidth": 6, "storeys": 2, "height": 8 }, "expected": { "fromBoundary": 0 }, "source": "MR55 ข้อ 41 ¶1 (no band given for roads of 6 m or more)" },
+
+    { "id": "T-2s-8", "tag": "two-storey-switch", "ruleId": "R-55-cl41", "title": "2 storeys, 8.00 m, road 8 m: general rule", "given": { "roadWidth": 8, "storeys": 2, "height": 8.0 }, "expected": { "tall": false, "fromBoundary": 0 }, "source": "MR55 ข้อ 41" },
+    { "id": "T-2s-801", "tag": "two-storey-switch", "ruleId": "R-55-cl41", "title": "2 storeys, 8.01 m, road 8 m: tall bands", "given": { "roadWidth": 8, "storeys": 2, "height": 8.01 }, "expected": { "tall": true, "fromBoundary": 2.0 }, "source": "MR55 ข้อ 41" },
+    { "id": "T-3s-79", "tag": "two-storey-switch", "ruleId": "R-55-cl41", "title": "3 storeys, 7.9 m, road 8 m: tall bands", "given": { "roadWidth": 8, "storeys": 3, "height": 7.9 }, "expected": { "tall": true, "fromBoundary": 2.0 }, "source": "MR55 ข้อ 41" },
+
+    { "id": "T-off-10000-10", "tag": "office-10000", "ruleId": "Z10-USE-OFFICE", "title": "Office 10,000 m2, 10 m road, no station data", "given": { "use": "office", "gfa": 10000, "roadWidth": 10, "nearestStationM": null }, "expected": { "status": "pass" }, "source": "CP2556 ข้อ 17 ('over 10,000')" },
+    { "id": "T-off-10001-10", "tag": "office-10000", "ruleId": "Z10-USE-OFFICE", "title": "Office 10,001 m2, 10 m road, station 1,100 m", "given": { "use": "office", "gfa": 10001, "roadWidth": 10, "nearestStationM": 1100 }, "expected": { "status": "fail" }, "source": "CP2556 ข้อ 17" },
+    { "id": "T-off-10001-12", "tag": "office-10000", "ruleId": "Z10-USE-OFFICE", "title": "Office 10,001 m2, 12 m road, station 1,100 m", "given": { "use": "office", "gfa": 10001, "roadWidth": 12, "nearestStationM": 1100 }, "expected": { "status": "pass" }, "source": "CP2556 ข้อ 17" },
+    { "id": "T-off-10001-1199", "tag": "office-10000", "ruleId": "Z10-USE-OFFICE", "title": "Office 10,001 m2, 11.99 m road, station 1,100 m", "given": { "use": "office", "gfa": 10001, "roadWidth": 11.99, "nearestStationM": 1100 }, "expected": { "status": "fail" }, "source": "CP2556 ข้อ 17" },
+    { "id": "T-off-10001-10-stn", "tag": "office-10000", "ruleId": "Z10-USE-OFFICE", "title": "Office 10,001 m2, 10 m road, station 400 m", "given": { "use": "office", "gfa": 10001, "roadWidth": 10, "nearestStationM": 400 }, "expected": { "status": "pass" }, "source": "CP2556 ข้อ 17, ข้อ 37" },
+    { "id": "T-off-10001-10-unk", "tag": "office-10000", "ruleId": "Z10-USE-OFFICE", "title": "Office 10,001 m2, 10 m road, station unknown", "given": { "use": "office", "gfa": 10001, "roadWidth": 10, "nearestStationM": null }, "expected": { "status": "manual" }, "source": "CLAUDE.md: cannot evaluate -> manual" },
+
+    { "id": "T-stn-500", "tag": "station-500", "ruleId": "Z10-USE-OFFICE", "title": "Station exactly 500 m", "given": { "use": "office", "gfa": 10001, "roadWidth": 10, "nearestStationM": 500 }, "expected": { "status": "pass" }, "source": "CP2556 ข้อ 17 ('within 500 m')" },
+    { "id": "T-stn-50001", "tag": "station-500", "ruleId": "Z10-USE-OFFICE", "title": "Station 500.01 m", "given": { "use": "office", "gfa": 10001, "roadWidth": 10, "nearestStationM": 500.01 }, "expected": { "status": "fail" }, "source": "CP2556 ข้อ 17" },
+
+    { "id": "T-hot-80", "tag": "hotel-80", "ruleId": "Z10-USE-HOTEL", "title": "Hotel 80 rooms, 10 m road, station 1,100 m", "given": { "use": "hotel", "units": 80, "roadWidth": 10, "nearestStationM": 1100 }, "expected": { "status": "pass" }, "source": "CP2556 ข้อ 17 ('over 80 rooms')" },
+    { "id": "T-hot-81", "tag": "hotel-80", "ruleId": "Z10-USE-HOTEL", "title": "Hotel 81 rooms, 10 m road, station 1,100 m", "given": { "use": "hotel", "units": 81, "roadWidth": 10, "nearestStationM": 1100 }, "expected": { "status": "fail" }, "source": "CP2556 ข้อ 17" },
+    { "id": "T-hot-81-12", "tag": "hotel-80", "ruleId": "Z10-USE-HOTEL", "title": "Hotel 81 rooms, 12 m road", "given": { "use": "hotel", "units": 81, "roadWidth": 12, "nearestStationM": 1100 }, "expected": { "status": "pass" }, "source": "CP2556 ข้อ 17" },
+    { "id": "T-hot-unk-10", "tag": "hotel-80", "ruleId": "Z10-USE-HOTEL", "title": "Hotel, rooms unknown, 10 m road, station 1,100 m", "given": { "use": "hotel", "units": null, "roadWidth": 10, "nearestStationM": 1100 }, "expected": { "status": "manual" }, "source": "EDGE-CASES §1 (room count or MANUAL REVIEW)" },
+    { "id": "T-hot-unk-12", "tag": "hotel-80", "ruleId": "Z10-USE-HOTEL", "title": "Hotel, rooms unknown, 12 m road", "given": { "use": "hotel", "units": null, "roadWidth": 12, "nearestStationM": null }, "expected": { "status": "pass" }, "source": "CP2556 ข้อ 17 (road alone satisfies it)" },
+
+    { "id": "T-roof-10", "tag": "roof-deck", "ruleId": "R-33-roof", "title": "High-rise, top plate 10 x 10", "given": { "highRise": true, "topPlateW": 10, "topPlateD": 10 }, "expected": { "status": "pass" }, "source": "MR33 ข้อ 29" },
+    { "id": "T-roof-999", "tag": "roof-deck", "ruleId": "R-33-roof", "title": "High-rise, top plate 9.99 x 10", "given": { "highRise": true, "topPlateW": 9.99, "topPlateD": 10 }, "expected": { "status": "fail" }, "source": "MR33 ข้อ 29" },
+    { "id": "T-roof-8x30", "tag": "roof-deck", "ruleId": "R-33-roof", "title": "High-rise, top plate 8 x 30 (Case E)", "given": { "highRise": true, "topPlateW": 8, "topPlateD": 30 }, "expected": { "status": "fail" }, "source": "GEOMETRY.md Case E" },
+    { "id": "T-roof-xl", "tag": "roof-deck", "ruleId": "R-33-roof", "title": "Extra-large but not high-rise, top plate 8 x 30", "given": { "highRise": false, "topPlateW": 8, "topPlateD": 30 }, "expected": { "applies": false }, "source": "MR33 ข้อ 29 (high-rise only)" },
+
+    { "id": "T-os-small", "tag": "open-space-class-switch", "ruleId": "R-55-cl33", "title": "Office, plot 2,400, largest floor 1,000, open 200, height 22.99, 9,000 m2", "given": { "use": "office", "plotArea": 2400, "largestFloor": 1000, "openGround": 200, "height": 22.99, "gfa": 9000 }, "expected": { "regime": "small", "limit": 100, "status": "pass" }, "source": "MR55 ข้อ 33" },
+    { "id": "T-os-large", "tag": "open-space-class-switch", "ruleId": "R-33-cl6", "title": "Same plate at 23.00 m", "given": { "use": "office", "plotArea": 2400, "largestFloor": 1000, "openGround": 200, "height": 23.0, "gfa": 9000 }, "expected": { "regime": "large", "limit": 240, "status": "fail" }, "source": "MR33 ข้อ 6" },
+    { "id": "T-os-condo", "tag": "open-space-class-switch", "ruleId": "BMA-52-1", "title": "Condo, small regime, plate 1,700 on 2,400", "given": { "use": "condo", "plotArea": 2400, "largestFloor": 1700, "openGround": 700, "height": 19.5, "gfa": 9000 }, "expected": { "regime": "small", "limit": 720, "status": "fail" }, "source": "BMA 2544 ข้อ 52(1)" },
+
+    { "id": "T-pl-0", "tag": "planted-vs-parking", "ruleId": "Z10-PLANTED", "title": "Open 734, no surface parking, 9,999 m2", "given": { "openGround": 734, "surfaceParkingSpaces": 0, "gfa": 9999 }, "expected": { "openGround": 734, "plantedAvailable": 734, "plantedRequired": 199.98, "status": "pass" }, "source": "RULES.md ย.10; EDGE-CASES §1" },
+    { "id": "T-pl-5", "tag": "planted-vs-parking", "ruleId": "Z10-PLANTED", "title": "Add 5 surface spaces", "given": { "openGround": 734, "surfaceParkingSpaces": 5, "gfa": 9999 }, "expected": { "openGround": 734, "plantedAvailable": 594, "plantedRequired": 199.98, "status": "pass" }, "source": "RULES.md: open-air parking is open, not planted" },
+    { "id": "T-pl-20", "tag": "planted-vs-parking", "ruleId": "Z10-PLANTED", "title": "Add 20 surface spaces", "given": { "openGround": 734, "surfaceParkingSpaces": 20, "gfa": 9999 }, "expected": { "openGround": 734, "plantedAvailable": 174, "plantedRequired": 199.98, "status": "fail" }, "source": "RULES.md" },
+
+    { "id": "T-bs-599", "tag": "basement", "ruleId": "R-33-cl4", "title": "Basement 5.99 m from the boundary", "given": { "aboveGroundDistance": 6, "basementDistance": 5.99 }, "expected": { "status": "fail" }, "source": "MR33 ข้อ 4" },
+    { "id": "T-bs-6", "tag": "basement", "ruleId": "R-33-cl4", "title": "Basement 6 m from the boundary", "given": { "aboveGroundDistance": 6, "basementDistance": 6 }, "expected": { "status": "pass" }, "source": "MR33 ข้อ 4" },
+    { "id": "T-bs-0", "tag": "basement", "ruleId": "R-33-cl4", "title": "Basement touching the boundary", "given": { "aboveGroundDistance": 6, "basementDistance": 0 }, "expected": { "status": "fail" }, "source": "EDGE-CASES §1" },
+
+    { "id": "T-55-15", "tag": "bma55-15m", "ruleId": "BMA-55", "title": "15.00 m tall, 1.2 m from the front boundary", "given": { "height": 15.0, "minDistance": 1.2 }, "expected": { "limit": 0, "status": "pass" }, "source": "BMA 2544 ข้อ 55 ('over 15 m'); the 1 m branch at 15 m or under is not in RULES.md" },
+    { "id": "T-55-1501", "tag": "bma55-15m", "ruleId": "BMA-55", "title": "15.01 m tall, 1.2 m from the front boundary", "given": { "height": 15.01, "minDistance": 1.2 }, "expected": { "limit": 2, "status": "fail" }, "source": "BMA 2544 ข้อ 55" },
+    { "id": "T-55-1501-2", "tag": "bma55-15m", "ruleId": "BMA-55", "title": "15.01 m tall, 2 m from every boundary", "given": { "height": 15.01, "minDistance": 2 }, "expected": { "limit": 2, "status": "pass" }, "source": "BMA 2544 ข้อ 55" },
+
+    { "id": "T-pk-off-2000", "tag": "parking-2000", "ruleId": "PARK-BMA", "title": "Office 2,000 m2 non-parking: not a large building, per-use unverified", "given": { "use": "office", "nonParkingGfa": 2000, "units": null }, "expected": { "largeBuilding": false, "status": "manual" }, "source": "BMA 2544 ข้อ 84(16) ('over 2,000')" },
+    { "id": "T-pk-off-2001", "tag": "parking-2000", "ruleId": "PARK-BMA", "title": "Office 2,001 m2 non-parking", "given": { "use": "office", "nonParkingGfa": 2001, "units": null }, "expected": { "largeBuilding": true, "spaces": 17, "area": 476 }, "source": "BMA 2544 ข้อ 84(16)" },
+    { "id": "T-pk-condo-2001-unk", "tag": "parking-2000", "ruleId": "PARK-BMA", "title": "Condo 2,001 m2, unit count unknown", "given": { "use": "condo", "nonParkingGfa": 2001, "units": null }, "expected": { "largeBuilding": true, "spaces": 17, "status": "manual" }, "source": "BMA 2544 ข้อ 84(3), 84(16)" },
+    { "id": "T-pk-condo-2001-30", "tag": "parking-2000", "ruleId": "PARK-BMA", "title": "Condo 2,001 m2, 30 units", "given": { "use": "condo", "nonParkingGfa": 2001, "units": 30 }, "expected": { "largeBuilding": true, "spaces": 30, "area": 840 }, "source": "BMA 2544 ข้อ 84(3), 84(16)" },
+    { "id": "T-pk-condo-2000-10", "tag": "parking-2000", "ruleId": "PARK-BMA", "title": "Condo 2,000 m2, 10 units", "given": { "use": "condo", "nonParkingGfa": 2000, "units": 10 }, "expected": { "largeBuilding": false, "spaces": 10, "area": 280 }, "source": "BMA 2544 ข้อ 84(3)" },
+
+    { "id": "T-eia-79", "tag": "eia", "ruleId": "EIA-FLAG", "title": "79 units, 3,999 m2", "given": { "units": 79, "gfa": 3999 }, "expected": { "flag": false }, "source": "ONEP notification (No. 2) 2561" },
+    { "id": "T-eia-80", "tag": "eia", "ruleId": "EIA-FLAG", "title": "80 units, 3,999 m2", "given": { "units": 80, "gfa": 3999 }, "expected": { "flag": true }, "source": "ONEP" },
+    { "id": "T-eia-4000", "tag": "eia", "ruleId": "EIA-FLAG", "title": "79 units, 4,000 m2", "given": { "units": 79, "gfa": 4000 }, "expected": { "flag": true }, "source": "ONEP" },
+    { "id": "T-eia-unk", "tag": "eia", "ruleId": "EIA-FLAG", "title": "Units unknown, 3,999 m2", "given": { "units": null, "gfa": 3999 }, "expected": { "status": "manual" }, "source": "cannot evaluate -> manual" }
+  ]
+}

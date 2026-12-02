@@ -1,0 +1,157 @@
+// Type contracts for the engine. Source: docs/LLD.md section 2 (types) and
+// section 11 (error states). Additions beyond LLD section 2 are marked ADDED
+// and listed in Agent 1's report.
+import type { Polygon } from 'geojson';
+
+/** Metres, local flat frame (LLD section 4, toLocal). */
+export type Pt = [number, number];
+
+/**
+ * Counter-clockwise ring in local metres. Implicitly closed: the first point
+ * is NOT repeated at the end (normalise GeoJSON rings on input).
+ */
+export type Ring = Pt[];
+
+export type Use = 'condo' | 'office' | 'hotel';
+
+/** Derived from height and floor area. Never an input. */
+export interface DesignClass {
+  highRise: boolean;   // height to the highest part >= 23 m
+  extraLarge: boolean; // total floor area >= 10,000 m2
+}
+
+/** small: under 23 m AND under 10,000 m2. large: everything else. */
+export type Regime = 'small' | 'large';
+
+/** Every rule id in src/rules/rules.json, one-to-one. */
+export const RULE_IDS = [
+  'Z10-FAR',
+  'Z10-OSR',
+  'Z10-PLANTED',
+  'Z10-USE-HOTEL',
+  'Z10-USE-OFFICE',
+  'R-CLASS-HIGH',
+  'R-CLASS-XL',
+  'R-33-road',
+  'R-33-onward',
+  'R-33-strip',
+  'R-33-cl3',
+  'R-33-cl4',
+  'R-33-cl6',
+  'R-33-roof',
+  'R-33-2021',
+  'R-55-cl41',
+  'R-55-cl44',
+  'R-55-cl33',
+  'BMA-52-1',
+  'BMA-55',
+  'R-SMALL-SIDE',
+  'PARK-BMA',
+  'EIA-FLAG',
+] as const;
+export type RuleId = (typeof RULE_IDS)[number];
+
+/** Confidence of a ledger record (docs/RULES.md status key). */
+export type RuleStatus = 'CHECKED' | 'MEDIUM' | 'ASSUMED' | 'MANUAL';
+
+export interface Road {
+  /** Road CENTRELINE as a straight segment, local metres. */
+  line: [Pt, Pt];
+  /** Right-of-way width, boundary to boundary, metres. */
+  width: number;
+  fronting: boolean;
+}
+
+export interface Input {
+  plot: Polygon;                       // lng/lat
+  roads: Road[];
+  zone: { id: string; far: number; osr: number; plantedShare: number };
+  use: Use;
+  floorHeight: number;                 // default 3.0
+  overrun: number;                     // default 1.5, counted in height
+  active: Partial<Record<RuleId, boolean>>; // missing key = on
+  /** ADDED. Metres from the plot to the nearest mass-transit station
+   *  (CP2556 ข้อ 37 measurement). null = unknown -> use condition is manual
+   *  unless the road alone satisfies it. Needed for Case D. */
+  nearestStationM: number | null;
+  /** ADDED. Dwelling units (condo) or rooms (hotel). null = unknown.
+   *  Needed by Z10-USE-HOTEL (> 80 rooms), PARK-BMA per-use condo rate
+   *  and EIA-FLAG (>= 80 units). */
+  units: number | null;
+}
+
+export interface AppliedRule {
+  ruleId: RuleId;
+  name: string;
+  /** The value now, for this plot, e.g. 19200 for FAR. null if not numeric. */
+  value: number | null;
+  unit: string;
+  formula: string;                     // e.g. "8 x 2,400 m2"
+  source: string;                      // clause
+  ruleStatus: RuleStatus;
+  active: boolean;
+  /** Explanation, e.g. why the large regime was skipped. */
+  note?: string;
+}
+
+export interface Check {
+  ruleId: RuleId;
+  label: string;
+  status: 'pass' | 'fail' | 'off' | 'manual';
+  /** null when the rule cannot be measured (manual) or is off. */
+  measured: number | null;
+  limit: number | null;
+  unit: string;
+  /** ADDED. How measured relates to limit for a pass. '<' is strict
+   *  (class caps: under 23 m, under 10,000 m2). */
+  compare: '<=' | '>=' | '<';
+  source: string;
+}
+
+export interface Design {
+  id: 'A' | 'B';
+  goal: string;
+  floors: { ring: Ring; z0: number; z1: number }[];
+  regime: Regime;
+  cls: DesignClass;
+  gfa: number;
+  height: number;                      // includes the overrun when overrunCounts
+  openGround: number;                  // uncovered ground, incl. open-air parking
+  plantedGround: number;               // permeable planted ground only
+  parking: { spaces: number; area: number };
+  checks: Check[];
+}
+
+export interface Output {
+  rules: AppliedRule[];
+  footprint: Ring | null;
+  mesh: { positions: Float32Array; indices: Uint32Array } | null;
+  capacity: {
+    byEnvelope: number;
+    byFar: number;
+    /** ADDED. MR33 class cap when only the small regime exists
+     *  (road < 10 m or frontage < 12 m): just under 10,000 m2. null otherwise. */
+    byClass: number | null;
+    binding: 'FAR' | 'envelope' | 'class'; // 'class' ADDED (Case B: "the road, not FAR")
+  };
+  designs: Design[];
+  requestId: number;
+  /** ADDED. [lng, lat] of the local frame origin, so the map can place
+   *  footprint, floors and mesh. */
+  origin: [number, number];
+  /** ADDED. Set when compute short-circuits (LLD section 11). */
+  error: EngineError | null;
+}
+
+/** JSON form of Output (fixtures): typed arrays become plain arrays. */
+export type OutputJson = Omit<Output, 'mesh'> & {
+  mesh: { positions: number[]; indices: number[] } | null;
+};
+
+/** LLD section 11. road-not-found is non-blocking. */
+export type EngineError =
+  | 'plot-self-intersecting'
+  | 'no-footprint'
+  | 'no-legal-design'
+  | 'unsupported-corner-plot'
+  | 'road-not-found';
