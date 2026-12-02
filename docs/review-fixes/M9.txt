@@ -1,0 +1,6 @@
+# M9, tests written first
+     × starts 1.2 km west: identical designs to a 300 m line
+     × 20 km either side: identical designs to a 300 m line
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 2 passed (4)
+# After: longroad.test 4 passed; review M9 passes.

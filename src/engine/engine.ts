@@ -31,6 +31,7 @@ import {
   halfPlaneV,
   intersect,
   intersectStrict,
+  clipRoadToPlot,
   deckWithCore,
   ClipError,
   intersectAll,
@@ -156,7 +157,7 @@ function canonical(ringIn: Ring, roadsIn: Road[]) {
   const toWorld = (p: Pt): Pt => [p[0] * t[0] + p[1] * n[0], p[0] * t[1] + p[1] * n[1]];
   return {
     ring: ccw(w.map(toC)),
-    roads: roadsIn.map((r) => ({
+    roads: roadsIn.map((r0) => clipRoadToPlot(r0, w)).map((r) => ({
       ...r,
       line: [toC(r.line[0]), toC(r.line[1])] as [Pt, Pt],
       ...(r.edges ? { edges: r.edges.map(mapEdge) } : {}),

@@ -133,7 +133,27 @@ export function frameFor(road: Road, plotCentre: Pt): Frame {
     t = mul(t, -1);
     n = [-t[1], t[0]];
   }
-  return { o: add(a, mul(n, road.width / 2)), t, n, width: road.width };
+  // Review M9: anchor the frame at the foot of the plot centre on the road, not
+  // at the line's start, so a long road line never puts the plot outside the
+  // fixed-size half-planes built around o.
+  const foot = add(a, mul(t, dot(sub(plotCentre, a), t)));
+  return { o: add(foot, mul(n, road.width / 2)), t, n, width: road.width };
+}
+
+/**
+ * Review M9: the part of a road line that runs along the plot, extended by
+ * `margin` metres each way. Lines that end before the plot keep their ends.
+ */
+export function clipRoadToPlot(road: Road, ring: Ring, margin = 100): Road {
+  const [a, b] = road.line;
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (L < 1e-9) return road;
+  const t = unit(sub(b, a));
+  const us = ring.map((p) => dot(sub(p, a), t));
+  const lo = Math.max(0, Math.min(...us) - margin);
+  const hi = Math.min(L, Math.max(...us) + margin);
+  if (hi <= lo) return road;
+  return { ...road, line: [add(a, mul(t, lo)), add(a, mul(t, hi))] };
 }
 
 export const uOf = (f: Frame, p: Pt) => dot(sub(p, f.o), f.t);
