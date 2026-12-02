@@ -1,0 +1,66 @@
+## condo-8m
+
+overrun 1.5 m (night): Design A: Most floor area: 9,999 m2 in 6 floors, 19.5 m, under 23 m and under 10,000 m2. | Capacity: FAR allows 19,105 m2, but this road allows under 10,000 m2; the allowed space could hold about 11,702 m2. Binding: class.
+overrun 3 m (now):     Design A: Most floor area: 10,000 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2. | Capacity: FAR allows 19,105 m2, but this road allows under 10,000 m2; the allowed space could hold about 10,030 m2. Binding: class.
+
+rule             1.5 m: status    measured            limit   3 m: status      measured            limit
+Z10-FAR          pass             9,999.37  <= 19,104.97 m2   pass             9,999.85  <= 19,104.97 m2
+Z10-OSR          pass               721.56     >= 399.97 m2   pass               720.55     >= 399.99 m2
+Z10-PLANTED      pass               721.56     >= 199.99 m2   pass               720.55        >= 200 m2
+R-CLASS-HIGH     pass                 19.5           < 23 m   pass                   21           < 23 m
+R-CLASS-XL       pass             9,999.37      < 10,000 m2   pass             9,999.85      < 10,000 m2
+R-55-cl41        pass                 2.09           >= 2 m   pass                 2.09           >= 2 m
+R-55-cl44        pass                 19.5       <= 20.18 m   pass                   21          <= 21 m
+R-55-cl33        pass               721.56     >= 499.97 m2   pass               720.55     >= 500.27 m2
+BMA-52-1         pass               721.56     >= 716.44 m2   pass               720.55     >= 716.44 m2
+BMA-55           pass                 2.09           >= 2 m   pass                 2.09           >= 2 m
+R-SMALL-SIDE     pass                    3           >= 3 m   pass                    3           >= 3 m
+PARK-BMA         manual                 68     >= 68 spaces   needs review           68     >= 68 spaces
+EIA-FLAG         manual           9,999.37       < 4,000 m2   needs review     9,999.85       < 4,000 m2
+
+## condo-12m
+
+overrun 1.5 m (night): Design A: Most floor area: 19,105 m2 in 18 floors, 55.5 m, high-rise. | Capacity: FAR allows 19,105 m2; the allowed space could hold about 36,165 m2. Binding: FAR.
+overrun 3 m (now):     Design A: Most floor area: 18,902 m2 in 18 floors, 57.0 m, high-rise. | Capacity: FAR allows 19,105 m2; the allowed space could hold about 35,493 m2. Binding: FAR.
+
+rule             1.5 m: status    measured            limit   3 m: status      measured            limit
+Z10-FAR          pass             19,104.9  <= 19,104.97 m2   pass            18,901.53  <= 19,104.97 m2
+Z10-OSR          pass             1,326.74      >= 764.2 m2   pass             1,338.04     >= 756.06 m2
+Z10-PLANTED      pass               391.86      >= 382.1 m2   pass                  408     >= 378.03 m2
+R-33-road        pass                   12          >= 10 m   pass                   12          >= 10 m
+R-33-road#2      pass                40.02          >= 12 m   pass                40.02          >= 12 m
+R-33-onward      manual                  -                -   needs review            -                -
+R-33-strip       manual                  -          >= 12 m   needs review            -          >= 12 m
+R-33-cl3         manual                  -           >= 6 m   needs review            -           >= 6 m
+R-33-cl4         pass                    6           >= 6 m   pass                    6           >= 6 m
+R-33-cl6         pass             1,326.74     >= 716.44 m2   pass             1,338.04     >= 716.44 m2
+R-33-roof        pass                27.89          >= 10 m   pass                24.26          >= 10 m
+R-33-2021        manual                  -                -   needs review            -                -
+R-55-cl41        pass                15.75         >= 1.2 m   pass                 16.5         >= 1.2 m
+R-55-cl44        pass                 55.5        <= 55.5 m   pass                   57          <= 57 m
+R-55-cl33        pass             1,326.74     >= 318.41 m2   pass             1,338.04     >= 315.03 m2
+BMA-52-1         pass             1,326.74     >= 716.44 m2   pass             1,338.04     >= 716.44 m2
+BMA-55           pass                    6           >= 2 m   pass                    6           >= 2 m
+PARK-BMA         manual                129    >= 129 spaces   needs review          128    >= 128 spaces
+EIA-FLAG         manual           19,104.9       < 4,000 m2   needs review    18,901.53       < 4,000 m2
+
+## office-10m
+
+overrun 1.5 m (night): Design A: Most floor area: 9,999 m2 in 6 floors, 19.5 m, under 23 m and under 10,000 m2. | Capacity: FAR allows 19,105 m2; the allowed space could hold about 34,384 m2. Binding: FAR. | Nearest station 740 m from the plot. The largest design the search rejected (18,671 m2, 64.5 m) fails this: Office over 10,000 m2 needs a 12 m road or a station within 500 m (nearest station 740 m): measured 10.00 m, needs >= 12.00.
+overrun 3 m (now):     Design A: Most floor area: 9,999 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2. | Capacity: FAR allows 19,105 m2; the allowed space could hold about 33,723 m2. Binding: FAR. | Nearest station 740 m from the plot. The largest design the search rejected (18,230 m2, 66.0 m) fails this: Office over 10,000 m2 needs a 12 m road or a station within 500 m (nearest station 740 m): measured 10.00 m, needs >= 12.00.
+
+rule             1.5 m: status    measured            limit   3 m: status      measured            limit
+Z10-FAR          pass             9,999.37  <= 19,104.97 m2   pass             9,999.37  <= 19,104.97 m2
+Z10-OSR          pass               721.56     >= 399.97 m2   pass               721.56     >= 399.97 m2
+Z10-PLANTED      pass               721.56     >= 199.99 m2   pass               721.56     >= 199.99 m2
+Z10-USE-OFFICE   pass             9,999.37     <= 10,000 m2   pass             9,999.37     <= 10,000 m2
+R-CLASS-HIGH     pass                 19.5           < 23 m   pass                   21           < 23 m
+R-CLASS-XL       pass             9,999.37      < 10,000 m2   pass             9,999.37      < 10,000 m2
+R-55-cl41        pass                 2.09           >= 1 m   pass                 2.09           >= 1 m
+R-55-cl44        pass                 19.5       <= 24.18 m   pass                   21       <= 24.18 m
+R-55-cl33        pass               721.56     >= 166.66 m2   pass               721.56     >= 166.66 m2
+BMA-55           pass                 2.09           >= 2 m   pass                 2.09           >= 2 m
+R-SMALL-SIDE     pass                    3           >= 3 m   pass                    3           >= 3 m
+PARK-BMA         pass                   68     >= 68 spaces   pass                   68     >= 68 spaces
+EIA-FLAG         manual           9,999.37       < 4,000 m2   needs review     9,999.37       < 4,000 m2
+
