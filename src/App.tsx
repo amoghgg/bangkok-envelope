@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
-import { connectEngine, useStore, ENGINE_IS_STUB } from './state/store'
+import { connectEngine, useStore } from './state/store'
+import { ChecksTable, RulesList, errorSentence } from './ui/Result'
 import type { Use } from './state/engineClient'
 
 const SUGGESTED_WIDTH = 8
@@ -36,9 +37,18 @@ export default function App() {
     const w = Number(text)
     const ok = text.trim() !== '' && Number.isFinite(w) && w > 0
     useStore.getState().setFrontWidth(ok ? w : null)
-    // Plot and road are set: show the result in 3D.
-    if (ok && camera.isTop()) camera.tilt()
   }
+
+  // Tilt to 3D once, when the first real result with a design arrives.
+  const hasResult = !!output && output.designs.length > 0
+  const tilted = useRef(false)
+  useEffect(() => {
+    if (!hasResult) tilted.current = false
+    else if (!tilted.current) {
+      tilted.current = true
+      if (camera.isTop()) camera.tilt()
+    }
+  }, [hasResult])
 
   const design = output?.designs.find((d) => d.id === shownDesign)
   const step = !plotRing
@@ -52,7 +62,7 @@ export default function App() {
   return (
     <div style={{ display: 'flex', height: '100vh' }}>
       <aside style={{ width: 380, flexShrink: 0, overflowY: 'auto', padding: 12, boxSizing: 'border-box', borderRight: '1px solid #ccc' }}>
-        <h1 style={{ fontSize: 18, margin: '0 0 8px' }}>Bangkok envelope (skeleton)</h1>
+        <h1 style={{ fontSize: 18, margin: '0 0 8px' }}>Bangkok envelope</h1>
         <p>{step}</p>
         <p>
           <button type="button" disabled={!drawReady} onClick={() => {
@@ -63,7 +73,7 @@ export default function App() {
           <button type="button" disabled={!drawReady || !plotRing} onClick={() => drawRef.current?.clear()}>Clear</button>
         </p>
         <p>
-          <button type="button" disabled={!drawReady} onClick={() => (isTop ? camera.tilt() : camera.top())}>
+          <button type="button" disabled={!drawReady || (isTop && !hasResult)} title={hasResult ? '' : 'Available once there is a result to show'} onClick={() => (isTop ? camera.tilt() : camera.top())}>
             {isTop ? '3D view' : 'Top view'}
           </button>{' '}
           <button type="button" disabled={!drawReady} onClick={() => camera.demoArea()}>Go to demo area</button>
@@ -115,14 +125,25 @@ export default function App() {
           </p>
         )}
         {design && <p>Design {design.id}: {design.goal}</p>}
-        {output && ENGINE_IS_STUB ? (
+        {plotRing && !output && (
           <p role="status" style={{ border: '2px solid #b00020', padding: 8, color: '#b00020' }}>
-            <b>Engine not connected yet.</b> Nothing is computed from your plot: no allowed space, no designs, and no rule has been checked. This page only proves the plumbing (drawing, road, zone, worker).
+            <b>Engine not connected yet.</b> Nothing is computed from your plot: no allowed space, no designs, and no rule has been checked.
+            {frontEdge === null || frontWidth === null ? ' Choose the road edge and its width to run it.' : status === 'error' ? ' The engine failed; see the message above.' : ' Computing...'}
           </p>
-        ) : (
-          <pre style={{ fontSize: 11, whiteSpace: 'pre-wrap' }}>
-            {output ? JSON.stringify(design?.checks ?? [], null, 2) : 'No result yet.'}
-          </pre>
+        )}
+        {output && errorSentence(output) && <p role="alert" style={{ color: '#b00020', fontWeight: 600 }}>{errorSentence(output)}</p>}
+        {output && (
+          <p style={{ fontSize: 13 }}>
+            Capacity: FAR allows {Math.round(output.capacity.byFar).toLocaleString('en-GB')} m2
+            {output.capacity.byClass !== null && <>, but this road allows under 10,000 m2</>}; the allowed space could hold about {Math.round(output.capacity.byEnvelope).toLocaleString('en-GB')} m2. Binding: {output.capacity.binding}.
+          </p>
+        )}
+        {design && <ChecksTable checks={design.checks} />}
+        {output && (
+          <details open={output.designs.length === 0}>
+            <summary style={{ cursor: 'pointer', marginTop: 8 }}>Rules that apply here ({output.rules.length})</summary>
+            <RulesList rules={output.rules} />
+          </details>
         )}
       </aside>
       <main style={{ position: 'relative', flex: 1 }}>

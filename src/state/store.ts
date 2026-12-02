@@ -4,9 +4,14 @@ import { createEngineClient, type EngineInput, type EngineOutput, type EngineRoa
 import { toLocal, type LngLat } from './localFrame'
 import { zonesForPolygon } from '../data/zoning'
 import { frontGroup, groupVertices } from './frontage'
+import { nearestStationDistance } from '../data/stations'
 
-/** True until Agent 5's engine replaces stubWorker.ts. The UI says so loudly. */
-export const ENGINE_IS_STUB = true
+/** Metres from the plot to the nearest bundled station (CP2556 ข้อ 37), or null if unknown. */
+function stationFor(ring: LngLat[] | null): number | null {
+  if (!ring) return null
+  const d = nearestStationDistance(ring)
+  return Number.isFinite(d) ? d : null
+}
 
 /** LLD section 6: the engine's Road plus where the width came from. */
 export interface Road extends EngineRoad {
@@ -76,12 +81,21 @@ function deriveRoads(ring: LngLat[] | null, edge: number | null, width: number |
   if (!ring || edge === null || width === null) return []
   // Skeleton: the fronting road line is the clicked plot edge in local metres.
   // Agent 8 replaces this with the road centre-line read from the tiles.
-  // The frontage is the group of near-collinear edges around the clicked one;
-  // the road line runs from the group's first vertex to its last.
+  // The frontage is the group of near-collinear edges around the clicked one.
+  // Its chord (first vertex to last) is the road's near boundary; the engine
+  // wants the CENTRELINE (types.ts Road.line), so move it out by half the width.
   const { ring: m } = toLocal(ring)
   const vs = groupVertices(frontGroup(m, edge), m.length)
-  const a = m[vs[0]]
-  const b = m[vs[vs.length - 1]]
+  const p = m[vs[0]]
+  const q = m[vs[vs.length - 1]]
+  const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
+  let nx = -(q[1] - p[1]) / len
+  let ny = (q[0] - p[0]) / len
+  const cx = m.reduce((s, r) => s + r[0], 0) / m.length
+  const cy = m.reduce((s, r) => s + r[1], 0) / m.length
+  if ((cx - p[0]) * nx + (cy - p[1]) * ny > 0) { nx = -nx; ny = -ny } // point away from the plot
+  const a: [number, number] = [p[0] + (nx * width) / 2, p[1] + (ny * width) / 2]
+  const b: [number, number] = [q[0] + (nx * width) / 2, q[1] + (ny * width) / 2]
   return [{ line: [a, b], width, widthSource: 'user', fronting: true }]
 }
 
@@ -110,7 +124,9 @@ export const useStore = create<AppState>()((set, get) => ({
     // Keep the chosen front edge only if the vertex count is unchanged (a drag).
     const keepEdge = ring && prev && prev.length === ring.length ? get().frontEdge : null
     const z = zoneFor(ring)
+    const newPlot = !ring || !prev || prev.length !== ring.length
     set({
+      nearestStationM: stationFor(ring),
       zone: z.zone,
       zoneNote: z.note,
       plotRing: ring,
@@ -118,7 +134,9 @@ export const useStore = create<AppState>()((set, get) => ({
       frontEdge: keepEdge,
       frontEdges: groupFor(ring, keepEdge),
       roads: deriveRoads(ring, keepEdge, get().frontWidth),
-      output: ring && z.zone ? get().output : null,
+      // A new plot (not a drag) clears the old result: the red box stays until
+      // the engine returns one for this plot.
+      output: ring && z.zone && !newPlot ? get().output : null,
       shownDesign: ring ? get().shownDesign : 'none',
     })
   },
@@ -154,8 +172,7 @@ export function buildInput(s: AppState): EngineInput | null {
  * whenever an engine input changes. Returns a disposer.
  */
 export function connectEngine(): () => void {
-  // Stub until Agent 5's src/engine/worker.ts exists; swap this URL then.
-  const worker = new Worker(new URL('./stubWorker.ts', import.meta.url), { type: 'module' })
+  const worker = new Worker(new URL('../engine/worker.ts', import.meta.url), { type: 'module' })
   const client = createEngineClient(
     worker,
     (output) => {

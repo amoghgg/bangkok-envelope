@@ -1,0 +1,685 @@
+// The engine: docs/LLD.md §4 (classify, footprint, height field, search,
+// checks, compute) and docs/GEOMETRY.md. Pure: no map, no UI, no DOM.
+import { ledger, parameterDefaults } from '../rules/schema';
+import { selectRules } from '../rules/select';
+import {
+  classify,
+  cl41Setback,
+  cmp,
+  designHeight,
+  eiaFlag,
+  openGroundRule,
+  paramsOf,
+  parkingFor,
+  r33Road,
+  regimeOf,
+  ruleOf,
+  splitParking,
+  useCondition,
+  type Status,
+} from './formulas';
+import {
+  area,
+  areaProfile,
+  boundsUV,
+  buildableFootprint,
+  ccw,
+  centroid,
+  edgeLength,
+  frameFor,
+  frontEdgesOf,
+  halfPlaneV,
+  intersect,
+  largestSquare,
+  minDistToEdges,
+  rectUV,
+  vOf,
+  type Frame,
+} from './geometry';
+import { toLocal, type LngLat } from './project';
+import type {
+  AppliedRule,
+  Check,
+  Design,
+  DesignClass,
+  EngineError,
+  Input,
+  Output,
+  Regime,
+  Ring,
+  Road,
+  RuleId,
+  Use,
+} from './types';
+
+const SMALL_GFA_CAP = 9999; // "under 10,000 m2" as a whole-m2 cap (cases.json Case B: byClass 9,999)
+
+export interface Options {
+  use: Use;
+  units: number | null;
+  nearestStationM: number | null;
+  zone?: Input['zone'];
+  floorHeight?: number;
+  overrun?: number;
+  active?: Partial<Record<RuleId, boolean>>;
+}
+
+export interface RegimeSite {
+  regime: Regime;
+  footprint: Ring;
+  area: number;
+  dFront: number;
+  dOther: number;
+  bounds: { u0: number; u1: number; v0: number; v1: number };
+}
+
+/** Everything about the site that does not depend on a design. */
+export interface Site {
+  ring: Ring;
+  plotArea: number;
+  roads: Road[];
+  frames: Frame[];
+  front: Frame;
+  frontRoad: Road;
+  frontEdges: number[];
+  otherEdges: number[];
+  frontage: number;
+  use: Use;
+  units: number | null;
+  nearestStationM: number | null;
+  zone: Input['zone'];
+  fh: number;
+  ov: number;
+  ovCounts: boolean;
+  active: Partial<Record<RuleId, boolean>>;
+  on(id: RuleId): boolean;
+  regimes: Regime[];
+  largeSkippedBy: RuleId | null;
+  regime: Partial<Record<Regime, RegimeSite>>;
+  capacity: Output['capacity'];
+  heightAtV(v: number): number;
+  heightOf(floors: number): number;
+  floorsAtV(v: number): number;
+  faceForFloors(floors: number): number;
+  limitAt(p: [number, number]): number;
+}
+
+const DEFAULT_ZONE = { id: 'ย.10', far: 8, osr: 0.04, plantedShare: 0.5 };
+
+export function analyse(ringIn: Ring, roads: Road[], o: Options): Site {
+  const ring = ccw(ringIn);
+  const plotArea = area(ring);
+  const active = o.active ?? {};
+  const on = (id: RuleId) => active[id] !== false;
+  const zone = o.zone ?? DEFAULT_ZONE;
+  const fh = o.floorHeight ?? (parameterDefaults.floorHeight as number);
+  const ov = o.overrun ?? (parameterDefaults.overrun as number);
+  const ovCounts = parameterDefaults.overrunCounts as boolean;
+  const c = centroid(ring);
+  const frames = roads.map((r) => frameFor(r, c));
+  const fi = Math.max(0, roads.findIndex((r) => r.fronting));
+  const front = frames[fi];
+  const frontRoad = roads[fi];
+  const frontEdges = frontEdgesOf(ring, front);
+  const otherEdges = ring.map((_, i) => i).filter((i) => !frontEdges.includes(i));
+  const frontage = frontEdges.reduce((s, i) => s + edgeLength(ring, i), 0);
+  const w = frontRoad.width;
+  const ratio = paramsOf('R-55-cl44').ratio as number;
+
+  const road = r33Road(w, frontage, 0);
+  const regimes: Regime[] = on('R-33-road') ? road.regimes : ['small', 'large'];
+  const largeSkippedBy: RuleId | null = regimes.includes('large') ? null : 'R-33-road';
+
+  // Setback distances per regime. Small designs are taken as over 15 m and
+  // over 2 storeys (the tall cl41 band and BMA 55's 2 m), which is the case
+  // for every design the search makes above 5 floors; conservative below that.
+  const s41 = on('R-55-cl41') ? cl41Setback(w, 3, 10).fromBoundary : 0;
+  const b55 = on('BMA-55') ? (paramsOf('BMA-55').distance as number) : 0;
+  const side = on('R-SMALL-SIDE') ? (paramsOf('R-SMALL-SIDE').distance as number) : 0;
+  const cl4 = on('R-33-cl4') ? (paramsOf('R-33-cl4').distance as number) : 0;
+  const dist: Record<Regime, { f: number; o: number }> = {
+    small: { f: Math.max(s41, b55), o: Math.max(side, b55) },
+    large: { f: Math.max(s41, b55, cl4), o: Math.max(b55, cl4) },
+  };
+  const regime: Site['regime'] = {};
+  for (const r of ['small', 'large'] as Regime[]) {
+    const { f, o: d } = dist[r];
+    let fp = buildableFootprint(ring, ring.map((_, i) => (frontEdges.includes(i) ? f : d)));
+    if (fp) fp = intersect(fp, halfPlaneV(front, f));
+    if (fp && area(fp) >= 36) regime[r] = { regime: r, footprint: fp, area: area(fp), dFront: f, dOther: d, bounds: boundsUV(front, fp) };
+  }
+
+  const limitAt = (p: [number, number]) => Math.min(...frames.map((fr) => ratio * (vOf(fr, p) + fr.width)));
+  const heightAtV = (v: number) => ratio * (v + w);
+  const heightOf = (n: number) => designHeight(n, fh, ov, ovCounts);
+  const floorsAtV = (v: number) => Math.max(0, Math.floor((heightAtV(v) - (ovCounts ? ov : 0)) / fh + 1e-9));
+  const faceForFloors = (n: number) => heightOf(n) / ratio - w;
+
+  const site: Site = {
+    ring, plotArea, roads, frames, front, frontRoad, frontEdges, otherEdges, frontage,
+    use: o.use, units: o.units, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
+    regimes, largeSkippedBy, regime,
+    capacity: { byEnvelope: 0, byFar: 0, byClass: null, binding: 'FAR' },
+    heightAtV, heightOf, floorsAtV, faceForFloors, limitAt,
+  };
+  site.capacity = capacityOf(site);
+  return site;
+}
+
+/** Required open ground for a design of largest floor A and total floor area G. */
+function openRequired(s: Site, regime: Regime, A: number, G: number): { open: number; planted: number; fire: number } {
+  let open = 0;
+  if (s.on('Z10-OSR')) open = Math.max(open, s.zone.osr * G);
+  if (s.on('R-55-cl33')) open = Math.max(open, openGroundRule('R-55-cl33', s.use, s.plotArea, A, 0).limit);
+  if (s.on('BMA-52-1') && (s.use === 'condo' || s.use === 'hotel')) open = Math.max(open, openGroundRule('BMA-52-1', s.use, s.plotArea, A, 0).limit);
+  if (regime === 'large' && s.on('R-33-cl6')) open = Math.max(open, openGroundRule('R-33-cl6', s.use, s.plotArea, A, 0).limit);
+  const planted = s.on('Z10-PLANTED') ? s.zone.plantedShare * s.zone.osr * G : 0;
+  return { open, planted, fire: fireRoadArea(s, regime) };
+}
+
+/** The 6 m fire road (MR33 ข้อ 3) along the road-side setback; not planted (parameter). */
+function fireRoadArea(s: Site, regime: Regime): number {
+  if (regime !== 'large' || !s.on('R-33-cl3') || parameterDefaults.plantedMayOverlapFireRoad) return 0;
+  return (paramsOf('R-33-cl3').minWidth as number) * s.frontage;
+}
+
+function capacityOf(s: Site): Output['capacity'] {
+  const byFar = s.on('Z10-FAR') ? s.zone.far * s.plotArea : Infinity;
+  const byClass = s.regimes.includes('large') ? null : SMALL_GFA_CAP;
+  let byEnvelope = 0;
+  for (const r of s.regimes) {
+    const rs = s.regime[r];
+    if (!rs) continue;
+    const prof = areaProfile(s.front, rs.footprint, -1e4, 1e4);
+    // Most ground the open-ground rules leave (they cap every floor plate too).
+    const maxCover = s.plotArea - openRequired(s, r, 0, 0).open;
+    let total = 0;
+    for (let k = 1; k < 400; k++) {
+      const h = s.heightOf(k);
+      if (r === 'small' && h >= 23) break;
+      const v = Math.max(rs.bounds.v0, h / 2 - s.frontRoad.width);
+      if (v >= rs.bounds.v1) break;
+      total += Math.min(prof.between(v, rs.bounds.v1), maxCover);
+    }
+    byEnvelope = Math.max(byEnvelope, total);
+  }
+  const lim = Math.min(byEnvelope, byFar, byClass ?? Infinity);
+  const binding: Output['capacity']['binding'] = lim === byClass ? 'class' : lim === byFar ? 'FAR' : 'envelope';
+  return { byEnvelope, byFar, byClass, binding };
+}
+
+// ---------------------------------------------------------------- measuring
+
+export interface Measure {
+  regime: Regime;
+  cls: DesignClass;
+  gfa: number;
+  height: number;
+  storeys: number;
+  ground: number;
+  largestFloor: number;
+  openGround: number;
+  planted: number;
+  frontDist: number;
+  otherDist: number;
+  topSquare: number;
+  heightLine: { measured: number; limit: number };
+  parking: { flats: number; spaces: number; area: number; status: Status };
+}
+
+function measureFloors(s: Site, floors: Design['floors']): Measure {
+  const areas = floors.map((f) => area(f.ring));
+  const gfa = areas.reduce((a, b) => a + b, 0);
+  const storeys = floors.length;
+  const height = s.heightOf(storeys);
+  const cls = classify(height, gfa);
+  const regime = regimeOf(cls);
+  const ground = areas[0];
+  const largestFloor = Math.max(...areas);
+  const openGround = s.plotArea - ground;
+  const planted = openGround - fireRoadArea(s, regime);
+  let frontDist = Infinity, otherDist = Infinity;
+  let worst = { measured: 0, limit: Infinity, margin: Infinity };
+  floors.forEach((f, k) => {
+    for (const p of f.ring) frontDist = Math.min(frontDist, vOf(s.front, p));
+    otherDist = Math.min(otherDist, minDistToEdges(f.ring, s.ring, s.otherEdges));
+    const top = k === floors.length - 1 ? height : f.z1;
+    const limit = Math.min(...f.ring.map((p) => s.limitAt(p)));
+    if (limit - top < worst.margin) worst = { measured: top, limit, margin: limit - top };
+  });
+  const topSquare = cls.highRise ? largestSquare(s.front, floors[floors.length - 1].ring) : 0;
+  return {
+    regime, cls, gfa, height, storeys, ground, largestFloor, openGround, planted, frontDist, otherDist, topSquare,
+    heightLine: { measured: worst.measured, limit: worst.limit },
+    parking: splitParking(gfa, s.use, s.units),
+  };
+}
+
+/** For the golden cases: a block on the regime footprint with stated totals. */
+export function measureBlock(s: Site, d: { floors: number; gfa: number; height: number; topPlate?: number[] }): Measure {
+  const cls = classify(d.height, d.gfa);
+  const regime = regimeOf(cls);
+  const rs = (s.regime[regime] ?? s.regime.small)!;
+  const floors = Array.from({ length: d.floors }, (_, k) => ({ ring: rs.footprint, z0: k * s.fh, z1: (k + 1) * s.fh }));
+  const m = measureFloors(s, floors);
+  return {
+    ...m, cls, regime, gfa: d.gfa, height: d.height,
+    topSquare: d.topPlate ? Math.min(d.topPlate[0], d.topPlate[1]) : m.topSquare,
+    parking: splitParking(d.gfa, s.use, s.units),
+  };
+}
+
+// ------------------------------------------------------------------- checks
+
+const fmt = (x: number, dp = 0) => x.toLocaleString('en-GB', { maximumFractionDigits: dp, minimumFractionDigits: dp });
+
+/** One row per rule that applies to this design's regime and use. */
+export function runChecks(s: Site, m: Measure): Check[] {
+  const { active, off } = selectRules(s.zone.id, m.regime, s.use, s.active);
+  const out: Check[] = [];
+  const w = s.frontRoad.width;
+  const row = (id: RuleId, label: string, status: Status, measured: number | null, limit: number | null, unit: string, compare: Check['compare']) =>
+    out.push({ ruleId: id, label, status, measured, limit, unit, compare, source: ruleOf(id).source });
+  const test = (id: RuleId, label: string, measured: number, limit: number, unit: string, compare: Check['compare']) =>
+    row(id, label, cmp(measured, limit, compare), measured, limit, unit, compare);
+
+  for (const r of off) row(r.id, `${r.name} (switched off)`, 'off', null, null, '', '<=');
+  for (const r of active) {
+    const id = r.id as RuleId;
+    switch (id) {
+      case 'Z10-FAR':
+        test(id, 'Floor area within FAR 8', m.gfa, s.zone.far * s.plotArea, 'm2', '<=');
+        break;
+      case 'Z10-OSR':
+        test(id, 'Open space at least 4% of floor area', m.openGround, s.zone.osr * m.gfa, 'm2', '>=');
+        break;
+      case 'Z10-PLANTED':
+        test(id, 'Planted ground at least half the required open space', m.planted, s.zone.plantedShare * s.zone.osr * m.gfa, 'm2', '>=');
+        break;
+      case 'Z10-USE-OFFICE':
+      case 'Z10-USE-HOTEL': {
+        const u = useCondition(s.use, { gfa: m.gfa, units: s.units, roadWidth: w, nearestStationM: s.nearestStationM });
+        const what = s.use === 'office' ? 'Office over 10,000 m2' : 'Hotel over 80 rooms';
+        if (u.triggered === false) {
+          if (s.use === 'office') row(id, `${what} needs a 12 m road or a station within 500 m: not over 10,000 m2`, 'pass', m.gfa, 10000, 'm2', '<=');
+          else row(id, `${what} needs a 12 m road or a station within 500 m: not over 80 rooms`, 'pass', s.units, 80, 'rooms', '<=');
+        } else {
+          const stn = s.nearestStationM === null ? 'station distance unknown' : `nearest station ${fmt(s.nearestStationM)} m`;
+          row(id, `${what} needs a 12 m road or a station within 500 m (${stn})`, u.status, w, u.minRoad, 'm', '>=');
+        }
+        break;
+      }
+      case 'R-CLASS-HIGH':
+        if (m.regime === 'small') test(id, 'Under 23 m (not high-rise), to the highest part', m.height, paramsOf(id).highRiseMinHeight as number, 'm', '<');
+        break;
+      case 'R-CLASS-XL':
+        if (m.regime === 'small') test(id, 'Under 10,000 m2 (not extra-large)', m.gfa, paramsOf(id).extraLargeMinArea as number, 'm2', '<');
+        break;
+      case 'R-33-road': {
+        const rr = r33Road(w, s.frontage, m.gfa);
+        test(id, `Road right-of-way at least ${rr.minRoad} m`, w, rr.minRoad, 'm', '>=');
+        test(id, 'Frontage on that road at least 12 m', s.frontage, rr.minFrontage, 'm', '>=');
+        break;
+      }
+      case 'R-33-onward':
+        row(id, 'The road connects onward to a road at least as wide (check on site)', 'manual', null, null, '', '>=');
+        break;
+      case 'R-33-strip':
+        row(id, 'A strip at least 12 m wide runs from the road to the building (check the access layout)', 'manual', null, 12, 'm', '>=');
+        break;
+      case 'R-33-cl3':
+        row(id, 'A 6 m fire road reaches the building (kept clear of planting in this design)', 'manual', null, 6, 'm', '>=');
+        break;
+      case 'R-33-2021':
+        row(id, 'Fire-engine pad 3 x 10 m and ambulance bay 2.4 x 7 m within 60 m of the fire lift', 'manual', null, null, '', '>=');
+        break;
+      case 'R-33-cl4':
+        test(id, '6 m from every boundary, road side and basement included', Math.min(m.frontDist, m.otherDist), paramsOf(id).distance as number, 'm', '>=');
+        break;
+      case 'R-33-cl6': {
+        const g = openGroundRule(id, s.use, s.plotArea, m.largestFloor, m.openGround);
+        test(id, `Open ground at least ${fmt(g.share * 100)}% of the plot (large building)`, m.openGround, g.limit, 'm2', '>=');
+        break;
+      }
+      case 'R-33-roof':
+        if (m.cls.highRise) test(id, 'Clear roof deck at least 10 x 10 m (side of the largest square)', m.topSquare, paramsOf(id).minSide as number, 'm', '>=');
+        break;
+      case 'R-55-cl41': {
+        const sb = cl41Setback(w, m.storeys, m.height);
+        test(id, `Road setback from the boundary (road ${fmt(w, 1)} m)`, m.frontDist, sb.fromBoundary, 'm', '>=');
+        break;
+      }
+      case 'R-55-cl44':
+        test(id, 'Height within 2 x distance to the far side of the road', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
+        break;
+      case 'R-55-cl33': {
+        const g = openGroundRule(id, s.use, s.plotArea, m.largestFloor, m.openGround);
+        test(id, `Open ground at least ${fmt(g.share * 100)}% of the largest floor`, m.openGround, g.limit, 'm2', '>=');
+        break;
+      }
+      case 'BMA-52-1': {
+        const g = openGroundRule(id, s.use, s.plotArea, m.largestFloor, m.openGround);
+        test(id, 'Open ground at least 30% of the plot (Bangkok, residential)', m.openGround, g.limit, 'm2', '>=');
+        break;
+      }
+      case 'BMA-55': {
+        const lim = m.height > (paramsOf(id).heightOver as number) ? (paramsOf(id).distance as number) : 0;
+        test(id, 'Over 15 m: 2 m from every boundary', Math.min(m.frontDist, m.otherDist), lim, 'm', '>=');
+        break;
+      }
+      case 'R-SMALL-SIDE':
+        test(id, '3 m from side and rear boundaries (assumed)', m.otherDist, paramsOf(id).distance as number, 'm', '>=');
+        break;
+      case 'PARK-BMA': {
+        const req = parkingFor(s.use, m.parking.flats, s.units);
+        const label = `Parking inside the building: ${m.parking.spaces} spaces (${fmt(m.parking.area)} m2, counted in floor area)`;
+        if (req.status === 'manual') row(id, `${label}; the per-unit part needs the unit count`, 'manual', m.parking.spaces, req.spaces, 'spaces', '>=');
+        else test(id, label, m.parking.spaces, req.spaces, 'spaces', '>=');
+        break;
+      }
+      case 'EIA-FLAG': {
+        const e = eiaFlag(s.units, m.gfa);
+        row(id, e.flag ? 'EIA report required (4,000 m2 or 80 units or more)' : 'EIA report: needs the unit count', e.status, m.gfa, paramsOf(id).areaAtLeast as number, 'm2', '<');
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------- search
+
+interface Candidate {
+  regime: Regime;
+  floors: Design['floors'];
+  m: Measure;
+  checks: Check[];
+  kind: string;
+}
+
+const WIDTHS = [1, 0.75, 0.55];
+const DEPTHS = [1, 0.8, 0.6];
+
+function bandPlate(s: Site, fp: Ring, f: number, v0: number, v1: number): Ring | null {
+  const b = boundsUV(s.front, fp);
+  const half = ((b.u1 - b.u0) * f) / 2;
+  const uc = (b.u0 + b.u1) / 2;
+  return intersect(fp, rectUV(s.front, uc - half - 1e-6, uc + half + 1e-6, v0, v1));
+}
+
+function stack(s: Site, plates: { ring: Ring; n: number }[]): Design['floors'] {
+  const floors: Design['floors'] = [];
+  for (const p of plates) for (let k = 0; k < p.n; k++) floors.push({ ring: p.ring, z0: floors.length * s.fh, z1: (floors.length + 1) * s.fh });
+  return floors;
+}
+
+/** Largest depth D in [0, maxD] with ok(D), assuming ok is monotone (true then false). */
+function maxDepth(maxD: number, ok: (d: number) => boolean): number {
+  if (ok(maxD)) return maxD;
+  let lo = 0, hi = maxD;
+  for (let k = 0; k < 20; k++) {
+    const mid = (lo + hi) / 2;
+    if (ok(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejected: Candidate[] } {
+  const rs = s.regime[regime];
+  if (!rs) return { survivors: [], rejected: [] };
+  const fp = rs.footprint;
+  const { u0, u1, v0, v1 } = rs.bounds;
+  const w = s.frontRoad.width;
+  const far = s.on('Z10-FAR') ? s.zone.far * s.plotArea : Infinity;
+  // Floor-area ceilings the site already decides (they only get harder with
+  // more area): the class line, the ย.10 office condition, MR33's 30,000 m2 line.
+  let cap = regime === 'small' ? Math.min(far, SMALL_GFA_CAP) : far;
+  const uncapped = cap;
+  if (s.on('Z10-USE-OFFICE') && s.use === 'office') {
+    const u = useCondition('office', { gfa: Infinity, units: null, roadWidth: w, nearestStationM: s.nearestStationM });
+    if (u.status === 'fail') cap = Math.min(cap, paramsOf('Z10-USE-OFFICE').areaOver as number);
+  }
+  if (regime === 'large' && s.on('R-33-road') && w < (paramsOf('R-33-road').minRoadOverLargeArea as number)) {
+    cap = Math.min(cap, paramsOf('R-33-road').largeAreaOver as number);
+  }
+  const profiles = WIDTHS.map((f) => {
+    const half = ((u1 - u0) * f) / 2, uc = (u0 + u1) / 2;
+    return areaProfile(s.front, fp, uc - half, uc + half);
+  });
+  let limitG = cap;
+  const fits = (A: number, G: number) => {
+    const r = openRequired(s, regime, A, G);
+    // 0.05 m2 under the cap: exact clipping can land a hair over a profile estimate.
+    return G <= limitG - 0.05 && s.plotArea - A >= r.open && s.plotArea - A - r.fire >= r.planted;
+  };
+  // Candidates are generated as cheap estimates (area profiles); only the
+  // best ones are clipped exactly and checked.
+  interface Raw { kind: string; estG: number; estGround: number; n: number; build(): Design['floors'] | null }
+  const raw: Raw[] = [];
+  const faceFor = (h: number) => Math.max(v0, h / 2 - w);
+
+  const capped: Raw[] = [];
+  for (const pass of cap < uncapped ? [uncapped, cap] : [cap]) {
+  limitG = pass;
+  raw.length = 0;
+  for (let n = 1; n < 200; n++) {
+    const H = s.heightOf(n);
+    if (regime === 'small' && H >= 23) break;
+    const vf = faceFor(H);
+    if (vf >= v1 - 1) break;
+    // Straight blocks: every floor the same plate.
+    WIDTHS.forEach((f, wi) => {
+      const prof = profiles[wi];
+      const D = maxDepth(v1 - vf, (d) => fits(prof.between(vf, vf + d), n * prof.between(vf, vf + d)));
+      for (const k of DEPTHS) {
+        if (D * k <= 3) continue;
+        const A = prof.between(vf, vf + D * k);
+        raw.push({
+          kind: `block ${n}F w${f} d${k}`, estG: n * A, estGround: A, n,
+          build: () => {
+            const plate = bandPlate(s, fp, f, vf, vf + D * k);
+            return plate ? stack(s, [{ ring: plate, n }]) : null;
+          },
+        });
+      }
+    });
+    // Podium + tower: a lower podium nearer the road, the tower set back.
+    for (const p of [2, 3, 4, 5, 6]) {
+      if (p >= n) break;
+      const vp = faceFor(p * s.fh);
+      const towerFloors = n - p;
+      for (const [fi, f] of [[0, 1], [2, WIDTHS[2]]] as [number, number][]) {
+        const pf = profiles[0], tf = profiles[fi];
+        const Dp = maxDepth(v1 - vp, (d) => {
+          const Ap = pf.between(vp, vp + d);
+          return fits(Ap, p * Ap + towerFloors * tf.between(Math.max(vf, vp), vp + d));
+        });
+        if (Dp <= 3) continue;
+        const Ap = pf.between(vp, vp + Dp);
+        const At = tf.between(Math.max(vf, vp), vp + Dp);
+        if (At < 36) continue;
+        raw.push({
+          kind: `podium ${p}F + tower ${towerFloors}F w${f}`, estG: p * Ap + towerFloors * At, estGround: Ap, n,
+          build: () => {
+            const podium = bandPlate(s, fp, 1, vp, vp + Dp);
+            const tower = podium ? bandPlate(s, podium, f, vf, vp + Dp) : null;
+            return podium && tower && area(tower) >= 36 ? stack(s, [{ ring: podium, n: p }, { ring: tower, n: towerFloors }]) : null;
+          },
+        });
+      }
+    }
+  }
+
+  if (pass > cap) capped.push(...raw.filter((c) => c.estG > cap + 1).sort((a, b) => b.estG - a.estG || a.n - b.n).slice(0, 1));
+  }
+
+  const survivors: Candidate[] = [];
+  const rejected: Candidate[] = [];
+  const done = new Set<Raw>();
+  const evaluate = (c: Raw) => {
+    if (done.has(c)) return;
+    done.add(c);
+    const floors = c.build();
+    if (!floors) return;
+    const m = measureFloors(s, floors);
+    if (m.regime !== regime) return; // class must match the regime it was built for
+    const checks = runChecks(s, m);
+    const cand = { regime, floors, m, checks, kind: c.kind };
+    (checks.some((k) => k.status === 'fail') ? rejected : survivors).push(cand);
+  };
+  // Drop candidates whose estimated class belongs to the other regime.
+  const matches = (c: Raw) => regimeOf(classify(s.heightOf(c.n), c.estG)) === regime;
+  for (let i = raw.length - 1; i >= 0; i--) if (!matches(raw[i])) raw.splice(i, 1);
+  // The largest design over a site-decided ceiling: evaluated only so the
+  // panel can say which rule rules it out.
+  for (const c of capped) evaluate(c);
+  const byG = [...raw].sort((a, b) => b.estG - a.estG || a.n - b.n);
+  const top = byG[0]?.estG ?? 0;
+  const byPlanted = byG.filter((c) => c.estG >= 0.85 * top).sort((a, b) => a.estGround - b.estGround);
+  for (const c of byG.slice(0, 24)) evaluate(c);
+  for (const c of byPlanted.slice(0, 10)) evaluate(c);
+  // Nothing passed among the best estimates: keep going down the list.
+  for (let i = 24; survivors.length === 0 && i < byG.length; i += 24) for (const c of byG.slice(i, i + 24)) evaluate(c);
+  // Among the near-equal best, also try the lowest buildings (pick() prefers them).
+  const bestS = Math.max(0, ...survivors.map((c) => c.m.gfa));
+  for (const c of byG.filter((x) => x.estG >= 0.97 * bestS && x.estG <= 1.01 * bestS).sort((a, b) => a.n - b.n).slice(0, 12)) evaluate(c);
+  return { survivors, rejected };
+}
+
+/** A: most floor area. B: most planted ground within 10% of A, preferring the other regime. */
+function pick(all: Candidate[]): Candidate[] {
+  if (all.length === 0) return [];
+  // Most floor area; among designs within 2% of the most, the lowest one.
+  const maxG = Math.max(...all.map((c) => c.m.gfa));
+  const best = (xs: Candidate[]) => {
+    const top = Math.max(...xs.map((c) => c.m.gfa));
+    return xs.filter((c) => c.m.gfa >= 0.98 * top).sort((a, b) => a.m.height - b.m.height || b.m.gfa - a.m.gfa)[0];
+  };
+  const A = best(all.filter((c) => c.m.gfa >= 0.98 * maxG));
+  const near = all.filter((c) => c !== A && c.m.gfa >= 0.9 * A.m.gfa && Math.abs(c.m.gfa - A.m.gfa) > 1);
+  const other = all.filter((c) => c.regime !== A.regime);
+  const mostPlanted = (xs: Candidate[]) => [...xs].sort((a, b) => b.m.planted - a.m.planted || b.m.gfa - a.m.gfa)[0];
+  let B: Candidate | undefined;
+  const nearOther = near.filter((c) => c.regime !== A.regime);
+  if (nearOther.length) B = mostPlanted(nearOther);
+  else if (other.length) B = best(other);
+  else if (near.length) B = mostPlanted(near);
+  else B = mostPlanted(all.filter((c) => c !== A && Math.abs(c.m.gfa - A.m.gfa) > 1));
+  return B ? [A, B] : [A];
+}
+
+function toDesign(c: Candidate, id: 'A' | 'B', goal: string): Design {
+  return {
+    id, goal, floors: c.floors, regime: c.regime, cls: c.m.cls, gfa: c.m.gfa, height: c.m.height,
+    openGround: c.m.openGround, plantedGround: c.m.planted,
+    parking: { spaces: c.m.parking.spaces, area: c.m.parking.area }, checks: c.checks,
+  };
+}
+
+function goalOf(c: Candidate, role: 'A' | 'B', A?: Candidate): string {
+  const cls = c.m.cls.highRise ? 'high-rise' : c.m.cls.extraLarge ? 'extra-large' : 'under 23 m and under 10,000 m2';
+  const base = `${fmt(c.m.gfa)} m2 in ${c.m.storeys} floors, ${fmt(c.m.height, 1)} m, ${cls}`;
+  if (role === 'A') return `Most floor area: ${base}.`;
+  if (A && c.regime !== A.regime) return `Best design in the other size class: ${base}.`;
+  return `Most planted ground within 10% of A's area: ${base}.`;
+}
+
+// ------------------------------------------------------------------ compute
+
+export interface Rejected {
+  regime: Regime;
+  gfa: number;
+  height: number;
+  checks: Check[];
+}
+
+export type EngineResult = Output & { rejected: Rejected | null };
+
+function appliedRules(s: Site, rejected: Candidate | null): AppliedRule[] {
+  const w = s.frontRoad.width;
+  const ids = new Set<RuleId>();
+  for (const r of ['small', 'large'] as Regime[]) {
+    const sel = selectRules(s.zone.id, r, s.use, s.active);
+    for (const x of [...sel.active, ...sel.off]) ids.add(x.id as RuleId);
+  }
+  const fails = new Map<RuleId, Check>();
+  for (const k of rejected?.checks ?? []) if (k.status === 'fail' && !fails.has(k.ruleId)) fails.set(k.ruleId, k);
+  const out: AppliedRule[] = [];
+  for (const r of ledger.rules) {
+    const id = r.id as RuleId;
+    if (!ids.has(id)) continue;
+    let value: number | null = null, unit = '', formula = '';
+    let note: string | undefined;
+    switch (id) {
+      case 'Z10-FAR': value = s.zone.far * s.plotArea; unit = 'm2'; formula = `${s.zone.far} x ${fmt(s.plotArea)} m2`; break;
+      case 'Z10-OSR': value = s.zone.osr * 100; unit = '% of floor area'; formula = 'open ground / floor area'; break;
+      case 'Z10-PLANTED': value = s.zone.plantedShare * 100; unit = '% of required open space'; formula = 'permeable, planted'; break;
+      case 'Z10-USE-OFFICE': case 'Z10-USE-HOTEL': value = 12; unit = 'm road'; formula = 'road >= 12 m or station <= 500 m';
+        note = s.nearestStationM === null ? 'Nearest station distance unknown.' : `Nearest station ${fmt(s.nearestStationM)} m from the plot.`; break;
+      case 'R-CLASS-HIGH': value = 23; unit = 'm'; formula = 'height to the highest part, overrun included'; break;
+      case 'R-CLASS-XL': value = 10000; unit = 'm2'; formula = 'total floor area'; break;
+      case 'R-33-road': value = 10; unit = 'm'; formula = `road ${fmt(w, 1)} m, frontage ${fmt(s.frontage, 1)} m`; break;
+      case 'R-33-cl4': value = 6; unit = 'm'; formula = 'from every boundary'; break;
+      case 'R-55-cl41': value = cl41Setback(w, 3, 10).fromBoundary; unit = 'm from the boundary'; formula = w < 10 ? `6 - ${fmt(w, 1)} / 2` : w <= 20 ? `${fmt(w, 1)} / 10` : '2 m'; break;
+      case 'R-55-cl44': value = s.heightAtV(0); unit = 'm at the boundary'; formula = `2 x (road ${fmt(w, 1)} m + distance back)`; break;
+      case 'R-SMALL-SIDE': value = 3; unit = 'm'; formula = 'side and rear (assumed)'; break;
+      case 'BMA-55': value = 2; unit = 'm'; formula = 'over 15 m, all round'; break;
+      default: break;
+    }
+    if (r.when.regime.length === 1 && r.when.regime[0] === 'large' && !s.regimes.includes('large')) {
+      note = `Not applicable here: road ${fmt(w, 1)} m${s.frontage < 12 ? `, frontage ${fmt(s.frontage, 1)} m` : ''} rules out buildings of 23 m or 10,000 m2 and more (MR33 ข้อ 2).`;
+    }
+    const f = fails.get(id);
+    if (f) {
+      const extra = `The largest design the search rejected (${fmt(rejected!.m.gfa)} m2, ${fmt(rejected!.m.height, 1)} m) fails this: ${f.label}: measured ${f.measured === null ? '-' : fmt(f.measured, 2)} ${f.unit}, needs ${f.compare} ${f.limit === null ? '-' : fmt(f.limit, 2)}.`;
+      note = note ? `${note} ${extra}` : extra;
+    }
+    out.push({ ruleId: id, name: r.name, value, unit, formula, source: r.source, ruleStatus: r.status, active: s.on(id), note });
+  }
+  return out;
+}
+
+/** compute() on a plot already in local metres (tests, and compute below). */
+export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResult {
+  const empty = (error: EngineError, s?: Site): EngineResult => ({
+    rules: s ? appliedRules(s, null) : [], footprint: null, mesh: null,
+    capacity: s?.capacity ?? { byEnvelope: 0, byFar: 0, byClass: null, binding: 'envelope' },
+    designs: [], requestId: 0, origin: [0, 0], error, rejected: null,
+  });
+  if (roads.length === 0) return empty('road-not-found');
+  const s = analyse(ring, roads, o);
+  if (!s.regime.small) return empty('no-footprint', s);
+  const survivors: Candidate[] = [];
+  const rejected: Candidate[] = [];
+  for (const r of s.regimes) {
+    const x = search(s, r);
+    survivors.push(...x.survivors);
+    rejected.push(...x.rejected);
+  }
+  const picked = pick(survivors);
+  const bestRejected = [...rejected].filter((c) => c.m.gfa > (picked[0]?.m.gfa ?? 0)).sort((a, b) => b.m.gfa - a.m.gfa)[0] ?? null;
+  const designs = picked.map((c, i) => toDesign(c, i === 0 ? 'A' : 'B', goalOf(c, i === 0 ? 'A' : 'B', picked[0])));
+  return {
+    rules: appliedRules(s, bestRejected),
+    footprint: s.regime.small.footprint,
+    mesh: null,
+    capacity: s.capacity,
+    designs,
+    requestId: 0,
+    origin: [0, 0],
+    error: designs.length ? null : 'no-legal-design',
+    rejected: bestRejected ? { regime: bestRejected.regime, gfa: bestRejected.m.gfa, height: bestRejected.m.height, checks: bestRejected.checks } : null,
+  };
+}
+
+/** LLD compute(input): the drawn plot in lng/lat, roads already in the same local frame. */
+export function compute(input: Input): EngineResult {
+  const open = input.plot.coordinates[0].slice(0, -1) as LngLat[];
+  const { ring, origin } = toLocal(open);
+  const out = computeLocal(ring, input.roads, {
+    use: input.use, units: input.units, nearestStationM: input.nearestStationM, zone: input.zone,
+    floorHeight: input.floorHeight, overrun: input.overrun, active: input.active,
+  });
+  return { ...out, origin };
+}

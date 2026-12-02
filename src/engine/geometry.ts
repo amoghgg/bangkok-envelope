@@ -1,0 +1,243 @@
+// Plane geometry in local metres (docs/LLD.md §4, docs/GEOMETRY.md).
+import polygonClipping, { type MultiPolygon, type Polygon as PcPolygon } from 'polygon-clipping';
+import type { Pt, Ring, Road } from './types';
+
+export function signedArea(r: Ring): number {
+  let a = 0;
+  for (let i = 0; i < r.length; i++) {
+    const [x1, y1] = r[i];
+    const [x2, y2] = r[(i + 1) % r.length];
+    a += x1 * y2 - x2 * y1;
+  }
+  return a / 2;
+}
+export const area = (r: Ring) => Math.abs(signedArea(r));
+export const ccw = (r: Ring): Ring => (signedArea(r) >= 0 ? r : [...r].reverse());
+
+const closed = (r: Ring): [number, number][] => [...r, r[0]];
+const pc = (r: Ring): PcPolygon => [closed(r)];
+
+/** Largest outer ring of a clipping result, open and counter-clockwise. */
+function largest(m: MultiPolygon): Ring | null {
+  let best: Ring | null = null;
+  let bestA = 0;
+  for (const poly of m) {
+    const outer = poly[0].slice(0, -1) as Ring;
+    const a = area(outer) - poly.slice(1).reduce((s, h) => s + area(h.slice(0, -1) as Ring), 0);
+    if (a > bestA) {
+      bestA = a;
+      best = outer;
+    }
+  }
+  return best ? ccw(best) : null;
+}
+
+export function intersect(a: Ring, ...b: Ring[]): Ring | null {
+  try {
+    return largest(polygonClipping.intersection(pc(a), ...b.map(pc)));
+  } catch {
+    return null;
+  }
+}
+
+export function difference(a: Ring, ...b: Ring[]): Ring | null {
+  try {
+    return largest(polygonClipping.difference(pc(a), ...b.map(pc)));
+  } catch {
+    return null;
+  }
+}
+
+const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
+const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
+const mul = (a: Pt, k: number): Pt => [a[0] * k, a[1] * k];
+const dot = (a: Pt, b: Pt) => a[0] * b[0] + a[1] * b[1];
+const len = (a: Pt) => Math.hypot(a[0], a[1]);
+const unit = (a: Pt): Pt => mul(a, 1 / (len(a) || 1));
+
+export function distToSeg(p: Pt, a: Pt, b: Pt): number {
+  const ab = sub(b, a);
+  const t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1)));
+  return len(sub(p, add(a, mul(ab, t))));
+}
+
+export function centroid(r: Ring): Pt {
+  let a = 0, cx = 0, cy = 0;
+  for (let i = 0; i < r.length; i++) {
+    const [x0, y0] = r[i];
+    const [x1, y1] = r[(i + 1) % r.length];
+    const c = x0 * y1 - x1 * y0;
+    a += c; cx += (x0 + x1) * c; cy += (y0 + y1) * c;
+  }
+  return Math.abs(a) < 1e-12 ? r[0] : [cx / (3 * a), cy / (3 * a)];
+}
+
+/**
+ * Road frame. u runs along the road, v is the distance from the road's NEAR
+ * boundary into the plot. The far side of the road is at v = -width, so the
+ * MR55 ข้อ 44 limit at a point is 2 x (v + width).
+ */
+export interface Frame {
+  o: Pt; // a point on the near boundary
+  t: Pt; // along the road
+  n: Pt; // into the plot (left of t)
+  width: number;
+}
+
+export function frameFor(road: Road, plotCentre: Pt): Frame {
+  const [a, b] = road.line;
+  let t = unit(sub(b, a));
+  let n: Pt = [-t[1], t[0]];
+  if (dot(sub(plotCentre, a), n) < 0) {
+    t = mul(t, -1);
+    n = [-t[1], t[0]];
+  }
+  return { o: add(a, mul(n, road.width / 2)), t, n, width: road.width };
+}
+
+export const uOf = (f: Frame, p: Pt) => dot(sub(p, f.o), f.t);
+export const vOf = (f: Frame, p: Pt) => dot(sub(p, f.o), f.n);
+export const fromUV = (f: Frame, u: number, v: number): Pt => add(add(f.o, mul(f.t, u)), mul(f.n, v));
+
+/** A rectangle given in the frame, as a CCW ring in local metres. */
+export function rectUV(f: Frame, u0: number, u1: number, v0: number, v1: number): Ring {
+  return [fromUV(f, u0, v0), fromUV(f, u1, v0), fromUV(f, u1, v1), fromUV(f, u0, v1)];
+}
+
+/** Half-plane v >= c as a big rectangle (1 km) in the frame. */
+export const halfPlaneV = (f: Frame, c: number): Ring => rectUV(f, -1000, 1000, c, c + 1000);
+
+/** Edges of the plot that face this road: within 15 degrees and within 3 m of its near boundary. */
+export function frontEdgesOf(ring: Ring, f: Frame, tolDeg = 15, tolM = 3): number[] {
+  const out: number[] = [];
+  const cosTol = Math.cos((tolDeg * Math.PI) / 180);
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const d = unit(sub(b, a));
+    if (Math.abs(dot(d, f.t)) < cosTol) continue;
+    if (Math.abs(vOf(f, a)) <= tolM && Math.abs(vOf(f, b)) <= tolM) out.push(i);
+  }
+  return out;
+}
+
+export function edgeLength(ring: Ring, i: number): number {
+  return len(sub(ring[(i + 1) % ring.length], ring[i]));
+}
+
+function disc(c: Pt, r: number, n = 16): Ring {
+  return Array.from({ length: n }, (_, k) => {
+    const a = (2 * Math.PI * k) / n;
+    return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)] as Pt;
+  });
+}
+
+/**
+ * LLD buildableFootprint: plot minus an inward strip per edge (each edge its
+ * own distance) and a disc at every reflex vertex. Largest piece; null under 36 m2.
+ */
+export function buildableFootprint(ring: Ring, d: number[]): Ring | null {
+  const r = ccw(ring);
+  const n = r.length;
+  const cut: Ring[] = [];
+  for (let i = 0; i < n; i++) {
+    if (d[i] <= 0) continue;
+    const a = r[i];
+    const b = r[(i + 1) % n];
+    const e = unit(sub(b, a));
+    const inward: Pt = [-e[1], e[0]];
+    const ext = mul(e, 0.001);
+    cut.push([sub(a, ext), add(b, ext), add(add(b, ext), mul(inward, d[i])), add(sub(a, ext), mul(inward, d[i]))]);
+  }
+  for (let i = 0; i < n; i++) {
+    const p = r[(i - 1 + n) % n], c = r[i], q = r[(i + 1) % n];
+    const cross = (c[0] - p[0]) * (q[1] - c[1]) - (c[1] - p[1]) * (q[0] - c[0]);
+    const dd = Math.max(d[(i - 1 + n) % n], d[i]);
+    if (cross < 0 && dd > 0) cut.push(disc(c, dd));
+  }
+  const fp = cut.length ? difference(r, ...cut) : r;
+  return fp && area(fp) >= 36 ? fp : null;
+}
+
+/** Min distance between a plate and a set of plot edges (both directions). */
+export function minDistToEdges(plate: Ring, ring: Ring, edges: number[]): number {
+  let m = Infinity;
+  for (const i of edges) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    for (const p of plate) m = Math.min(m, distToSeg(p, a, b));
+    for (let k = 0; k < plate.length; k++) {
+      const c = plate[k];
+      const d = plate[(k + 1) % plate.length];
+      m = Math.min(m, distToSeg(a, c, d), distToSeg(b, c, d));
+    }
+  }
+  return m;
+}
+
+/** Extent of a ring in the frame. */
+export function boundsUV(f: Frame, r: Ring) {
+  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+  for (const p of r) {
+    const u = uOf(f, p), v = vOf(f, p);
+    u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+  }
+  return { u0, u1, v0, v1 };
+}
+
+/** Total chord length of ring along the line v = c, limited to [ua, ub]. */
+function chord(uv: Pt[], c: number, ua: number, ub: number): number {
+  const xs: number[] = [];
+  for (let i = 0; i < uv.length; i++) {
+    const [u1, v1] = uv[i];
+    const [u2, v2] = uv[(i + 1) % uv.length];
+    if ((v1 <= c && v2 > c) || (v2 <= c && v1 > c)) xs.push(u1 + ((c - v1) / (v2 - v1)) * (u2 - u1));
+  }
+  xs.sort((a, b) => a - b);
+  let L = 0;
+  for (let k = 0; k + 1 < xs.length; k += 2) L += Math.max(0, Math.min(ub, xs[k + 1]) - Math.max(ua, xs[k]));
+  return L;
+}
+
+/**
+ * Cumulative area of `ring ∩ {ua <= u <= ub}` from v0 up to v, sampled every
+ * `step` m. Used only to rank candidates quickly; final plates are clipped exactly.
+ */
+export function areaProfile(f: Frame, ring: Ring, ua: number, ub: number, step = 0.25) {
+  const uv: Pt[] = ring.map((p) => [uOf(f, p), vOf(f, p)]);
+  const { v0, v1 } = boundsUV(f, ring);
+  const n = Math.max(1, Math.ceil((v1 - v0) / step));
+  const cum = new Float64Array(n + 1);
+  let prev = chord(uv, v0 + 1e-9, ua, ub);
+  for (let k = 1; k <= n; k++) {
+    const v = Math.min(v1 - 1e-9, v0 + k * step);
+    const L = chord(uv, v, ua, ub);
+    cum[k] = cum[k - 1] + ((prev + L) / 2) * step;
+    prev = L;
+  }
+  const at = (v: number) => {
+    const x = Math.max(0, Math.min(n, (v - v0) / step));
+    const k = Math.floor(x);
+    return k >= n ? cum[n] : cum[k] + (cum[k + 1] - cum[k]) * (x - k);
+  };
+  return { v0, v1, between: (a: number, b: number) => Math.max(0, at(b) - at(a)) };
+}
+
+/** Largest square side (in the frame's orientation) that fits inside `plate`. */
+export function largestSquare(f: Frame, plate: Ring, maxSide = 60): number {
+  const fits = (s: number) => {
+    const h = s / 2;
+    const shifted = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([du, dv]) =>
+      plate.map((p) => add(p, add(mul(f.t, du), mul(f.n, dv)))),
+    );
+    return intersect(shifted[0], ...shifted.slice(1)) !== null || false;
+  };
+  let lo = 0, hi = maxSide;
+  if (!fits(0.01)) return 0;
+  for (let k = 0; k < 10; k++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}

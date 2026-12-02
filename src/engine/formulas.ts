@@ -1,0 +1,185 @@
+// One pure function per rule formula. Numbers come from src/rules/rules.json
+// (read through the ledger), never typed in here, except where noted.
+import { ledger, parameterDefaults } from '../rules/schema';
+import type { Check, DesignClass, Regime, RuleId, Use } from './types';
+
+const EPS = 1e-6;
+
+type Params = Record<string, unknown>;
+export function paramsOf(id: RuleId): Params {
+  const r = ledger.rules.find((x) => x.id === id);
+  if (!r) throw new Error(`rule ${id} missing from rules.json`);
+  return r.params as Params;
+}
+export const ruleOf = (id: RuleId) => ledger.rules.find((x) => x.id === id)!;
+
+const P = {
+  high: () => paramsOf('R-CLASS-HIGH').highRiseMinHeight as number,
+  xl: () => paramsOf('R-CLASS-XL').extraLargeMinArea as number,
+  perSpace: () => parameterDefaults.parkingAreaPerSpace as number,
+};
+
+export type Status = Check['status'];
+
+/** status for "measured cmp limit", with the LLD §10 tolerance. */
+export function cmp(measured: number, limit: number, c: Check['compare']): 'pass' | 'fail' {
+  if (c === '<=') return measured <= limit + EPS ? 'pass' : 'fail';
+  if (c === '>=') return measured >= limit - EPS ? 'pass' : 'fail';
+  return measured < limit ? 'pass' : 'fail';
+}
+
+export function designHeight(floors: number, floorHeight: number, overrun: number, overrunCounts = true): number {
+  return floors * floorHeight + (overrunCounts ? overrun : 0);
+}
+
+/** R-CLASS-HIGH, R-CLASS-XL. Class is derived, never input. */
+export function classify(height: number, gfa: number): DesignClass {
+  return { highRise: height >= P.high() - EPS, extraLarge: gfa >= P.xl() - EPS };
+}
+
+export function regimeOf(cls: DesignClass): Regime {
+  return cls.highRise || cls.extraLarge ? 'large' : 'small';
+}
+
+/** R-33-road: road width and frontage for a large building, and which regimes exist. */
+export function r33Road(roadWidth: number, frontage: number, gfa: number) {
+  const p = paramsOf('R-33-road');
+  const minRoad = gfa > (p.largeAreaOver as number) ? (p.minRoadOverLargeArea as number) : (p.minRoad as number);
+  const minFrontage = p.minFrontage as number;
+  const roadOk = roadWidth >= minRoad - EPS;
+  const frontOk = frontage >= minFrontage - EPS;
+  const largeExists = roadWidth >= (p.minRoad as number) - EPS && frontOk;
+  return {
+    minRoad,
+    minFrontage,
+    roadOk,
+    frontOk,
+    status: (roadOk && frontOk ? 'pass' : 'fail') as Status,
+    regimes: (largeExists ? ['small', 'large'] : ['small']) as Regime[],
+  };
+}
+
+/** R-55-cl41: road setback, metres from the plot boundary. */
+export function cl41Setback(roadWidth: number, storeys: number, height: number) {
+  const p = paramsOf('R-55-cl41') as {
+    general: { roadUnder: number; fromCentreline: number };
+    tallTrigger: { storeysOver: number; heightOver: number };
+    tallBands: { roadUnder?: number; roadFrom?: number; roadTo?: number; roadOver?: number; fromCentreline?: number; fromBoundaryShareOfWidth?: number; fromBoundary?: number }[];
+  };
+  const tall = storeys > p.tallTrigger.storeysOver || height > p.tallTrigger.heightOver + EPS;
+  const half = roadWidth / 2;
+  let d = 0;
+  if (tall) {
+    const [b1, b2, b3] = p.tallBands;
+    if (roadWidth < b1.roadUnder! - EPS) d = b1.fromCentreline! - half;
+    else if (roadWidth <= b2.roadTo! + EPS) d = roadWidth * b2.fromBoundaryShareOfWidth!;
+    else d = b3.fromBoundary!;
+  } else if (roadWidth < p.general.roadUnder - EPS) {
+    d = p.general.fromCentreline - half;
+  }
+  return { tall, fromBoundary: Math.max(0, d) };
+}
+
+/** Z10-USE-OFFICE / Z10-USE-HOTEL. Condo has no use condition in ย.10. */
+export function useCondition(
+  use: Use,
+  q: { gfa: number; units: number | null; roadWidth: number; nearestStationM: number | null },
+): { applies: boolean; triggered: boolean | null; minRoad: number; station: number; status: Status } {
+  if (use === 'condo') return { applies: false, triggered: false, minRoad: 0, station: 0, status: 'pass' };
+  const p = paramsOf(use === 'office' ? 'Z10-USE-OFFICE' : 'Z10-USE-HOTEL');
+  const minRoad = p.minRoad as number;
+  const station = p.stationWithin as number;
+  const triggered = use === 'office'
+    ? q.gfa > (p.areaOver as number) + EPS
+    : q.units === null ? null : q.units > (p.roomsOver as number);
+  const base = { applies: true, triggered, minRoad, station };
+  if (triggered === false) return { ...base, status: 'pass' };
+  const roadOk = q.roadWidth >= minRoad - EPS;
+  const stationOk = q.nearestStationM !== null && q.nearestStationM <= station + EPS;
+  if (roadOk || stationOk) return { ...base, status: 'pass' };
+  if (triggered === null || q.nearestStationM === null) return { ...base, status: 'manual' };
+  return { ...base, status: 'fail' };
+}
+
+/** R-33-roof: a high-rise needs a clear 10 x 10 m roof deck. */
+export function roofDeck(highRise: boolean, sideA: number, sideB: number) {
+  const min = paramsOf('R-33-roof').minSide as number;
+  return { applies: highRise, min, status: (highRise ? cmp(Math.min(sideA, sideB), min, '>=') : 'off') as Status };
+}
+
+/** R-55-cl33, R-33-cl6, BMA-52-1: required open ground. */
+export function openGroundRule(ruleId: string, use: Use, plotArea: number, largestFloor: number, openGround: number) {
+  const p = paramsOf(ruleId as RuleId);
+  const share = (p.share as number | undefined) ?? (p.shareByUse as Record<Use, number>)[use];
+  const basis = p.basis === 'largestFloor' ? largestFloor : plotArea;
+  const limit = share * basis;
+  return { share, basis: p.basis as string, limit, status: cmp(openGround, limit, '>=') };
+}
+
+/** Z10-OSR + Z10-PLANTED. Surface parking is open but not planted. */
+export function plantedCheck(openGround: number, surfaceParkingSpaces: number, gfa: number, osr = 0.04, plantedShare = 0.5) {
+  const available = openGround - surfaceParkingSpaces * P.perSpace();
+  const required = plantedShare * osr * gfa;
+  return { available, required, status: cmp(available, required, '>=') };
+}
+
+/** R-33-cl4: 6 m from every boundary, basement included. */
+export function basementClearance(aboveGround: number, basement: number) {
+  const d = paramsOf('R-33-cl4').distance as number;
+  return { limit: d, status: cmp(Math.min(aboveGround, basement), d, '>=') };
+}
+
+/** BMA-55: 2 m all round once over 15 m. */
+export function bma55(height: number, minDistance: number) {
+  const p = paramsOf('BMA-55');
+  const limit = height > (p.heightOver as number) + EPS ? (p.distance as number) : 0;
+  return { limit, status: cmp(minDistance, limit, '>=') };
+}
+
+/** PARK-BMA. Required spaces; 'manual' when part of the rule cannot be evaluated. */
+export function parkingFor(use: Use, nonParkingGfa: number, units: number | null) {
+  const p = paramsOf('PARK-BMA');
+  const largeBuilding = nonParkingGfa > (p.largeBuildingOver as number) + EPS;
+  const byArea = Math.ceil(nonParkingGfa / (p.largeBuildingAreaPerSpace as number) - 1e-9);
+  const perUse = (p.perUse as Record<Use, { spacesPerUnit: number } | null>)[use];
+  let spaces = 0;
+  let status: Status = 'pass';
+  if (perUse) {
+    const unitPart = units === null ? null : units * perUse.spacesPerUnit;
+    if (unitPart === null) status = 'manual';
+    spaces = Math.max(largeBuilding ? byArea : 0, unitPart ?? 0);
+  } else if (largeBuilding) {
+    spaces = byArea; // office/hotel: the 1-per-120 floor only (RULES.md, CHALLENGE F.21)
+  } else {
+    status = 'manual';
+  }
+  return { largeBuilding, spaces, area: spaces * P.perSpace(), status };
+}
+
+/** EIA-FLAG: informational. Flagged means an EIA report is needed (manual). */
+export function eiaFlag(units: number | null, gfa: number) {
+  const p = paramsOf('EIA-FLAG');
+  const flag = (units !== null && units >= (p.unitsAtLeast as number)) || gfa >= (p.areaAtLeast as number) - EPS;
+  return { flag, status: (flag || units === null ? 'manual' : 'pass') as Status };
+}
+
+/**
+ * Parking inside the building, counted in floor area: the largest whole
+ * non-parking area F whose total F + parking fits under `total`.
+ * Basis from parameters.parkingBasis.
+ */
+export function splitParking(total: number, use: Use, units: number | null) {
+  const basis = parameterDefaults.parkingBasis as string;
+  const per = P.perSpace();
+  if (basis === 'totalGfa') {
+    const pk = parkingFor(use, total, units);
+    return { flats: Math.floor(total - pk.area), spaces: pk.spaces, area: pk.area, status: pk.status };
+  }
+  let F = Math.floor(total);
+  // Parking is at most ~25% of F, so start low enough and climb; then step down.
+  F = Math.max(0, Math.floor(total / (1 + per / 100)));
+  while (F + 1 + parkingFor(use, F + 1, units).area <= total + EPS) F++;
+  while (F > 0 && F + parkingFor(use, F, units).area > total + EPS) F--;
+  const pk = parkingFor(use, F, units);
+  return { flats: F, spaces: pk.spaces, area: pk.area, status: pk.status };
+}
