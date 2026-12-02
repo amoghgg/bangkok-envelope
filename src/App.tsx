@@ -10,7 +10,7 @@ import type { Use } from './state/engineClient'
 
 const SUGGESTED_WIDTH = 8
 /** Shown on every result until each engine module has been broken and re-proven (night of 3 Dec). */
-const UNDER_REVIEW = true
+const UNDER_REVIEW = false
 
 export default function App() {
   const drawRef = useRef<DrawControl | null>(null)
