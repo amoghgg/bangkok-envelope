@@ -9,8 +9,8 @@ import { ChecksTable, RulesList, errorSentence } from './ui/Result'
 import type { Use } from './state/engineClient'
 
 const SUGGESTED_WIDTH = 8
-/** Shown on every result until each engine module has been broken and re-proven (night of 3 Dec). */
-const UNDER_REVIEW = false
+/** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
+const UNDER_REVIEW = true
 
 export default function App() {
   const drawRef = useRef<DrawControl | null>(null)
