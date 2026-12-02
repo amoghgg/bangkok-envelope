@@ -48,6 +48,12 @@ export interface AppState {
   frontEdges: number[]
   /** User-confirmed right-of-way width of the fronting road; null until confirmed. */
   frontWidth: number | null
+  /** Decision 1: other plot edges the user marked as public roads; width null until confirmed. */
+  sideRoads: { edge: number; width: number | null }[]
+  /** Decision 1: edges the map tiles show a road near (set by the map). */
+  mapRoadEdges: number[]
+  /** Edges the user confirmed have no public road, despite the map. */
+  clearedEdges: number[]
   roads: Road[]
   zone: Zone | null
   /** Why the plot cannot be assessed (outside the demo area, two zones, wrong zone). */
@@ -70,6 +76,14 @@ export interface AppState {
   setPlot(ring: LngLat[] | null): void
   setFrontEdge(i: number | null): void
   setFrontWidth(w: number | null): void
+  addRoadEdge(i: number): void
+  setRoadWidth(i: number, w: number | null): void
+  removeRoadEdge(i: number): void
+  setMapRoadEdges(edges: number[]): void
+  clearRoadEdge(i: number): void
+  /** What the next edge click does: choose the front, or mark another road edge. */
+  pickMode: 'front' | 'road'
+  setPickMode(m: 'front' | 'road'): void
   setUse(u: Use): void
   setAvgFlatSize(m2: number | null): void
   /** Draw the allowed-space solid. */
@@ -86,15 +100,11 @@ function groupFor(ring: LngLat[] | null, edge: number | null): number[] {
   return frontGroup(toLocal(ring).ring, edge)
 }
 
-function deriveRoads(ring: LngLat[] | null, edge: number | null, width: number | null): Road[] {
-  if (!ring || edge === null || width === null) return []
-  // Skeleton: the fronting road line is the clicked plot edge in local metres.
-  // Agent 8 replaces this with the road centre-line read from the tiles.
-  // The frontage is the group of near-collinear edges around the clicked one.
-  // Its chord (first vertex to last) is the road's near boundary; the engine
+/** A road along the edge group `group`: centreline half the width outside the group's chord. */
+function roadAlong(m: [number, number][], group: number[], width: number, fronting: boolean): Road {
+  // The chord (first vertex to last) is the road's near boundary; the engine
   // wants the CENTRELINE (types.ts Road.line), so move it out by half the width.
-  const { ring: m } = toLocal(ring)
-  const vs = groupVertices(frontGroup(m, edge), m.length)
+  const vs = groupVertices(group, m.length)
   const p = m[vs[0]]
   const q = m[vs[vs.length - 1]]
   const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
@@ -105,7 +115,16 @@ function deriveRoads(ring: LngLat[] | null, edge: number | null, width: number |
   if ((cx - p[0]) * nx + (cy - p[1]) * ny > 0) { nx = -nx; ny = -ny } // point away from the plot
   const a: [number, number] = [p[0] + (nx * width) / 2, p[1] + (ny * width) / 2]
   const b: [number, number] = [q[0] + (nx * width) / 2, q[1] + (ny * width) / 2]
-  return [{ line: [a, b], width, widthSource: 'user', fronting: true, edges: frontGroup(m, edge) }]
+  return { line: [a, b], width, widthSource: 'user', fronting, edges: group }
+}
+
+function deriveRoads(ring: LngLat[] | null, edge: number | null, width: number | null, side: AppState['sideRoads'] = []): Road[] {
+  if (!ring || edge === null || width === null) return []
+  const { ring: m } = toLocal(ring)
+  const out = [roadAlong(m, frontGroup(m, edge), width, true)]
+  // Decision 1: each other marked edge with a confirmed width is a road too (never fronting).
+  for (const r of side) if (r.width !== null && r.width > 0) out.push(roadAlong(m, [r.edge], r.width, false))
+  return out
 }
 
 export const useStore = create<AppState>()((set, get) => ({
@@ -114,6 +133,9 @@ export const useStore = create<AppState>()((set, get) => ({
   frontEdge: null,
   frontEdges: [],
   frontWidth: null,
+  sideRoads: [],
+  mapRoadEdges: [],
+  clearedEdges: [],
   roads: [],
   zone: ZONE_Y10,
   zoneNote: null,
@@ -144,7 +166,11 @@ export const useStore = create<AppState>()((set, get) => ({
       plot: ring ? { type: 'Polygon', coordinates: [[...ring, ring[0]]] } : null,
       frontEdge: keepEdge,
       frontEdges: groupFor(ring, keepEdge),
-      roads: deriveRoads(ring, keepEdge, get().frontWidth),
+      // A drag keeps the marked roads; a new plot starts clean.
+      sideRoads: newPlot ? [] : get().sideRoads,
+      mapRoadEdges: newPlot ? [] : get().mapRoadEdges,
+      clearedEdges: newPlot ? [] : get().clearedEdges,
+      roads: deriveRoads(ring, keepEdge, get().frontWidth, newPlot ? [] : get().sideRoads),
       // A new plot (not a drag) clears the old result: the red box stays until
       // the engine returns one for this plot.
       output: ring && z.zone && !newPlot ? get().output : null,
@@ -152,10 +178,35 @@ export const useStore = create<AppState>()((set, get) => ({
     })
   },
   setFrontEdge(i) {
-    set({ frontEdge: i, frontEdges: groupFor(get().plotRing, i), roads: deriveRoads(get().plotRing, i, get().frontWidth) })
+    const fe = groupFor(get().plotRing, i)
+    const side = get().sideRoads.filter((r) => !fe.includes(r.edge))
+    set({ frontEdge: i, frontEdges: fe, sideRoads: side, roads: deriveRoads(get().plotRing, i, get().frontWidth, side) })
   },
   setFrontWidth(w) {
-    set({ frontWidth: w, roads: deriveRoads(get().plotRing, get().frontEdge, w) })
+    set({ frontWidth: w, roads: deriveRoads(get().plotRing, get().frontEdge, w, get().sideRoads) })
+  },
+  addRoadEdge(i) {
+    const s = get()
+    if (s.frontEdges.includes(i) || s.sideRoads.some((r) => r.edge === i)) return
+    const side = [...s.sideRoads, { edge: i, width: null }]
+    set({ sideRoads: side, clearedEdges: s.clearedEdges.filter((e) => e !== i), roads: deriveRoads(s.plotRing, s.frontEdge, s.frontWidth, side) })
+  },
+  setRoadWidth(i, w) {
+    const s = get()
+    const side = s.sideRoads.map((r) => (r.edge === i ? { ...r, width: w !== null && Number.isFinite(w) && w > 0 ? w : null } : r))
+    set({ sideRoads: side, roads: deriveRoads(s.plotRing, s.frontEdge, s.frontWidth, side) })
+  },
+  removeRoadEdge(i) {
+    const s = get()
+    const side = s.sideRoads.filter((r) => r.edge !== i)
+    set({ sideRoads: side, roads: deriveRoads(s.plotRing, s.frontEdge, s.frontWidth, side) })
+  },
+  setMapRoadEdges: (mapRoadEdges) => set({ mapRoadEdges }),
+  pickMode: 'front',
+  setPickMode: (pickMode) => set({ pickMode }),
+  clearRoadEdge(i) {
+    const s = get()
+    if (!s.clearedEdges.includes(i)) set({ clearedEdges: [...s.clearedEdges, i] })
   },
   setUse: (use) => set({ use }),
   setAvgFlatSize: (m2) => set({ avgFlatSize: m2 !== null && Number.isFinite(m2) && m2 > 0 ? m2 : null }),
@@ -182,7 +233,19 @@ export function buildInput(s: AppState): EngineInput | null {
     units: null,
     // Average flat size is a condo input (block 3, 3 Dec); other uses send none.
     avgFlatSize: s.use === 'condo' ? s.avgFlatSize : null,
+    unmarkedRoadNear: unmarkedRoadEdges(s).length > 0,
   }
+}
+
+/**
+ * Decision 1: edges that may face a public road the result does not account for:
+ * edges marked as roads without a confirmed width, and edges the map shows a road
+ * near that are neither the frontage, nor marked, nor cleared by the user.
+ */
+export function unmarkedRoadEdges(s: AppState): number[] {
+  const pending = s.sideRoads.filter((r) => r.width === null).map((r) => r.edge)
+  const fromMap = s.mapRoadEdges.filter((e) => !s.frontEdges.includes(e) && !s.sideRoads.some((r) => r.edge === e) && !s.clearedEdges.includes(e))
+  return [...new Set([...pending, ...fromMap])]
 }
 
 /**
@@ -221,7 +284,8 @@ export function connectEngine(): () => void {
   const unsub = useStore.subscribe((s, p) => {
     if (s.plot !== p.plot || s.roads !== p.roads || s.zone !== p.zone || s.use !== p.use ||
         s.floorHeight !== p.floorHeight || s.overrun !== p.overrun || s.active !== p.active ||
-        s.nearestStationM !== p.nearestStationM || s.avgFlatSize !== p.avgFlatSize) {
+        s.nearestStationM !== p.nearestStationM || s.avgFlatSize !== p.avgFlatSize ||
+        s.sideRoads !== p.sideRoads || s.mapRoadEdges !== p.mapRoadEdges || s.clearedEdges !== p.clearedEdges) {
       schedule()
     }
   })

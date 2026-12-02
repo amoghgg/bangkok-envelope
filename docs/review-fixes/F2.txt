@@ -1,0 +1,19 @@
+# F2 / decision 1, tests written first
+     × a 4 m lane behind the plot lowers design A (the engine takes the minimum)
+     × corner plot (two roads): computed, not blocked; height check needs review naming clauses 45 and 46
+     × a road on the map near an unmarked edge: height check needs review until the user confirms
+     × a height line breach still fails (needs review never hides a fail)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  4 failed | 1 passed (5)
+     × marking edge 3 (north, after normalising) with 4 m sends a second, non-fronting road outside that edge
+     × F2 path: the app with the lane marked offers no more than the engine allows with that lane
+     × removing the edge takes the road away; a new plot clears marked edges
+     × the front edge cannot also be a side road
+     × sets unmarkedRoadNear until the edge is marked or cleared
+     × the front group itself never counts as unmarked
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  6 failed (6)
+# roadsNear.test.ts (4) was written in the same step as edgesNearLines: no separate red run.
+# After: decision1.test 5 passed; roads.test 6 passed; roadsNear.test 4 passed.
+# Review F2 app-path test still FAILS: it expects the app to cap A by a lane it is never told about (no bundled road data). Under decision 1 the app warns from tiles and the user marks the lane; roads.test 'F2 path' shows the cap then applies. Raised with Amogh.
+# Review M5 still FAILS: it expects unsupported-corner-plot; decision 1 says compute conservatively + needs review. Raised with Amogh.

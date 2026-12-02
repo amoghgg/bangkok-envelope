@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
-import { connectEngine, useStore } from './state/store'
+import { connectEngine, useStore, unmarkedRoadEdges } from './state/store'
 import { areaText } from './ui/format'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
@@ -33,6 +33,9 @@ export default function App() {
   const avgFlatSize = useStore((s) => s.avgFlatSize)
   const overrun = useStore((s) => s.overrun)
   const zone = useStore((s) => s.zone)
+  const sideRoads = useStore((s) => s.sideRoads)
+  const pickMode = useStore((s) => s.pickMode)
+  const flagged = useStore((s) => unmarkedRoadEdges(s).filter((e) => !s.sideRoads.some((r) => r.edge === e)))
   const [isTop, setIsTop] = useState(true)
 
   useEffect(() => (drawReady ? camera.onPitch(setIsTop) : undefined), [drawReady])
@@ -107,6 +110,39 @@ export default function App() {
         </label>{' '}
         {frontWidth === null && (
           <button type="button" onClick={() => applyWidth(String(SUGGESTED_WIDTH))}>Use suggested {SUGGESTED_WIDTH} m</button>
+        )}
+        {frontEdge !== null && frontWidth !== null && (
+          <section aria-label="Other roads at this plot" style={{ margin: '10px 0' }}>
+            <p style={{ margin: '0 0 4px' }}>
+              Other public roads at this plot (the height line uses the lowest over all of them):
+            </p>
+            {sideRoads.length === 0 && <p style={{ margin: '0 0 4px', color: '#555' }}>None marked.</p>}
+            {sideRoads.map((r) => (
+              <p key={r.edge} style={{ margin: '0 0 4px' }}>
+                <label>
+                  Edge {r.edge + 1}, right-of-way width (m){' '}
+                  <input type="number" min={0} step={0.1} placeholder="confirm" defaultValue={r.width ?? ''} style={{ width: 70 }}
+                    onChange={(e) => useStore.getState().setRoadWidth(r.edge, e.target.value === '' ? null : Number(e.target.value))} />
+                </label>{' '}
+                <button type="button" onClick={() => useStore.getState().removeRoadEdge(r.edge)}>Remove</button>
+                {r.width === null && <span style={{ color: '#8a5a00' }}> width not confirmed: height check needs review</span>}
+              </p>
+            ))}
+            <button type="button" aria-pressed={pickMode === 'road'} onClick={() => useStore.getState().setPickMode(pickMode === 'road' ? 'front' : 'road')}>
+              {pickMode === 'road' ? 'Click a plot edge on the map (or click here to cancel)' : 'Mark another road edge'}
+            </button>
+            {flagged.length > 0 && (
+              <div role="alert" style={{ color: '#8a5a00', marginTop: 6 }}>
+                {flagged.map((e) => (
+                  <p key={e} style={{ margin: '0 0 4px' }}>
+                    The map shows a road along edge {e + 1} (dashed amber). The height check needs review until you mark it or confirm there is no public road there.{' '}
+                    <button type="button" onClick={() => useStore.getState().addRoadEdge(e)}>Mark as road</button>{' '}
+                    <button type="button" onClick={() => useStore.getState().clearRoadEdge(e)}>No public road here</button>
+                  </p>
+                ))}
+              </div>
+            )}
+          </section>
         )}
         <p>
           <label>

@@ -11,7 +11,9 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { createDraw, type DrawControl } from './draw'
 import { useStore, type AppState } from '../state/store'
-import { toLngLat } from '../state/localFrame'
+import { toLngLat, toLocal } from '../state/localFrame'
+import { edgesNearLines } from '../state/roadsNear'
+import { unmarkedRoadEdges } from '../state/store'
 import polygonClipping from 'polygon-clipping'
 import { createEnvelopeOverlay, type EnvelopeOverlay } from './envelopeLayer'
 
@@ -88,9 +90,13 @@ function addContextBuildings(map: MlMap) {
 function addOwnLayers(map: MlMap) {
   map.addSource('plot', { type: 'geojson', data: EMPTY })
   map.addSource('front-edge', { type: 'geojson', data: EMPTY })
+  map.addSource('side-roads', { type: 'geojson', data: EMPTY })
   map.addSource('design-floors', { type: 'geojson', data: EMPTY })
   map.addLayer({ id: 'plot-fill', type: 'fill', source: 'plot', paint: { 'fill-color': '#f2c94c', 'fill-opacity': 0.25 } })
   map.addLayer({ id: 'front-edge', type: 'line', source: 'front-edge', paint: { 'line-color': '#d0021b', 'line-width': 6 } })
+  // Decision 1: other marked road edges (solid dark red) and edges the map shows a road near (dashed amber).
+  map.addLayer({ id: 'side-roads', type: 'line', source: 'side-roads', filter: ['==', ['get', 'kind'], 'marked'], paint: { 'line-color': '#7a0012', 'line-width': 5 } })
+  map.addLayer({ id: 'side-roads-flagged', type: 'line', source: 'side-roads', filter: ['==', ['get', 'kind'], 'flagged'], paint: { 'line-color': '#c77700', 'line-width': 5, 'line-dasharray': [1.5, 1] } })
   map.addLayer({
     id: 'design-floors',
     type: 'fill-extrusion',
@@ -151,6 +157,36 @@ function frontGeoJSON(s: AppState): GeoJSON.FeatureCollection {
     type: 'FeatureCollection',
     features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: vs.map((i) => r[i]) } }],
   }
+}
+
+function sideRoadsGeoJSON(s: AppState): GeoJSON.FeatureCollection {
+  if (!s.plotRing) return EMPTY
+  const r = s.plotRing
+  const edge = (i: number, kind: string): GeoJSON.Feature => ({ type: 'Feature', properties: { kind }, geometry: { type: 'LineString', coordinates: [r[i], r[(i + 1) % r.length]] } })
+  return {
+    type: 'FeatureCollection',
+    features: [
+      ...s.sideRoads.filter((x) => x.edge < r.length).map((x) => edge(x.edge, 'marked')),
+      ...unmarkedRoadEdges(s).filter((i) => i < r.length && !s.sideRoads.some((x) => x.edge === i)).map((i) => edge(i, 'flagged')),
+    ],
+  }
+}
+
+/** Decision 1: plot edges with a mapped road (OpenMapTiles transportation layer) running along them. */
+function detectMapRoads(map: MlMap, ring: [number, number][]): number[] {
+  const src = Object.entries(map.getStyle().sources).find(([, s]) => s.type === 'vector')?.[0]
+  if (!src) return []
+  const lines: [number, number][][] = []
+  for (const f of map.querySourceFeatures(src, { sourceLayer: 'transportation' })) {
+    const cls = String(f.properties?.class ?? '')
+    if (['path', 'track', 'rail', 'transit', 'ferry', 'aerialway', 'pier'].includes(cls)) continue
+    const g = f.geometry
+    if (g.type === 'LineString') lines.push(g.coordinates as [number, number][])
+    else if (g.type === 'MultiLineString') for (const c of g.coordinates) lines.push(c as [number, number][])
+  }
+  if (!lines.length) return []
+  const plot = toLocal(ring)
+  return edgesNearLines(plot.ring as [number, number][], lines.map((l) => toLocal(l, plot.origin).ring as [number, number][]))
 }
 
 /** Index of the plot edge within `tol` pixels of the click, else null. */
@@ -229,6 +265,12 @@ export default function MapView({ onReady }: MapViewProps) {
         const render = (s: AppState, p?: AppState) => {
           if (!p || s.plot !== p.plot) setData(m, 'plot', s.plot ? { type: 'Feature', properties: {}, geometry: s.plot } : EMPTY)
           if (!p || s.plotRing !== p.plotRing || s.frontEdges !== p.frontEdges) setData(m, 'front-edge', frontGeoJSON(s))
+          if (!p || s.plotRing !== p.plotRing || s.frontEdges !== p.frontEdges || s.sideRoads !== p.sideRoads || s.mapRoadEdges !== p.mapRoadEdges || s.clearedEdges !== p.clearedEdges) setData(m, 'side-roads', sideRoadsGeoJSON(s))
+          if (s.plotRing && (!p || s.plotRing !== p.plotRing)) {
+            const ring = s.plotRing
+            const run = () => { if (useStore.getState().plotRing === ring) useStore.getState().setMapRoadEdges(detectMapRoads(m, ring)) }
+            if (m.areTilesLoaded()) run(); else m.once('idle', run)
+          }
           if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing) {
             setData(m, 'design-floors', floorsGeoJSON(s))
           }
@@ -244,7 +286,9 @@ export default function MapView({ onReady }: MapViewProps) {
           if (!s.plotRing || !draw) return
           if (performance.now() - draw.lastFinishAt() < 400) return // the click that closed the polygon
           const i = pickEdge(m, s.plotRing, e.point)
-          if (i !== null) s.setFrontEdge(i)
+          if (i === null) return
+          if (s.pickMode === 'road') { s.addRoadEdge(i); s.setPickMode('front') }
+          else s.setFrontEdge(i)
         })
       })
     })

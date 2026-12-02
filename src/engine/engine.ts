@@ -74,6 +74,8 @@ export interface Options {
   use: Use;
   units: number | null;
   avgFlatSize?: number | null;
+  /** Decision 1: the map shows a road near an edge the user has not marked or cleared. */
+  unmarkedRoadNear?: boolean;
   nearestStationM: number | null;
   zone?: Input['zone'];
   floorHeight?: number;
@@ -104,6 +106,7 @@ export interface Site {
   use: Use;
   units: number | null;
   avgFlatSize: number | null;
+  unmarkedRoadNear: boolean;
   nearestStationM: number | null;
   zone: Input['zone'];
   fh: number;
@@ -220,7 +223,7 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
 
   const site: Site = {
     ring, plotArea, roads, frames, front, frontRoad, frontEdges, otherEdges, frontage,
-    use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
+    use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, unmarkedRoadNear: o.unmarkedRoadNear ?? false, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
     regimes, largeSkippedBy, regime,
     capacity: { byEnvelope: 0, byFar: 0, byClass: null, binding: 'FAR' },
     heightAtV, heightOf, floorsAtV, faceForFloors, faceForHeight, lineHeightOf, limitAt, toWorld: cf.toWorld,
@@ -445,10 +448,20 @@ export function runChecks(s: Site, m: Measure): Check[] {
         test(id, `Road setback from the boundary (road ${fmt(w, 1)} m)`, m.frontDist, sb.fromBoundary, 'm', '>=');
         break;
       }
-      case 'R-55-cl44':
-        if (PRM.overrunPosition() !== 'wholeTopFloor') row(id, 'Height within 2 x distance to the far side of the road (overrun position not modelled: top slab checked)', 'manual', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
-        else test(id, 'Height within 2 x distance to the far side of the road', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
+      case 'R-55-cl44': {
+        // Decision 1: the line is the lowest over every road given (limitAt). Several
+        // roads, or a road on the map the user has not marked, leave a pass for review.
+        const roadsText = s.roads.length > 1 ? `the lowest over ${s.roads.length} roads` : 'the road';
+        const base = `Height within 2 x distance to the far side of ${roadsText}`;
+        const why = [
+          s.roads.length > 1 && 'needs review: clauses 45 and 46 may allow more (corner or two-road plot, computed conservatively)',
+          s.unmarkedRoadNear && 'needs review: the map shows a road near an unmarked edge; mark it or confirm there is none',
+        ].filter(Boolean).join('; ');
+        if (PRM.overrunPosition() !== 'wholeTopFloor') row(id, `${base} (overrun position not modelled: top slab checked)`, 'manual', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
+        else if (why && cmp(m.heightLine.measured, m.heightLine.limit, '<=') === 'pass') row(id, `${base}; ${why}`, 'manual', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
+        else test(id, why ? `${base}; ${why}` : base, m.heightLine.measured, m.heightLine.limit, 'm', '<=');
         break;
+      }
       case 'R-55-cl33': {
         const g = openGroundRule(id, s.use, s.plotArea, m.largestFloor, m.openGround);
         test(id, `Open ground at least ${fmt(g.share * 100)}% of the largest floor`, m.openGround, g.limit, 'm2', '>=');
@@ -999,7 +1012,7 @@ export function compute(input: Input): EngineResult {
   const open = input.plot.coordinates[0].slice(0, -1) as LngLat[];
   const { ring, origin } = toLocal(open);
   const out = computeLocal(ring, input.roads, {
-    use: input.use, units: input.units, avgFlatSize: input.avgFlatSize ?? null, nearestStationM: input.nearestStationM, zone: input.zone,
+    use: input.use, units: input.units, avgFlatSize: input.avgFlatSize ?? null, unmarkedRoadNear: input.unmarkedRoadNear ?? false, nearestStationM: input.nearestStationM, zone: input.zone,
     floorHeight: input.floorHeight, overrun: input.overrun, active: input.active,
   });
   return { ...out, origin };

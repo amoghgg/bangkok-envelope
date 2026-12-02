@@ -1,0 +1,40 @@
+// Decision 1 (3 Dec): plot edges with a road on the map running along them, so
+// the app can warn when an edge may face a public road the user has not marked.
+type P = [number, number]
+
+/**
+ * Edge i is flagged when the road passes within `tol` metres of the middle
+ * 80% of the edge on its outside, roughly parallel to it (within 30 degrees).
+ * Lines are polylines in the same local metres as the ring.
+ */
+export function edgesNearLines(ring: P[], lines: P[][], tol = 12): number[] {
+  const out: number[] = []
+  const n = ring.length
+  for (let i = 0; i < n; i++) {
+    const a = ring[i], b = ring[(i + 1) % n]
+    const dx = b[0] - a[0], dy = b[1] - a[1]
+    const L = Math.hypot(dx, dy)
+    if (L < 1) continue
+    const t: P = [dx / L, dy / L]
+    let hit = false
+    for (const line of lines) {
+      for (let k = 0; k + 1 < line.length && !hit; k++) {
+        const p = line[k], q = line[k + 1]
+        const sx = q[0] - p[0], sy = q[1] - p[1]
+        const sl = Math.hypot(sx, sy)
+        if (sl < 0.1) continue
+        if (Math.abs((sx * t[0] + sy * t[1]) / sl) < Math.cos((30 * Math.PI) / 180)) continue
+        const steps = Math.max(1, Math.ceil(sl / 2))
+        for (let j = 0; j <= steps && !hit; j++) {
+          const x = p[0] + (sx * j) / steps, y = p[1] + (sy * j) / steps
+          const along = ((x - a[0]) * t[0] + (y - a[1]) * t[1]) / L
+          const off = Math.abs((x - a[0]) * t[1] - (y - a[1]) * t[0])
+          if (along >= 0.1 && along <= 0.9 && off <= tol) hit = true
+        }
+      }
+      if (hit) break
+    }
+    if (hit) out.push(i)
+  }
+  return out
+}

@@ -18,5 +18,6 @@ export default defineConfig({
   ],
   define: { __BUILD_COMMIT__: JSON.stringify(commit), __BUILD_BRANCH__: JSON.stringify(branch) },
   worker: { format: 'es' },
-  test: { environment: 'node' },
+  // 30 s: the 72-bearing sweeps take ~1 s alone but over 5 s when the whole suite runs in parallel.
+  test: { environment: 'node', testTimeout: 30_000 },
 })

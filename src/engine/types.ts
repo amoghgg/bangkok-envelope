@@ -85,6 +85,9 @@ export interface Input {
    *  its own flat count from its own flat area: ceil(flat area / size).
    *  null = not given. Takes precedence over `units` when set. */
   avgFlatSize?: number | null;
+  /** ADDED (decision 1). The map tiles show a road near a plot edge the user has
+   *  neither marked as a road nor cleared. The height check then needs review. */
+  unmarkedRoadNear?: boolean;
 }
 
 export interface AppliedRule {
