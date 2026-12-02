@@ -28,6 +28,7 @@ export default function App() {
   const shownDesign = useStore((s) => s.shownDesign)
   const zoneNote = useStore((s) => s.zoneNote)
   const floorHeight = useStore((s) => s.floorHeight)
+  const showEnvelope = useStore((s) => s.showEnvelope)
   const overrun = useStore((s) => s.overrun)
   const zone = useStore((s) => s.zone)
   const [isTop, setIsTop] = useState(true)
@@ -156,6 +157,14 @@ export default function App() {
           <p style={{ fontSize: 13 }}>
             Capacity: FAR allows {Math.round(output.capacity.byFar).toLocaleString('en-GB')} m2
             {output.capacity.byClass !== null && <>, but this road allows under 10,000 m2</>}; the allowed space could hold about {Math.round(output.capacity.byEnvelope).toLocaleString('en-GB')} m2. Binding: {output.capacity.binding}.
+          </p>
+        )}
+        {output?.mesh && (
+          <p>
+            <label>
+              <input type="checkbox" checked={showEnvelope} onChange={(e) => useStore.getState().setShowEnvelope(e.target.checked)} />{' '}
+              Show the allowed space (translucent blue): the most the rules allow for design A's size class
+            </label>
           </p>
         )}
         {design && <ChecksTable checks={design.checks} />}

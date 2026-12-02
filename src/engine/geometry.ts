@@ -40,6 +40,17 @@ export function intersect(a: Ring, ...b: Ring[]): Ring | null {
   }
 }
 
+/** Every piece of a ∩ b... (outer rings only, CCW, open). */
+export function intersectAll(a: Ring, ...b: Ring[]): Ring[] {
+  try {
+    return polygonClipping.intersection(pc(a), ...b.map(pc))
+      .map((poly) => ccw(poly[0].slice(0, -1) as Ring))
+      .filter((r) => area(r) > 1e-6);
+  } catch {
+    return [];
+  }
+}
+
 export function difference(a: Ring, ...b: Ring[]): Ring | null {
   try {
     return largest(polygonClipping.difference(pc(a), ...b.map(pc)));

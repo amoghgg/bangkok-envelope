@@ -13,6 +13,7 @@ import { createDraw, type DrawControl } from './draw'
 import { useStore, type AppState } from '../state/store'
 import { toLngLat } from '../state/localFrame'
 import polygonClipping from 'polygon-clipping'
+import { createEnvelopeOverlay, type EnvelopeOverlay } from './envelopeLayer'
 
 export const STYLE_URLS = [
   'https://tiles.openfreemap.org/styles/liberty',
@@ -185,6 +186,7 @@ export default function MapView({ onReady }: MapViewProps) {
     let map: MlMap | null = null
     let draw: DrawControl | null = null
     let unsub: (() => void) | null = null
+    let envelope: EnvelopeOverlay | null = null
     let cancelled = false
 
     loadStyle().then((loaded) => {
@@ -206,6 +208,8 @@ export default function MapView({ onReady }: MapViewProps) {
       })
       map = m
       mapRef = m
+      // ?debug exposes the map for the scripted browser checks (docs/night).
+      if (new URLSearchParams(location.search).has('debug')) (window as unknown as { __map: MlMap }).__map = m
       m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
 
       m.on('load', () => {
@@ -220,12 +224,16 @@ export default function MapView({ onReady }: MapViewProps) {
         // Keep the fronting-edge highlight above Terra Draw's outline.
         m.moveLayer('front-edge')
         readyRef.current(draw)
+        envelope = createEnvelopeOverlay(m)
 
         const render = (s: AppState, p?: AppState) => {
           if (!p || s.plot !== p.plot) setData(m, 'plot', s.plot ? { type: 'Feature', properties: {}, geometry: s.plot } : EMPTY)
           if (!p || s.plotRing !== p.plotRing || s.frontEdges !== p.frontEdges) setData(m, 'front-edge', frontGeoJSON(s))
           if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing) {
             setData(m, 'design-floors', floorsGeoJSON(s))
+          }
+          if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope) {
+            envelope?.set(s.output?.mesh ?? null, s.output?.origin ?? null, s.showEnvelope)
           }
         }
         render(useStore.getState())
@@ -244,6 +252,7 @@ export default function MapView({ onReady }: MapViewProps) {
     return () => {
       cancelled = true
       unsub?.()
+      envelope?.remove()
       draw?.stop()
       map?.remove()
       mapRef = null

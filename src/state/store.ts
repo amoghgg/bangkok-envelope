@@ -69,6 +69,9 @@ export interface AppState {
   setFrontEdge(i: number | null): void
   setFrontWidth(w: number | null): void
   setUse(u: Use): void
+  /** Draw the allowed-space solid. */
+  showEnvelope: boolean
+  setShowEnvelope(v: boolean): void
   setFloorHeight(h: number): void
   setOverrun(h: number): void
   setShownDesign(d: 'A' | 'B' | 'none'): void
@@ -151,6 +154,8 @@ export const useStore = create<AppState>()((set, get) => ({
     set({ frontWidth: w, roads: deriveRoads(get().plotRing, get().frontEdge, w) })
   },
   setUse: (use) => set({ use }),
+  showEnvelope: true,
+  setShowEnvelope: (showEnvelope) => set({ showEnvelope }),
   setFloorHeight: (floorHeight) => set({ floorHeight }),
   setOverrun: (overrun) => set({ overrun }),
   setShownDesign: (shownDesign) => set({ shownDesign }),

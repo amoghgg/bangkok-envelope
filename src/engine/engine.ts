@@ -31,6 +31,7 @@ import {
   frontEdgesOf,
   halfPlaneV,
   intersect,
+  intersectAll,
   largestSquare,
   minDistToEdges,
   rectUV,
@@ -38,6 +39,7 @@ import {
   type Frame,
 } from './geometry';
 import { toLocal, type LngLat } from './project';
+import earcut from 'earcut';
 import type {
   AppliedRule,
   Check,
@@ -633,6 +635,95 @@ function goalOf(c: Candidate, role: 'A' | 'B', A?: Candidate): string {
   return `Most planted ground within 10% of A's area: ${base}.`;
 }
 
+// --------------------------------------------------------------------- mesh
+
+/** A linear height function h(p) = a·p + b over the plan. */
+interface Plane { a: [number, number]; b: number }
+
+function planesOf(s: Site, regime: Regime): Plane[] {
+  const ratio = paramsOf('R-55-cl44').ratio as number;
+  const planes: Plane[] = s.frames.map((f) => ({
+    // ratio * (n·(p - o) + width)
+    a: [ratio * f.n[0], ratio * f.n[1]],
+    b: ratio * (f.width - (f.n[0] * f.o[0] + f.n[1] * f.o[1])),
+  }));
+  if (regime === 'small') planes.push({ a: [0, 0], b: PRM.highRiseMin() });
+  return planes;
+}
+
+const hAt = (pl: Plane, p: [number, number]) => pl.a[0] * p[0] + pl.a[1] * p[1] + pl.b;
+
+/** Half-plane { p : g(p) <= 0 } for g = c·p + d, as a big rectangle; null = everywhere / nowhere. */
+function halfPlaneLE(c: [number, number], d: number): Ring | 'all' | 'none' {
+  const L = Math.hypot(c[0], c[1]);
+  if (L < 1e-12) return d <= 1e-9 ? 'all' : 'none';
+  const u: [number, number] = [c[0] / L, c[1] / L];
+  const t: [number, number] = [-u[1], u[0]];
+  const p0: [number, number] = [(-d * u[0]) / L, (-d * u[1]) / L];
+  const B = 1e4;
+  const P = (s: number, k: number): [number, number] => [p0[0] + t[0] * s - u[0] * k, p0[1] + t[1] * s - u[1] * k];
+  return [P(-B, 0), P(B, 0), P(B, B), P(-B, B)].reverse() as Ring;
+}
+
+/**
+ * LLD envelopeMesh: the allowed space over a class's footprint. Top = the
+ * minimum of the road planes (and the flat 23 m cap in the small class): one
+ * exactly planar piece per plane, triangulated with earcut; walls down to z 0
+ * with a vertex wherever the governing plane changes along an edge.
+ * Positions are local metres (x east, y north, z up).
+ */
+export function envelopeMesh(s: Site, regime: Regime): { positions: Float32Array; indices: Uint32Array } | null {
+  const rs = s.regime[regime];
+  if (!rs) return null;
+  const fp = rs.footprint;
+  const planes = planesOf(s, regime);
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const top = (p: [number, number]) => Math.min(...planes.map((pl) => hAt(pl, p)));
+
+  planes.forEach((pi, i) => {
+    const cuts: Ring[] = [];
+    let empty = false;
+    planes.forEach((pj, j) => {
+      if (i === j || empty) return;
+      // piece_i: h_i <= h_j  <=>  (a_i - a_j)·p + (b_i - b_j) <= 0; ties go to the lower index.
+      const hp = halfPlaneLE([pi.a[0] - pj.a[0], pi.a[1] - pj.a[1]], pi.b - pj.b - (j < i ? 1e-9 : 0));
+      if (hp === 'none') empty = true;
+      else if (hp !== 'all') cuts.push(hp);
+    });
+    if (empty) return;
+    for (const piece of cuts.length ? intersectAll(fp, ...cuts) : [fp]) {
+      const base = pos.length / 3;
+      const flat: number[] = [];
+      for (const p of piece) {
+        flat.push(p[0], p[1]);
+        pos.push(p[0], p[1], hAt(pi, p));
+      }
+      for (const k of earcut(flat)) idx.push(base + k);
+    }
+  });
+
+  // Walls: each footprint edge, split where two planes cross along it.
+  for (let e = 0; e < fp.length; e++) {
+    const A = fp[e];
+    const B = fp[(e + 1) % fp.length];
+    const ts = new Set<number>([0, 1]);
+    for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) {
+      const gA = hAt(planes[i], A) - hAt(planes[j], A);
+      const gB = hAt(planes[i], B) - hAt(planes[j], B);
+      if (gA * gB < 0) ts.add(gA / (gA - gB));
+    }
+    const pts = [...ts].sort((x, y) => x - y).map((t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t] as [number, number]);
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const p = pts[k], q = pts[k + 1];
+      const b = pos.length / 3;
+      pos.push(p[0], p[1], 0, q[0], q[1], 0, q[0], q[1], top(q), p[0], p[1], top(p));
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+  }
+  return { positions: new Float32Array(pos), indices: new Uint32Array(idx) };
+}
+
 // ------------------------------------------------------------------ compute
 
 export interface Rejected {
@@ -714,7 +805,8 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   return {
     rules: appliedRules(s, bestRejected),
     footprint: s.regime.small.footprint,
-    mesh: null,
+    // The allowed space of design A's class (the small class when nothing is offered).
+    mesh: envelopeMesh(s, picked[0]?.regime ?? 'small'),
     capacity: s.capacity,
     designs,
     requestId: 0,
