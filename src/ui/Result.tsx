@@ -1,3 +1,4 @@
+import { assumptionEmptySentence } from '../engine/display'
 // Plain result panel: the reason when nothing is offered, the checks of the
 // shown design, and the rules that apply. Agent 9 restyles this in src/ui/.
 import { parameterDefaults } from '../rules/schema'
@@ -62,6 +63,9 @@ export function RulesList({ rules }: { rules: AppliedRule[] }) {
 
 export function errorSentence(o: EngineOutput): string | null {
   if (!o.error) return null
+  // S7: emptied by a design assumption, not by a rule.
+  const byAssumption = assumptionEmptySentence(o)
+  if (byAssumption) return byAssumption
   // Pillar 1d: name the rule the largest candidate fails, and what to change.
   if (o.error === 'no-legal-design' && o.rejected) {
     const fails = o.rejected.checks.filter((k) => k.status === 'fail').map((k) => k.label)

@@ -80,6 +80,19 @@ export function capacitySentence(c: { byEnvelope: number; byFar: number; byClass
  * is an error the panel already explains in its own words.
  * `far` defaults to the ย.10 figure in rules.json.
  */
+/**
+ * S7 (review 2): a result emptied only by a design assumption never says "nothing can be built". It
+ * names the assumption, says it is not law, and what would change it. null when a rule did it.
+ */
+export function assumptionEmptySentence(out: { error: string | null; rejected?: unknown; assumptionDrops?: { minFloorPlate: number; maxSlenderness: number } }): string | null {
+  const d = out.assumptionDrops
+  if (out.error !== 'no-legal-design' || out.rejected || !d || d.minFloorPlate + d.maxSlenderness === 0) return null
+  const parts: string[] = []
+  if (d.minFloorPlate > 0) parts.push(`floor plates of ${text(parameterDefaults.minFloorPlate as number, 0)} m2 or more`)
+  if (d.maxSlenderness > 0) parts.push(`height at most ${text(parameterDefaults.maxSlenderness as number, 1)} x the narrowest plate width`)
+  return `No design meets the tool's design assumption of ${parts.join(' and ')}. That is a design assumption, not law: no rule rules this plot out. A wider plot, or a smaller assumed minimum, would change it.`
+}
+
 /** Group A2 (3 Dec): FAR's own figure and the share of it Design A uses; no estimates. */
 export function farUseSentence(byFar: number, gfaA: number): string {
   return `FAR alone would allow ${areaText(byFar)} m2; Design A uses ${Math.round((gfaA / byFar) * 100)}% of it.`
@@ -128,7 +141,7 @@ export function siteSentence(
   far = paramsOf('Z10-FAR').far as number,
 ): string | null {
   if (out.error === 'no-footprint') return 'Nothing can be built on this plot: the road setback and the boundary distances leave no ground.';
-  if (out.error === 'no-legal-design') return 'Nothing can be built on this plot: no design passes every rule.';
+  if (out.error === 'no-legal-design') return assumptionEmptySentence(out as never) ?? 'Nothing can be built on this plot: no design passes every rule.';
   if (out.error) return null;
   // Group A: name what stops Design A from being larger (the rules a larger variant breaks).
   const A = out.designs?.[0]
