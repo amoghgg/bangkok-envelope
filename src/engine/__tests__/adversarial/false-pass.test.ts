@@ -30,6 +30,31 @@ describe('F1 parking that cannot fit in the building is reported as pass', () =>
       if (d.parking.area > d.gfa) expect(row.status).not.toBe('pass')
     }
   })
+  // Restored (review 2, (1) f687d40): the original flat-count path. 150 flats entered on the 50 x 40 plot:
+  // every offered design holds 150 flats of 60 m2 or more beside its parking, and requires at least
+  // 150 spaces; the requirement is checked as a value.
+  it('150 flats entered: every offered design has room for them and requires at least one space each', () => {
+    const o = computeLocal(rect(50, 40), [road(8)], { use: 'condo', units: 150, nearestStationM: null, overrun: 3 })
+    for (const d of o.designs) {
+      expect(d.gfa - d.parking.area).toBeGreaterThanOrEqual(150 * 60)
+      expect(d.parking.required).toBeGreaterThanOrEqual(150)
+      expect(d.parking.provided).toBeGreaterThanOrEqual(d.parking.required)
+    }
+  })
+  // Restored (review 2): with an average flat size the requirement itself is right, as a value: the larger
+  // of one space per flat of 60 m2 or more (S6 ruling) and, over 2,000 m2, one per 120 m2 of non-parking area.
+  it('with an average flat size, the parking required is the ruled figure', () => {
+    for (const a of [20, 30, 59, 60, 80, 120]) {
+      const o = computeLocal(rect(50, 40), [road(8)], { use: 'condo', units: null, avgFlatSize: a, nearestStationM: null, overrun: 3 })
+      for (const d of o.designs) {
+        const nonParking = d.gfa - d.parking.area
+        const perFlat = a >= 60 ? Math.ceil(nonParking / a - 1e-9) : 0
+        const perArea = d.gfa > 2000 ? Math.ceil(nonParking / 120 - 1e-9) : 0
+        expect(d.parking.required, `flat ${a} m2, design ${d.id}`).toBe(Math.max(perFlat, perArea))
+        expect(d.parking.provided, `flat ${a} m2, design ${d.id}`).toBeGreaterThanOrEqual(d.parking.required)
+      }
+    }
+  })
   // Ruling 4 (3 Dec), option (b): the count follows the flat area, so the search shrinks the
   // flats until parking fits (hand check in docs/REVIEW-FIXES.md). Assert, for an average flat
   // size: parking provided equals parking required for every offered design; parking is
