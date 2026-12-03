@@ -93,3 +93,7 @@ per-plot assertions, nothing dropped, sampled or skipped.
   300: more than 100 named (at least 101). Per job: at least 34 (a third of
   101 rounded up).
 - Everything else runs in the check job with typecheck, build and smoke.
+
+## D16 Reviewer tests change only through docs/review-requests.md (4 Dec)
+The builder never edits a reviewer test, even after a ruling; it writes the
+needed change in docs/review-requests.md and the reviewer makes it.

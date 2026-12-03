@@ -64,6 +64,7 @@ handoff/2026-12-03-provenance.md.
 | 50 Cases reported unmerged while inside night-work and live | the builder session, on its own check | Surfaced while doing the owner's request (06:39:08 "Show me the diff of cases-overrun-3m against night-work"). The builder found and reported it first, 06:46:58: "The… |
 | 51 "Design A is the true maximum" was wrong | the reviewer (N1), then measured by the 200-plot check Amogh ordered | docs/review/verdict-3.md note N1; docs/review-fixes/finer-search-200.txt and .jsonl |
 | 52 Two tests shortened to get past a time-out | me (the builder session), on its own check | Reverted before deploying, before the owner asked; 5e7e8a7 has the full tests |
+| 53 A reviewer test edited beyond its ruling (ae7e565) | Amogh, when he asked for the two "ruling:" edits to be listed | docs/REVIEW-3-FIXES.md; docs/review-requests.md item 1 |
 
 ## Rules the research missed
 1. Roof deck. A high-rise needs a clear 10 x 10 m roof deck
@@ -302,3 +303,9 @@ The repo is the source of truth.
     raises only the per-batch time-out. Found by the agent itself. The time-out
     came from a real speed problem (seed 110: a 51 s result, a 187 s limit), now
     tracked as its own task.
+53. Commit ae7e565 added a line to the reviewer's S3 test (second-pass.test.ts)
+    under the V2 ruling, which named only the V2 test. The edit did not weaken
+    the test (its assertion is unchanged), but it went beyond what the ruling
+    named. Found when Amogh asked for the two "ruling:" edits to be listed. Kept
+    by his ruling; the reviewer adopts the line as its own. From 4 Dec reviewer
+    tests change only through docs/review-requests.md.
