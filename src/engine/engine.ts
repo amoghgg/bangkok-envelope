@@ -709,14 +709,17 @@ export interface SearchResolution {
   /** Search fix (ruling 4 Dec): a plate that fails only open-ground / area rules, while the next smaller
    *  step of the same plate passes, is solved for the plate that just fits (bisection of that scale). */
   refine?: boolean;
+  /** Ruling (4 Dec): TIE_PREFERENCE orders near-equal designs (off = the old order: lower building first). */
+  tiePreference?: boolean;
 }
+const LEGACY_PODIUMS = [2, 3, 4, 5, 6];
 /** The search before the 4 Dec fix: podiums of 2 to 6 floors, whole steps only. Kept for comparison. */
 export const LEGACY_RESOLUTION: SearchResolution = {
-  widths: WIDTHS, depths: DEPTHS, podiumFloors: [2, 3, 4, 5, 6], towerWidths: [1, WIDTHS[2]], prune: true,
+  widths: WIDTHS, depths: DEPTHS, podiumFloors: LEGACY_PODIUMS, towerWidths: [1, WIDTHS[2]], prune: true,
 };
 /** Ruling (4 Dec): every podium height below the building height; plates that just fit an area rule. */
 export const DEFAULT_RESOLUTION: SearchResolution = {
-  widths: WIDTHS, depths: DEPTHS, podiumFloors: 'all', towerWidths: [1, WIDTHS[2]], prune: true, refine: true,
+  widths: WIDTHS, depths: DEPTHS, podiumFloors: 'all', towerWidths: [1, WIDTHS[2]], prune: true, refine: true, tiePreference: true,
 };
 let searchDefault: SearchResolution = DEFAULT_RESOLUTION;
 /** Review scripts only: the resolution computeLocal's searches use (returns the previous one). */
@@ -847,7 +850,7 @@ export function search(s: Site, regime: Regime, res: SearchResolution = searchDe
   // best ones are clipped exactly and checked.
   // refine: the next smaller step of this plate (lo) and a candidate at any scale t between it and this one (hi).
   interface Refiner { lo: number; hi: number; at(t: number): Raw }
-  interface Raw { kind: string; estG: number; estGround: number; n: number; build(): Design['floors'] | null; refine?: Refiner[] }
+  interface Raw { kind: string; estG: number; estGround: number; n: number; build(): Design['floors'] | null; refine?: Refiner[]; legacy?: boolean }
   const raw: Raw[] = [];
   const faceFor = (h: number) => Math.max(v0, s.faceForHeight(h));
 
@@ -876,6 +879,7 @@ export function search(s: Site, regime: Regime, res: SearchResolution = searchDe
         if (D * k <= 3) return;
         const A = prof.between(vf, vf + D * k);
         const c = block(`block ${n}F w${f} d${k}`, f, D * k, n * A, A);
+        c.legacy = true;
         if (res.refine) {
           c.refine = [];
           const kLo = res.depths[ki + 1], fLo = res.widths[wi + 1];
@@ -912,6 +916,8 @@ export function search(s: Site, regime: Regime, res: SearchResolution = searchDe
           },
         });
         const c = two(`podium ${p}F + tower ${towerFloors}F w${f}`, f, Dp, p * Ap + towerFloors * At);
+        // A candidate the search before the 4 Dec fix also generated (podiums of 2 to 6 floors).
+        c.legacy = LEGACY_PODIUMS.includes(p);
         if (res.refine) {
           c.refine = [];
           // Depth of podium and tower together: between the next smaller depth step and the deepest.
@@ -925,7 +931,9 @@ export function search(s: Site, regime: Regime, res: SearchResolution = searchDe
     }
   }
 
-  if (pass > cap) capped.push(...raw.filter((c) => c.estG > cap + 1).sort((a, b) => b.estG - a.estG || a.n - b.n).slice(0, 1));
+  // The largest over the cap; with the old search's candidates first, so its choice is kept (never worse).
+  const overCap = (xs: Raw[]) => xs.filter((c) => c.estG > cap + 1).sort((a, b) => b.estG - a.estG || a.n - b.n).slice(0, 1);
+  if (pass > cap) for (const c of [...overCap(raw.filter((x) => x.legacy)), ...overCap(raw)]) if (!capped.includes(c)) capped.push(c);
   }
 
   const survivors: Candidate[] = [];
@@ -996,15 +1004,29 @@ export function search(s: Site, regime: Regime, res: SearchResolution = searchDe
     for (const c of byG) evaluate(c);
     return { survivors, rejected, disqualified, drops };
   }
-  const top = byG[0]?.estG ?? 0;
-  const byPlanted = byG.filter((c) => c.estG >= 0.85 * top).sort((a, b) => a.estGround - b.estGround);
-  for (const c of byG.slice(0, 24)) evaluate(c);
-  for (const c of byPlanted.slice(0, 10)) evaluate(c);
-  // Nothing passed among the best estimates: keep going down the list.
-  for (let i = 24; survivors.length === 0 && i < byG.length; i += 24) for (const c of byG.slice(i, i + 24)) evaluate(c);
-  // Among the near-equal best, also try the lowest buildings (pick() prefers them).
-  const bestS = Math.max(0, ...survivors.map((c) => c.m.gfa));
-  for (const c of byG.filter((x) => x.estG >= 0.97 * bestS && x.estG <= 1.01 * bestS).sort((a, b) => a.n - b.n).slice(0, 12)) evaluate(c);
+  // asBefore: exactly the old rule (stop going down once anything has passed); otherwise stop once
+  // something in this list has passed.
+  const prune = (list: Raw[], asBefore: boolean) => {
+    const top = list[0]?.estG ?? 0;
+    const byPlanted = list.filter((c) => c.estG >= 0.85 * top).sort((a, b) => a.estGround - b.estGround);
+    for (const c of list.slice(0, 24)) evaluate(c);
+    for (const c of byPlanted.slice(0, 10)) evaluate(c);
+    // Nothing in this list passed among the best estimates: keep going down the list.
+    const passed = (xs: Raw[]) => xs.some((c) => { const x = done.get(c); return !!x && survivors.includes(x); });
+    let any = passed(list.slice(0, 24)) || passed(byPlanted.slice(0, 10));
+    for (let i = 24; (asBefore ? survivors.length === 0 : !any) && i < list.length; i += 24) {
+      const chunk = list.slice(i, i + 24);
+      for (const c of chunk) evaluate(c);
+      any = passed(chunk);
+    }
+    // Among the near-equal best, also try the lowest buildings (pick() prefers them).
+    const bestS = Math.max(0, ...survivors.map((c) => c.m.gfa));
+    for (const c of list.filter((x) => x.estG >= 0.97 * bestS && x.estG <= 1.01 * bestS).sort((a, b) => a.n - b.n).slice(0, 12)) evaluate(c);
+  };
+  // Search fix (4 Dec): the old search's own candidates are evaluated exactly as before, then the
+  // whole list; so every design the old search evaluated is still evaluated (never worse).
+  if (res.podiumFloors === 'all') prune(byG.filter((c) => c.legacy), true);
+  prune(byG, res.podiumFloors !== 'all');
   if (res.refine) refine();
   return { survivors, rejected, disqualified, drops };
 
@@ -1098,7 +1120,7 @@ function largestA(ring: Ring, roads: Road[], o: Options): number {
     if (!s.regime.small) return 0;
     const surv: Candidate[] = [];
     for (const r of s.regimes) surv.push(...search(s, r).survivors);
-    return pick(surv)[0]?.m.gfa ?? 0;
+    return pick(surv, searchDefault.tiePreference === true)[0]?.m.gfa ?? 0;
   } catch {
     return NaN;
   }
@@ -1222,7 +1244,7 @@ export function computeLimit(input: Input): { limit: LimitResult | null; binding
   if (!s.regime.small) return { limit: null, binding: null };
   const surv: Candidate[] = [];
   for (const r of s.regimes) surv.push(...search(s, r).survivors);
-  const A = pick(surv)[0];
+  const A = pick(surv, searchDefault.tiePreference === true)[0];
   if (!A) return { limit: null, binding: null };
   const limit = limitByRelaxation(ring, input.roads, o, s, A);
   return { limit, binding: bindingOf(s, limit) };
@@ -1252,13 +1274,29 @@ export function bDifference(A: Candidate, B: Candidate): string[] {
   return out;
 }
 
-export function pick(all: Candidate[]): Candidate[] {
+/**
+ * Ruling (4 Dec, gate f): how near-equal designs are ordered. DESIGN ASSUMPTION, NOT LAW (a choice of
+ * this tool, in no regulation). Not in rules.json, which this change may not edit.
+ */
+export const TIE_PREFERENCE = {
+  id: 'tiePreference',
+  name: 'Among designs within 1 m2 of the most floor area: a single block before a design with a set-back top, then the lower building',
+  tolerance: 1,
+  source: 'Amogh, ruling of 4 Dec (search fix, gate f). Not in any regulation.',
+  status: 'DESIGN ASSUMPTION, NOT LAW',
+} as const;
+/** A design whose upper floors are set back from a lower part (podium and tower), not one block. */
+const setBackTop = (c: Candidate) => typeof c.kind === 'string' && c.kind.startsWith('podium');
+
+export function pick(all: Candidate[], tiePreference = true): Candidate[] {
   if (all.length === 0) return [];
   // A is chosen from all; B only from the candidates that differ meaningfully from A (ruling 3 Dec).
-  // Ruling (3 Dec): the true maximum floor area; ties within 1 m2 go to the lower building.
+  // Ruling (3 Dec): the true maximum floor area. Ties within 1 m2: TIE_PREFERENCE (ruling 4 Dec):
+  // a single block first, then the lower building.
   const best = (xs: Candidate[]) => {
     const top = Math.max(...xs.map((c) => c.m.gfa));
-    return xs.filter((c) => c.m.gfa >= top - 1).sort((a, b) => a.m.height - b.m.height || b.m.gfa - a.m.gfa)[0];
+    return xs.filter((c) => c.m.gfa >= top - TIE_PREFERENCE.tolerance)
+      .sort((a, b) => (tiePreference ? Number(setBackTop(a)) - Number(setBackTop(b)) : 0) || a.m.height - b.m.height || b.m.gfa - a.m.gfa)[0];
   };
   const A = best(all);
   const pool = all.filter((c) => c !== A && bDifference(A, c).length > 0);
@@ -1542,7 +1580,7 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   if (disqualified.length) {
     console.warn(`engine: ${disqualified.length} candidate(s) disqualified:`, [...new Set(disqualified.map((d) => d.reason))].join(' | '));
   }
-  const picked = pick(survivors);
+  const picked = pick(survivors, searchDefault.tiePreference === true);
   // Ruling V3/V4: what limits the plot, by test (each rule relaxed alone). The worker asks for it
   // 'later' and sends it after the result, so the screen is never blocked.
   const later = o.limits === 'later';

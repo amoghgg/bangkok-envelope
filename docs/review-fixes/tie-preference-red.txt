@@ -1,0 +1,13 @@
+     × is declared as a design assumption 5ms
+     × within 1 m2, a single block beats a lower design with a set-back top 5ms
+     × golden A 1127ms
+     × golden E 872ms
+     × golden D-no-station 1059ms
+     × preset Soi 35, 12 m 1475ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'status')
+AssertionError: expected 'podium 8F + tower 1F w1' to be 'block 9F w1 d1' // Object.is equality
+AssertionError: expected '{"designs":[{"id":"A","goal":"Most fl…' to be '{"designs":[{"id":"A","goal":"Most fl…' // Object.is equality
+AssertionError: expected '{"designs":[{"id":"A","goal":"Most fl…' to be '{"designs":[{"id":"A","goal":"Most fl…' // Object.is equality
+AssertionError: expected '{"designs":[{"id":"A","goal":"Most fl…' to be '{"designs":[{"id":"A","goal":"Most fl…' // Object.is equality
+      Tests  6 failed | 2 passed (8)

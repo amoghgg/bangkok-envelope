@@ -5,14 +5,14 @@
 //         golden (cases.json inputs), presets (src/state/presets.ts), n1 (the reviewer's three N1 plots)
 import { it } from 'vitest'
 import { writeFileSync, appendFileSync } from 'fs'
-import { analyse, computeLocal, compute, search, setSearchResolution, LEGACY_RESOLUTION, DEFAULT_RESOLUTION, type Options, type SearchResolution } from '../src/engine/engine'
+import { analyse, computeLocal, compute, search, setSearchResolution, LEGACY_RESOLUTION, DEFAULT_RESOLUTION, type Options, type SearchResolution, type EngineResult } from '../src/engine/engine'
 import { randomPlot } from '../src/engine/__tests__/randomPlots'
 import raw from '../src/engine/__tests__/cases.json'
 import { parseCases } from '../src/rules/casesSchema'
 import { PRESETS, edgeNearest } from '../src/state/presets'
 import { useStore, buildInput } from '../src/state/store'
 import { normaliseRing } from '../src/state/geom'
-import type { EngineResult, Input, Ring, Road, RuleId, Use } from '../src/engine/types'
+import type { Input, Ring, Road, RuleId, Use } from '../src/engine/types'
 import { FINE_EXT } from './finer-search-ext.test'
 
 type P = [number, number]
