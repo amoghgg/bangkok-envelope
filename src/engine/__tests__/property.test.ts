@@ -17,9 +17,7 @@ function farSide(p: P, road: Road): number {
 }
 
 const ALLOWED = new Set([null, 'no-footprint', 'no-legal-design'])
-// Known calculation failures found by this test (testing pass, 3 Dec), listed in docs/STATUS.md.
-// Any other seed ending in clipping-failed fails the test.
-const KNOWN_CLIP_FAILURES = new Set([130, 169])
+
 const N = 500, BATCH = 50
 const seen = { designs: 0, plotsWithDesign: 0, errors: {} as Record<string, number> }
 
@@ -31,16 +29,15 @@ describe(`property tests over ${N} random plots`, () => {
         const o = computeLocal(p.ring, [p.road], { use: p.use, units: null, nearestStationM: p.station, overrun: 3, floorHeight: 3 } as never)
         const why = p.label
         // 1. only planning outcomes, never a calculation error, on ordinary plots
-        expect(ALLOWED.has(o.error) || (o.error === 'clipping-failed' && KNOWN_CLIP_FAILURES.has(seed)), `${why}: error ${o.error}`).toBe(true)
+        expect(ALLOWED.has(o.error), `${why}: error ${o.error}`).toBe(true)
         seen.errors[String(o.error)] = (seen.errors[String(o.error)] ?? 0) + 1
         if (o.designs.length) seen.plotsWithDesign++
         // 2. capacity names the smallest of its own limits
         const lim = Math.min(o.capacity.byEnvelope, o.capacity.byFar, o.capacity.byClass ?? Infinity)
         if (o.capacity.binding === 'FAR') expect(o.capacity.byFar, why).toBeCloseTo(lim, 6)
         if (o.capacity.binding === 'envelope') expect(o.capacity.byEnvelope, why).toBeCloseTo(lim, 6)
-        // A is the lowest design within 2% of the most floor area (engine pick(); B can be larger,
-        // which docs/GEOMETRY.md's "Design A: most floor area" does not say: asked in STATUS.md).
-        if (o.designs.length === 2) expect(o.designs[0].gfa, why).toBeGreaterThanOrEqual(0.98 * Math.max(...o.designs.map((d) => d.gfa)) - 1e-6)
+        // Ruling (3 Dec): A is the true maximum floor area (ties within 1 m2 go to the lower building).
+        if (o.designs.length === 2) expect(o.designs[0].gfa, why).toBeGreaterThanOrEqual(o.designs[1].gfa - 1 - 1e-6)
         for (const d of o.designs) {
           seen.designs++
           const tag = `${why}, design ${d.id}`
@@ -81,17 +78,3 @@ describe(`property tests over ${N} random plots`, () => {
   })
 })
 
-// Found by the property test: an ordinary rotated quad ends in a calculation error.
-// it.fails passes while the bug is there; when it is fixed this goes red: move it to a plain it().
-describe('known bug (testing pass, 3 Dec)', () => {
-  it.fails('seed 130 (quad 27.8 x 99.1, rotated 133 degrees, 12 m road) computes without a clipping failure', () => {
-    const p = randomPlot(130)
-    const o = computeLocal(p.ring, [p.road], { use: p.use, units: null, nearestStationM: p.station, overrun: 3, floorHeight: 3 } as never)
-    expect(o.error).not.toBe('clipping-failed')
-  })
-  it.fails('seed 169 (quad 38.2 x 17.0, rotated 90 degrees, 12 m road) computes without a clipping failure', () => {
-    const p = randomPlot(169)
-    const o = computeLocal(p.ring, [p.road], { use: p.use, units: null, nearestStationM: p.station, overrun: 3, floorHeight: 3 } as never)
-    expect(o.error).not.toBe('clipping-failed')
-  })
-})

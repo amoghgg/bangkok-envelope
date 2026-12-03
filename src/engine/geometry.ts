@@ -212,7 +212,12 @@ export function buildableFootprint(ring: Ring, d: number[]): Ring | null {
     const e = unit(sub(b, a));
     const inward: Pt = [-e[1], e[0]];
     const ext = mul(e, 0.001);
-    cut.push([sub(a, ext), add(b, ext), add(add(b, ext), mul(inward, d[i])), add(sub(a, ext), mul(inward, d[i]))]);
+    // Pillar 1a: the strip also reaches OUTSIDE the plot, so its outer edge never lies on the
+    // plot boundary (coincident, near-collinear segments made the clipping library fail on
+    // rotated plots: property seeds 130, 169). The margin is at most d[i], so at a reflex
+    // corner the extra sliver stays inside that corner's disc and removes no extra ground.
+    const out = mul(inward, -Math.min(0.5, d[i]));
+    cut.push([add(sub(a, ext), out), add(add(b, ext), out), add(add(b, ext), mul(inward, d[i])), add(sub(a, ext), mul(inward, d[i]))]);
   }
   for (let i = 0; i < n; i++) {
     const p = r[(i - 1 + n) % n], c = r[i], q = r[(i + 1) % n];
