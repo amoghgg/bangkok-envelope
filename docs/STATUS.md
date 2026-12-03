@@ -89,6 +89,28 @@ what would have caught it.
   before switching.
 - The automatic rollback has not been exercised: no production check has failed yet.
 
+## Pillar 1 (3 Dec), deployed d924861
+
+- 1a: seeds 130/169 fixed at the cause; three new 5,000-plot sweeps (bases 100000, 200000, 300000):
+  15,000 plots, 25,736 designs, zero calculation errors (scratchpad logs summarised in docs/review-fixes/pillar1-cd.txt).
+- 1b: rollback drill done (docs/review-fixes/rollback-drill.md).
+- 1c: handled with tests: split footprint, setback that uses up the plot, lone design, angled road,
+  every rule off, frontage under 12 m, 10 cm sides, 500 m span, zone edges, outside the slice, missing
+  width, road split across tiles, road through the plot (blocks until confirmed), zoom under 15 (needs review).
+- 1d: 24 "nothing to show" reasons, one test each (src/ui/__tests__/dead-ends.test.ts).
+- 1e: docs/TRACEABILITY.md, no orphan ids; 14 typed-in legal figures now read from rules.json.
+- Opening example is now Soi 35 (no road warning); Soi 39 kept as "lanes nearby".
+
+### EDGE-CASES rows left (not handled)
+
+| Row | Why left | What happens now |
+|---|---|---|
+| A/B minimum difference | needs a threshold from you (how different must B be?) | B is the most planted within 10%, or the other class |
+| Curved road | not modelled by design (straight frontage edges only) | the user draws the curve as several edges; they are grouped if near-straight |
+| overrunCounts = false | no screen control for it; engine tested only with the default | the overrun always counts toward height |
+| Rendering rows (z-fighting, buildings on the plot, 80 floors, small screens) | folded into the Pillar 2 3D work | as before |
+| Tile-server fallback | covered by a message test only; no automated failover test | second style server tried, then the sentence |
+
 ## Questions (open)
 
 1. Design A is "the lowest design within 2% of the most floor area" in the code (engine.ts pick()).
