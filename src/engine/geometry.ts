@@ -451,10 +451,13 @@ function squareFits(f: Frame, plate: Ring, s: number): boolean {
   return squareCentres([pc(plate.map((p) => toUV(f, p)))], s).length > 0;
 }
 
-/** Side of the largest frame-aligned square that fits in the plate, to about 1 mm. */
-export function largestSquare(f: Frame, plate: Ring, maxSide = 60): number {
+/** Side of the largest frame-aligned square that fits in the plate, to about 1 mm. S14 (review 2): when
+ *  `atLeast` is given and a square of that side fits (to 1 micrometre), it is returned exactly, so a
+ *  plate exactly 10.000 m wide is not reported as 9.999 m. */
+export function largestSquare(f: Frame, plate: Ring, maxSide = 60, atLeast?: number): number {
   let lo = 0, hi = maxSide;
   if (!squareFits(f, plate, 0.01)) return 0;
+  if (atLeast !== undefined && atLeast > 0.01 && squareFits(f, plate, atLeast - 1e-6) && !squareFits(f, plate, atLeast + 1e-3)) return atLeast;
   for (let k = 0; k < 16; k++) {
     const mid = (lo + hi) / 2;
     if (squareFits(f, plate, mid)) lo = mid;
@@ -472,7 +475,9 @@ export function largestSquare(f: Frame, plate: Ring, maxSide = 60): number {
 export function deckWithCore(f: Frame, plate: Ring, deck: number, coreArea: number): 'fits' | 'no-room' | 'unknown' {
   if (area(plate) < deck * deck + coreArea - 1e-6) return 'no-room';
   const uv: MultiPolygon = [pc(plate.map((p) => toUV(f, p)))];
-  const centres = squareCentres(uv, deck);
+  // S14 (review 2): a deck exactly as wide as the plate leaves a zero-width band of centres; 1 micrometre
+  // of tolerance keeps it, so the deck can sit flush with both sides.
+  const centres = squareCentres(uv, deck - 1e-6);
   if (!centres.length) return 'no-room';
   const core = Math.sqrt(coreArea);
   const h = deck / 2;

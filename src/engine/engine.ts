@@ -406,7 +406,7 @@ function measureFloors(s: Site, floors: Design['floors']): Measure {
     if (limit - top < worst.margin) worst = { measured: top, limit, margin: limit - top };
   });
   const topRing = floors[floors.length - 1].ring;
-  const topSquare = roofApplies(cls) ? largestSquare(s.front, topRing) : 0;
+  const topSquare = roofApplies(cls) ? largestSquare(s.front, topRing, 60, paramsOf('R-33-roof').minSide as number) : 0;
   const deckCore = roofApplies(cls) ? deckCoreOf(s.front, topRing, topSquare) : 'n/a';
   return {
     regime, cls, gfa, height, storeys, ground, largestFloor, openGround, planted, frontDist, otherDist, topSquare, deckCore,
