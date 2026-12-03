@@ -113,7 +113,10 @@ const withLimit = process.env.CMP_LIMIT !== '0'
 it.skipIf(!process.env.CMP)('old vs new search', () => {
   const set = process.env.CMP!, out = process.env.CMP_OUT ?? `docs/review-fixes/search-fix-${set}.jsonl`
   writeFileSync(out, '')
-  for (const it of items(set)) {
+  const list = items(set)
+  // Warm-up (untimed): the first item once with each search, so neither pays the first-run cost.
+  if (list.length) { timed(LEGACY_RESOLUTION, list[0].run); timed(DEFAULT_RESOLUTION, list[0].run) }
+  for (const it of list) {
     // One at a time: old result, old limit, new result, new limit.
     const o = timed(LEGACY_RESOLUTION, it.run), oL = withLimit ? timed(LEGACY_RESOLUTION, it.limit) : null
     const n = timed(DEFAULT_RESOLUTION, it.run), nL = withLimit ? timed(DEFAULT_RESOLUTION, it.limit) : null
