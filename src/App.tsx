@@ -11,6 +11,7 @@ import { fireRoadTreatment } from './engine/formulas'
 import { pretty } from './ui/text'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings, MISSING_ROADS_NOTE } from './ui/RoadWarnings'
+import { PendingRoads } from './ui/PendingRoads'
 import { stepText, webglNote } from './ui/deadEnds'
 import { parameterDefaults } from './rules/schema'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
@@ -50,6 +51,9 @@ export default function App() {
   const confirmations = useStore(useShallow((s: AppState) => confirmationsInForce(s)))
   const roadCheckPending = useStore((s) => s.roadCheckPending)
   const flagged = useStore(useShallow((s: AppState) => unmarkedRoadEdges(s).filter((e) => !s.sideRoads.some((r) => r.edge === e))))
+  // C7: sides marked as a road with no width yet ask for it where the warning was.
+  const pendingRoads = useStore(useShallow((s: AppState) => s.sideRoads.filter((r) => r.width === null).map((r) => r.edge)))
+    .map((edge) => ({ edge, label: sideLabel(useStore.getState(), edge) }))
   const [isTop, setIsTop] = useState(true)
   const [noWebgl] = useState(() => webglNote())
 
@@ -150,7 +154,7 @@ export default function App() {
         <aside className="panel">
           <p className="sentence" aria-live="polite">{pretty(headline)}</p>
           {preset && <p className="example-note">{pretty(preset.blurb)}</p>}
-          {(warnings.length > 0 || roadThroughNote || flagged.length > 0) && (
+          {(warnings.length > 0 || roadThroughNote || flagged.length > 0 || pendingRoads.length > 0) && (
             <div aria-label="Warnings" style={{ margin: '0 0 12px' }}>
               {warnings.map((w, i) => (
                 <div key={i} className={`warn ${w.kind}`} role={w.kind === 'info' ? 'status' : 'alert'}>
@@ -163,6 +167,7 @@ export default function App() {
                   <div>{roadThroughNote}<div className="actions"><button type="button" className="btn small" onClick={() => useStore.getState().confirmRoadThroughNotPublic()}>Not a public road</button></div></div>
                 </div>
               )}
+              <PendingRoads pending={pendingRoads} onWidth={(e, w) => useStore.getState().setRoadWidth(e, w)} />
               <RoadWarnings edges={flagged} name={(e) => sideLabel(useStore.getState(), e)} onMark={(e) => useStore.getState().addRoadEdge(e)} onClear={(e) => useStore.getState().clearRoadEdge(e)} />
             </div>
           )}
@@ -214,7 +219,7 @@ export default function App() {
                 <span className="help">The height line uses the lowest over all the roads.</span>
                 {sideRoads.length === 0 && <span className="small faint">None marked.</span>}
                 {sideRoads.map((r) => (
-                  <span key={r.edge} className="btn-row">
+                  <span key={`${r.edge}-${r.width === null ? 'pending' : 'set'}`} className="btn-row">
                     <label className="small" htmlFor={`rw-${r.edge}`}>{cap(sideLabel(useStore.getState(), r.edge))}</label>
                     <span className="input"><input id={`rw-${r.edge}`} type="number" min={0} step={0.1} placeholder="confirm" defaultValue={r.width ?? ''}
                       onChange={(e) => useStore.getState().setRoadWidth(r.edge, e.target.value === '' ? null : Number(e.target.value))} /><span className="unit">m</span></span>
