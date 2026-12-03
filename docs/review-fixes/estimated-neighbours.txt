@@ -1,0 +1,46 @@
+Estimated neighbour heights: share near each example (3 Dec)
+
+What the map now does (D11)
+  The surrounding buildings come from the map tiles' "building" layer (OpenFreeMap z14), split into
+  one feature per part, and each part gets a height from data/heights.json through
+  src/data/heights.ts heightFor(): a bundled OSM height (height tag or building:levels x 3.2 m) when
+  one matches, else the tile's render_height, marked estimated. Estimated parts are drawn lighter
+  with a diagonal hatch; mapped ones stay solid as before. Legend bottom-left of the map:
+  "height mapped" / "height estimated". Code: src/map/contextBuildings.ts (pure, tested),
+  src/map/contextLayer.ts (map layers).
+  Before this change the map ignored data/heights.json and drew render_height (default 6 m)
+  for every building, with no estimated marking.
+
+Results: buildings within 300 m of the plot whose height is estimated
+
+  Example                          buildings  estimated  share
+  Soi 35, 8 m road (soi35-8)             395        378  95.7%
+  Soi 35, 12 m road (soi35-12)           395        378  95.7%   (same plot)
+  Soi 39, second road (soi39-alongside)  415        402  96.9%
+  Blocked: 6 m lot (narrow-lot)          375        361  96.3%
+
+  So about 1 building in 25 near each example has a mapped height; the rest are estimates.
+  Sanity check against the bundle alone: data/heights.json has 16 entries within ~320 m of the
+  Soi 35 plot and 14 near Soi 39, close to the 17 and 13 matched above (the join works).
+
+Method
+  1. npm run build; npx vite preview; headless Chromium (playwright, swiftshader, 1366 x 768),
+     page opened with ?debug.
+  2. For each example: click its button, wait 11 s (replay + camera ease) and for the map to go
+     idle; then jump to the plot centre at zoom 15.5, top view, so every tile within 300 m is
+     loaded, wait for idle, and let the context source rebuild.
+  3. window.__ctx.share(ring, 300) runs estimatedShare() (src/map/contextBuildings.ts) on the exact
+     features the map draws (the 'ctx' GeoJSON source): a building counts when the mean of its
+     outer-ring vertices is within 300 m of the plot polygon (0 inside); estimated = the
+     heightFor() flag. Rings are the preset rings in src/state/presets.ts.
+  Script: a scratch copy of e2e-style playwright code (not committed); data from
+  tiles.openfreemap.org on 3 Dec 2026.
+
+Limits
+  - A building split across two z14 tiles is counted once per tile piece when the pieces differ
+    (exact duplicates are dropped). A z14 tile edge runs about 135 m west of the Soi 35 plot and
+    about 350 m west of Soi 39, so the Soi 35 counts include some buildings twice along that line;
+    the pieces almost always get the same flag, so the share should move by under a point
+    (not measured).
+  - "Mapped" means an OSM height or levels tag; levels are converted at 3.2 m per floor, so a
+    mapped height can still be off by a floor height.

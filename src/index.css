@@ -28,6 +28,10 @@ body { font: 400 var(--t-md)/20px var(--sans); color: var(--ink); background: va
 .body { display: grid; grid-template-columns: var(--panel-w) 1fr; min-height: 0; }
 .panel { overflow-y: auto; border-right: 1px solid var(--rule); padding: var(--s4) var(--s5) var(--s6); box-sizing: border-box; min-width: 0; }
 .map { position: relative; min-width: 0; }
+/* D11: map legend for the surrounding buildings; swatches match src/map/contextLayer.ts. */
+.map-legend { position: absolute; left: var(--s3); bottom: var(--s3); z-index: 2; display: grid; gap: 2px; padding: 6px var(--s2); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 2px; font: 400 var(--t-xs)/16px var(--sans); color: var(--ink-2); pointer-events: none; }
+.map-legend .sw { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; background: #d8d4cc; border: 1px solid #b4aea3; box-sizing: border-box; }
+.map-legend .sw.est { background: repeating-linear-gradient(45deg, #f1efea 0 4px, #b0aa9e 4px 5.5px); border-color: #c6c1b7; }
 .section { margin-top: var(--s5); }
 .section > h2 { font-size: var(--t-sm); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 var(--s2); display: flex; align-items: center; gap: var(--s2); }
 .section > h2 .hint { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--ink-3); }
