@@ -38,4 +38,14 @@ describe('(a2) per-plot plate cache', () => {
     run(8)
     expect(plateCacheStats().size).toBe(alone)
   }, 1800000)
+  it('one request is one cache: the relaxed searches of the limit sentence reuse plates the result already measured', () => {
+    const p = randomPlot(44)
+    const o = computeLocal(p.ring, [p.road], { use: p.use, units: null, nearestStationM: p.station, overrun: 3, floorHeight: 3 } as never)
+    const before = plateCacheStats()
+    expect(before.size).toBeGreaterThan(0)
+    void o.limit
+    const after = plateCacheStats()
+    expect(after.hits).toBeGreaterThan(before.hits)
+    expect(after.size).toBeGreaterThanOrEqual(before.size) // not emptied between the result and its relaxed searches
+  }, 1800000)
 })

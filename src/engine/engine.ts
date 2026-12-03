@@ -1040,7 +1040,6 @@ function widened(ring: Ring, r: Road, w2: number): Road {
  * largest joint effect among the leading candidates is named as "several rules together".
  */
 export function limitByRelaxation(ring: Ring, roads: Road[], o: Options, s: Site, A: Candidate): LimitResult {
-  clearPlateCache(); // (a2): one cache per computation; the relaxed searches below share it
   const base = A.m.gfa;
   const on = (ids: RuleId[]) => ids.filter((id) => s.on(id));
   const off = (ids: RuleId[]): Options => ({ ...o, limits: 'now', active: { ...(o.active ?? {}), ...Object.fromEntries(ids.map((id) => [id, false])) } });
@@ -1132,7 +1131,7 @@ function bindingOf(s: Site, limit: LimitResult): Output['capacity']['binding'] {
 
 /** Ruling V3/V4: the limit for a result the worker already sent (same inputs, same frame). */
 export function computeLimit(input: Input): { limit: LimitResult | null; binding: Output['capacity']['binding'] | null } {
-  clearPlateCache(); // (a2): one cache per computation
+  clearPlateCache(); // (a2): one cache per request; its base search and every relaxed search share it
   const open = input.plot.coordinates[0].slice(0, -1) as LngLat[];
   const { ring } = toLocal(open);
   const o: Options = optionsOf(input, 'now');
@@ -1396,7 +1395,7 @@ function appliedRules(s: Site, rejected: Candidate | null): AppliedRule[] {
 
 /** compute() on a plot already in local metres (tests, and compute below). */
 export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResult {
-  clearPlateCache(); // (a2): one cache per computation, so nothing outlives it (CI on 666d8b5: a test's mock leaked into the next)
+  clearPlateCache(); // (a2): one cache per request (result, allowed space, relaxed searches), so nothing outlives it (CI on 666d8b5: a test's mock leaked into the next)
   const empty = (error: EngineError, s?: Site): EngineResult => ({
     rules: s ? appliedRules(s, null) : [], footprint: null, mesh: null,
     capacity: s?.capacity ?? { byEnvelope: 0, byFar: 0, byClass: null, binding: 'envelope' },
