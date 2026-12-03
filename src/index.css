@@ -24,6 +24,7 @@ body { font: 400 var(--t-md)/20px var(--sans); color: var(--ink); background: va
 .brand { display: flex; align-items: center; gap: var(--s2); font-weight: 600; font-size: var(--t-lg); white-space: nowrap; }
 .brand small { font-weight: 400; color: var(--ink-2); font-size: var(--t-sm); }
 .bar .spacer { flex: 1; }
+@media (max-width: 1439px) { .brand small { display: none; } .bar { gap: var(--s3); } .seg button { padding: 5px 8px; } }
 .body { display: grid; grid-template-columns: var(--panel-w) 1fr; min-height: 0; }
 .panel { overflow-y: auto; border-right: 1px solid var(--rule); padding: var(--s4) var(--s5) var(--s6); box-sizing: border-box; min-width: 0; }
 .map { position: relative; min-width: 0; }
@@ -141,3 +142,4 @@ p { margin: 0 0 var(--s2); }
 details.more > summary { cursor: pointer; font-size: var(--t-sm); font-weight: 500; color: var(--action); padding: 4px 0; }
 .footer { margin-top: var(--s6); font-size: var(--t-xs); color: var(--ink-3); }
 code { font-family: var(--mono); }
+.field > .seg { width: fit-content; }

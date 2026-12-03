@@ -64,8 +64,8 @@ function Row({ k }: { k: Check }) {
   return (
     <details className={`row${k.status === 'off' ? ' off' : ''}`} data-rule={k.ruleId}>
       <summary>
-        <StatusMark s={k.status} assumes={k.assumes} />
-        <span>{name}</span>
+        <StatusMark s={k.status} />
+        <span>{name}{k.assumes && <span className="xs muted" style={{ display: 'block' }}>assumes {pretty(k.assumes)}</span>}</span>
         <span className="val">{valText}</span>
         <span className="chev" aria-hidden>›</span>
       </summary>
