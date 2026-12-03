@@ -1,0 +1,739 @@
+{
+ "when": "2026-12-03T13:08:56.502Z",
+ "errs": [],
+ "runs": [
+  {
+   "name": "preset Soi 35, 8 m road",
+   "ring": [
+    [
+     100.570432,
+     13.7355491
+    ],
+    [
+     100.5703909,
+     13.7359084
+    ],
+    [
+     100.5698395,
+     13.7358481
+    ],
+    [
+     100.5698806,
+     13.7354888
+    ],
+    [
+     100.570432,
+     13.7355491
+    ]
+   ],
+   "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m².",
+   "capacity": "Capacity: just under 10,000 m², set by the road: it only allows a building under 23 m and under 10,000 m². FAR alone would allow 19,202 m²; the allowed space could hold about 10,081 m².",
+   "A": "9,998 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "B": "6,672 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "cardLines": [
+    "Passes every modelled rule; 2 need a person to check. what is not modelled.",
+    "Passes every modelled rule; 2 need a person to check. what is not modelled.",
+    "Shown because it differs from A by 76% more planted ground, and a 33% smaller floor plate."
+   ],
+   "warnings": [],
+   "error": null,
+   "heightRow": "21.0 ≤ 21.0 m",
+   "width": null,
+   "panelHead": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m².\n\nA 40 x 60 m plot (about 2,400 m²) on Soi Sukhumvit 35, condo, with the road taken as 8 m wide. The road width is assumed for this example, not surveyed.\n\nDesign A\nmost floor area\n9,998 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n11\npass\n!\n2\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 2 need a person to check. what is not modelled.\nDesign B\nan alternative\n6,672 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n11\npass\n!\n2\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 2 need a person to check. what is not modelled.\nShown because it differs from A by 76% more planted ground, and a 33% smaller floor plate.\n\nCapacity: just under 10,000 m², set by the road: it only allows a building under 23 m and under 10,000 m². FAR alone would allow 19,202 m²; the allowed space could hold about 10,081 m².\n\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (2,400 m²), drawn to 136.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 2.0 m from the front boundary on this 8.0 m road (MR 55 clause 41 (ข้อ 41)).\nBoundary clearance: 3.0 m from the boundaries not on the road (MR 55 clause 50 (ข้อ 50) / BMA 2544 clause 54 (ข้อ 54) (walls with openings above 9 m); BMA 2544 clause 55 (ข้อ 55)).\nHeight line: at most 2 x the distance to the far side of the road, 20.0 m at the front face (MR 55 clause 44 (ข้อ 44)).\nClass cap: und"
+  },
+  {
+   "name": "preset Soi 35, 12 m road",
+   "ring": [
+    [
+     100.570432,
+     13.7355491
+    ],
+    [
+     100.5703909,
+     13.7359084
+    ],
+    [
+     100.5698395,
+     13.7358481
+    ],
+    [
+     100.5698806,
+     13.7354888
+    ],
+    [
+     100.570432,
+     13.7355491
+    ]
+   ],
+   "sentence": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,202 m² of floor area.",
+   "capacity": "Capacity: about 19,202 m², set by the floor area ratio (FAR). FAR alone would allow 19,202 m²; the allowed space could hold about 35,626 m².",
+   "A": "19,202 | 20 floors · 63.0 m · high-rise and extra-large",
+   "B": "9,998 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "cardLines": [
+    "Passes every modelled rule; 6 need a person to check. what is not modelled.",
+    "Passes every modelled rule; 2 need a person to check. what is not modelled.",
+    "Shown because it differs from A by 14 fewer floors, and 34% more planted ground, and a 74% larger floor plate."
+   ],
+   "warnings": [],
+   "error": null,
+   "heightRow": "63.0 ≤ 63.0 m",
+   "width": null,
+   "panelHead": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,202 m² of floor area.\n\nThe same plot with the road taken as 12 m wide: tall buildings become possible. The road width is assumed for this example, not surveyed.\n\nDesign A\nmost floor area\n19,202 m²\n20 floors · 63.0 m · high-rise and extra-large\n✓\n13\npass\n!\n6\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 6 need a person to check. what is not modelled.\nDesign B\nan alternative\n9,998 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n11\npass\n!\n2\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 2 need a person to check. what is not modelled.\nShown because it differs from A by 14 fewer floors, and 34% more planted ground, and a 74% larger floor plate.\n\nCapacity: about 19,202 m², set by the floor area ratio (FAR). FAR alone would allow 19,202 m²; the allowed space could hold about 35,626 m².\n\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (2,400 m²), drawn to 144.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 1.2 m from the front boundary on this 12.0 m road (MR 55 clause 41 (ข้อ 41)).\nBoundary clearance: 6.0 m from every boundary, the road side included, for a large building (MR 33 clause 4 (ข้อ 4)).\nHeight line: at most 2 x the distance to the far side of the road, 36.0 m at the front face (MR 55 clause 44 (ข้อ 44)).\nClass cap: none here. This road allows large buildings (MR 33 clause 2 (ข้อ 2) (as amended by ฉบับ 50, 2540)).\nCHECKS\ndesign A\n\n19 checks: "
+  },
+  {
+   "name": "preset Soi 39, second road alongside",
+   "ring": [
+    [
+     100.572335952,
+     13.737098576
+    ],
+    [
+     100.572340375,
+     13.737314755
+    ],
+    [
+     100.571789835,
+     13.737345829
+    ],
+    [
+     100.571790413,
+     13.73728929
+    ],
+    [
+     100.571781167,
+     13.737108518
+    ],
+    [
+     100.572335952,
+     13.737098576
+    ]
+   ],
+   "sentence": "This plot is limited by its setbacks and height line: they leave room for about 6,255 m², less than the 11,978 m² FAR allows.",
+   "capacity": "Capacity: about 6,255 m², set by the allowed space (setbacks and the height line). FAR alone would allow 11,978 m²; the allowed space could hold about 6,255 m².",
+   "A": "6,258 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "B": "3,957 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "cardLines": [
+    "Passes every modelled rule; 3 need a person to check. what is not modelled.",
+    "Passes every modelled rule; 3 need a person to check. what is not modelled.",
+    "Shown because it differs from A by 85% more planted ground, and a 37% smaller floor plate."
+   ],
+   "warnings": [
+    "The map shows a road along edge 2 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road."
+   ],
+   "error": null,
+   "heightRow": "21.0 ≤ 21.0 m",
+   "width": null,
+   "panelHead": "This plot is limited by its setbacks and height line: they leave room for about 6,255 m², less than the 11,978 m² FAR allows.\n\nA plot of about 1,497 m² on Soi Sukhumvit 39 (taken as 8 m wide) with Soi Phrom Sak along its north side: the tool asks you to mark that road or confirm it is not one. The road width is assumed for this example, not surveyed.\n\n!\nThe map shows a road along edge 2 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road.\nMark as road\nNot a public road\nDesign A\nmost floor area\n6,258 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n10\npass\n!\n3\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 3 need a person to check. what is not modelled.\nDesign B\nan alternative\n3,957 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n10\npass\n!\n3\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 3 need a person to check. what is not modelled.\nShown because it differs from A by 85% more planted ground, and a 37% smaller floor plate.\n\nCapacity: about 6,255 m², set by the allowed space (setbacks and the height line). FAR alone would allow 11,978 m²; the allowed space could hold about 6,255 m².\n\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (1,497 m²), drawn to 136.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 2.0 m from the front boundary on this 8.0 m road (MR 55 clause 41 (ข้อ 41)).\nBoundary clearance: 3.0 m from the boundaries not on the road (MR 55 clause "
+  },
+  {
+   "name": "preset Blocked: 6 m lot",
+   "ring": [
+    [
+     100.571781,
+     13.7370368
+    ],
+    [
+     100.572058,
+     13.7370368
+    ],
+    [
+     100.572058,
+     13.737091
+    ],
+    [
+     100.571781,
+     13.737091
+    ],
+    [
+     100.571781,
+     13.7370368
+    ]
+   ],
+   "sentence": "Nothing can be built on this plot: the road setback and the boundary distances leave no ground.",
+   "capacity": null,
+   "A": null,
+   "B": null,
+   "cardLines": [],
+   "warnings": [],
+   "error": "Nothing can be built on this plot: the road setback and the boundary distances leave no ground.",
+   "heightRow": null,
+   "width": null,
+   "panelHead": "Nothing can be built on this plot: the road setback and the boundary distances leave no ground.\n\nA 6 m wide, 30 m deep lot on Soi 39 (taken as 8 m wide): the side distances leave nothing to build on. The road width is assumed for this example, not surveyed.\n\ni\nNothing can be built: keeping 3 m from each side boundary leaves no ground. The plot needs to be at least 6 m wide, plus room for the building: draw a wider plot.\nPLOT AND INPUTS\nNew plot\nClear\n3D view\nGo to demo area\n\nThe yellow shape is your plot. Drag its corners to reshape it, or click another side to change which one faces the road.\n\nZone ย.10: FAR 8, open space 4% of floor area.\n\nRoad frontage: edge 4\n\nRoad right-of-way width\nm\nThe full width between the property lines on both sides, not the paved width. Nothing is computed until it is entered: the setback, the height line and the building class all depend on it.\nOther public roads at this plot\nThe height line uses the lowest over all the roads.\nNone marked.\nMark another road edge\nUse\nCondominium\nOffice\nAverage flat size\nm²\nEach design counts its own flats: its flat floor area divided by this size, rounded up. Parking is 1 space per flat of 60 m² or more. Leave it empty and parking and the EIA flag stay \"needs review\".\nFloor-to-floor\nm\nLift overrun\nm\n\nEngine: idle, request 10. Draw in the top view; right-drag (or Ctrl-drag) rotates and tilts the camera.\n\nMETHOD AND LIMITS\n\nA teaching model of the Bangkok building rules for zone ย.10, not a permit check. Every design shown passes every rule the tool models; rules it cannot evaluate are marked \"needs review\" and s"
+  },
+  {
+   "name": "Soi 39 after Not a public road",
+   "recordedInDom": [
+    " edge 2 confirmed by user as not a public roadMeasured21"
+   ],
+   "sentence": "This plot is limited by its setbacks and height line: they leave room for about 6,255 m², less than the 11,978 m² FAR allows.",
+   "capacity": "Capacity: about 6,255 m², set by the allowed space (setbacks and the height line). FAR alone would allow 11,978 m²; the allowed space could hold about 6,255 m².",
+   "A": "6,258 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "B": "3,957 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "cardLines": [
+    "Passes every modelled rule; 2 need a person to check. what is not modelled.",
+    "Passes every modelled rule; 2 need a person to check. what is not modelled.",
+    "Shown because it differs from A by 85% more planted ground, and a 37% smaller floor plate."
+   ],
+   "warnings": [],
+   "error": null,
+   "heightRow": "21.0 ≤ 21.0 m",
+   "width": null,
+   "panelHead": "This plot is limited by its setbacks and height line: they leave room for about 6,255 m², less than the 11,978 m² FAR allows.\n\nA plot of about 1,497 m² on Soi Sukhumvit 39 (taken as 8 m wide) with Soi Phrom Sak along its north side: the tool asks you to mark that road or confirm it is not one. The road width is assumed for this example, not surveyed.\n\nDesign A\nmost floor area\n6,258 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n11\npass\n!\n2\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 2 need a person to check. what is not modelled.\nDesign B\nan alternative\n3,957 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n11\npass\n!\n2\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 2 need a person to check. what is not modelled.\nShown because it differs from A by 85% more planted ground, and a 37% smaller floor plate.\n\nCapacity: about 6,255 m², set by the allowed space (setbacks and the height line). FAR alone would allow 11,978 m²; the allowed space could hold about 6,255 m².\n\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (1,497 m²), drawn to 136.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 2.0 m from the front boundary on this 8.0 m road (MR 55 clause 41 (ข้อ 41)).\nBoundary clearance: 3.0 m from the boundaries not on the road (MR 55 clause 50 (ข้อ 50) / BMA 2544 clause 54 (ข้อ 54) (walls with openings above 9 m); BMA 2544 clause 55 (ข้อ 55)).\nHeight line: at most 2 x the distance to the far side of the road, 20.0 ",
+   "checks": "CHECKS\ndesign A\n\n13 checks: 11 pass, 2 need review. Open a row for its working and source.\n\nShape\nwhere the building may stand and how tall\n✓\npass\nHigh-rise line\n21.0 < 23.0 m\n›\n✓\npass\nExtra-large line\n6,258.8 < 10,000 m²\n›\n✓\npass\nRoad setback\n2.04 ≥ 2.0 m\n›\n✓\npass\nHeight against road width\n21.0 ≤ 21.0 m\n›\n✓\npass\nBangkok: clear space all round above 15 m\n2.04 ≥ 2.0 m\n›\n✓\npass\nSmall regime: side and rear distance\n3.0 ≥ 3.0 m\n›\nAmount\nhow much floor area and open ground\n✓\npass\nFloor area ratio\n6,258.8 ≤ 11,978.74 m²\n›\n✓\npass\nOpen space ratio\n453.1 ≥ 250.35 m²\n›\n✓\npass\nPlanted (permeable) share of the OSR open space\n453.1 ≥ 125.17 m²\n›\n✓\npass\nOpen space, share of the largest floor\n453.1 ≥ 313.26 m²\n›\n✓\npass\nBangkok: residential open space, share of the plot\n453.1 ≥ 449.2 m²\n›\n!\nneeds review\nParking\n43 ≥ 43 spaces\n›\n!\nneeds review\nEIA likely required (informational)\n6,258.8 < 4,000 m²\n›\n\nchecked against the Thai text\nassumed reading\nneeds review by a person\n\nPLOT AND INPUTS\nNew plot\nClear\nTop view\nGo to demo area\n\nThe yellow shape is your plot. Drag its corners to reshape it, or click another side to change which one faces the road.\n\nZone ย.10: FAR 8, open space 4% of floor area.\n\nRoad frontage: edges 3, 4 (near-straight, grouped)\n\nRoad right-of-way width\nm\nThe full width between the property lines on both sides, not the paved width. Nothing is computed until it is entered: the setback, the height line and the building class all depend on it.\nOther public roads at this plot\nThe height line uses the lowest over all the roads.\nNone marked.\nMark another road edge\nUse\nCondominium\nOffice\nAverage flat size\nm²\nEach design counts its own flats: its flat floor area divided by this size, rounded up. Parking is 1 space per flat of 60 m² or more. Leave it empty and parking and the EIA flag stay \"needs review\".\nFloor-to-floor\nm\nLift overrun\nm\nShow the allowed space (translucent blue): the most the rules allow for design A's size class\n\nEngine: idle, request 13. Draw in the top view; right-drag (or Ctrl-drag) rotates and tilts the camera.\n\nMETHOD AND LIMITS\n\nA teaching model of the Bangkok building rules for zone ย.10, not a permit check. Every design shown passes every rule the tool models; rules it cannot evaluate are marked \"needs review\" and say what a person must check.\n\nModelled: floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)), building class and the road it needs, boundary clearance"
+  },
+  {
+   "name": "odd angle 40x60 rotated 37 deg",
+   "center": [
+    100.5745,
+    13.737
+   ],
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     31.945420401891713,
+     24.072600926081932
+    ],
+    [
+     -4.1634809872311855,
+     71.9907315289195
+    ],
+    [
+     -36.1089013891229,
+     47.91813060283757
+    ]
+   ],
+   "frontNear": [
+    100.57461815227148,
+    13.737087032732001
+   ],
+   "width": null,
+   "widthBeforeFrontClick": "8",
+   "widthPrefilledAfterFrontClick": "8",
+   "ring": [
+    [
+     100.5745,
+     13.737
+    ],
+    [
+     100.57464769,
+     13.737108791
+    ],
+    [
+     100.574795381,
+     13.737217582
+    ],
+    [
+     100.574461503,
+     13.737650693
+    ],
+    [
+     100.574166122,
+     13.737433111
+    ],
+    [
+     100.5745,
+     13.737
+    ]
+   ],
+   "sentence": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m² of floor area.",
+   "capacity": "Capacity: about 19,200 m², set by the floor area ratio (FAR). FAR alone would allow 19,200 m²; the allowed space could hold about 35,618 m².",
+   "A": "19,200 | 20 floors · 63.0 m · high-rise and extra-large",
+   "B": "9,998 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "cardLines": [
+    "Passes every modelled rule; 6 need a person to check. what is not modelled.",
+    "Passes every modelled rule; 2 need a person to check. what is not modelled.",
+    "Shown because it differs from A by 14 fewer floors, and 34% more planted ground, and a 74% larger floor plate."
+   ],
+   "warnings": [],
+   "error": null,
+   "heightRow": "63.0 ≤ 63.0 m",
+   "panelHead": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m² of floor area.\n\nDesign A\nmost floor area\n19,200 m²\n20 floors · 63.0 m · high-rise and extra-large\n✓\n13\npass\n!\n6\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 6 need a person to check. what is not modelled.\nDesign B\nan alternative\n9,998 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n11\npass\n!\n2\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 2 need a person to check. what is not modelled.\nShown because it differs from A by 14 fewer floors, and 34% more planted ground, and a 74% larger floor plate.\n\nCapacity: about 19,200 m², set by the floor area ratio (FAR). FAR alone would allow 19,200 m²; the allowed space could hold about 35,618 m².\n\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (2,400 m²), drawn to 144.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 1.2 m from the front boundary on this 12.0 m road (MR 55 clause 41 (ข้อ 41)).\nBoundary clearance: 6.0 m from every boundary, the road side included, for a large building (MR 33 clause 4 (ข้อ 4)).\nHeight line: at most 2 x the distance to the far side of the road, 36.0 m at the front face (MR 55 clause 44 (ข้อ 44)).\nClass cap: none here. This road allows large buildings (MR 33 clause 2 (ข้อ 2) (as amended by ฉบับ 50, 2540)).\nCHECKS\ndesign A\n\n19 checks: 13 pass, 6 need review. Open a row for its working and source.\n\nShape\nwhere the building may stand and how tall\n✓\npass\nClearance from every"
+  },
+  {
+   "name": "L-shape 50x50 minus 25x25, road 10",
+   "center": [
+    100.5745,
+    13.737
+   ],
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     50,
+     0
+    ],
+    [
+     50,
+     25
+    ],
+    [
+     25,
+     25
+    ],
+    [
+     25,
+     50
+    ],
+    [
+     0,
+     50
+    ]
+   ],
+   "frontNear": [
+    100.57473116042533,
+    13.737
+   ],
+   "width": null,
+   "widthBeforeFrontClick": "12",
+   "widthPrefilledAfterFrontClick": "12",
+   "ring": [
+    [
+     100.5745,
+     13.737
+    ],
+    [
+     100.574962321,
+     13.737
+    ],
+    [
+     100.574962321,
+     13.737225964
+    ],
+    [
+     100.57473116,
+     13.737225964
+    ],
+    [
+     100.57473116,
+     13.737451928
+    ],
+    [
+     100.5745,
+     13.737451928
+    ],
+    [
+     100.5745,
+     13.737
+    ]
+   ],
+   "sentence": "This plot is limited by its floor area ratio: FAR 8 allows at most 15,000 m² of floor area.",
+   "capacity": "Capacity: about 15,000 m², set by the floor area ratio (FAR). FAR alone would allow 15,000 m²; the allowed space could hold about 15,265 m².",
+   "A": "8,320 | 12 floors · 39.0 m · high-rise (23 m or more)",
+   "B": "6,915 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "cardLines": [
+    "Passes every modelled rule; 6 need a person to check. what is not modelled.",
+    "Passes every modelled rule; 2 need a person to check. what is not modelled.",
+    "Shown because it differs from A by 6 fewer floors, and 313% more planted ground, and a 66% larger floor plate."
+   ],
+   "warnings": [],
+   "error": null,
+   "heightRow": "39.0 ≤ 39.0 m",
+   "panelHead": "This plot is limited by its floor area ratio: FAR 8 allows at most 15,000 m² of floor area.\n\nDesign A\nmost floor area\n8,320 m²\n12 floors · 39.0 m · high-rise (23 m or more)\n✓\n13\npass\n!\n6\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 6 need a person to check. what is not modelled.\nassumes floor plates of 400 m² or more and height at most 8 x the narrowest plate width (design assumptions, not law)\nDesign B\nan alternative\n6,915 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n11\npass\n!\n2\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 2 need a person to check. what is not modelled.\nShown because it differs from A by 6 fewer floors, and 313% more planted ground, and a 66% larger floor plate.\nassumes floor plates of 400 m² or more and height at most 8 x the narrowest plate width (design assumptions, not law)\n\nCapacity: about 15,000 m², set by the floor area ratio (FAR). FAR alone would allow 15,000 m²; the allowed space could hold about 15,265 m².\n\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (1,875 m²), drawn to 120.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 1.0 m from the front boundary on this 10.0 m road (MR 55 clause 41 (ข้อ 41)).\nBoundary clearance: 6.0 m from every boundary, the road side included, for a large building (MR 33 clause 4 (ข้อ 4)).\nHeight line: at most 2 x the distance to the far side of the road, 32.0 m at the front face (MR 55 clause 44 (ข้อ 44)).\nClass cap: none here. This road allows large"
+  },
+  {
+   "name": "tiny 8x8, road 8",
+   "center": [
+    100.5745,
+    13.737
+   ],
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     0,
+     8
+    ]
+   ],
+   "frontNear": [
+    100.57453698566806,
+    13.737
+   ],
+   "width": null,
+   "widthBeforeFrontClick": "10",
+   "widthPrefilledAfterFrontClick": "10",
+   "ring": null,
+   "sentence": "This plot is 32 m²; the tool needs at least 100 m². Redraw it larger.",
+   "capacity": null,
+   "A": null,
+   "B": null,
+   "cardLines": [],
+   "warnings": [],
+   "error": null,
+   "heightRow": null,
+   "panelHead": "Pick an example above, or click \"Draw plot\" and click each corner on the map; click the first corner again to close it.\n\n!\nThis plot is 32 m²; the tool needs at least 100 m². Redraw it larger.\nPLOT AND INPUTS\nDraw plot\nClear\n3D view\nGo to demo area\n\nRoad frontage: not chosen\n\nRoad right-of-way width\nm\nThe full width between the property lines on both sides, not the paved width. Nothing is computed until it is entered: the setback, the height line and the building class all depend on it.\nUse\nCondominium\nOffice\nAverage flat size\nm²\nEach design counts its own flats: its flat floor area divided by this size, rounded up. Parking is 1 space per flat of 60 m² or more. Leave it empty and parking and the EIA flag stay \"needs review\".\nFloor-to-floor\nm\nLift overrun\nm\n\nEngine: idle. Draw in the top view; right-drag (or Ctrl-drag) rotates and tilts the camera.\n\nMETHOD AND LIMITS\n\nA teaching model of the Bangkok building rules for zone ย.10, not a permit check. Every design shown passes every rule the tool models; rules it cannot evaluate are marked \"needs review\" and say what a person must check.\n\nModelled: floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)), building class and the road it needs, boundary clearances, roof deck (MR 33), open-space shares, parking, the EIA flag.\n\nNot modelled: the fire road round the building, the 12 m access strip, the road running on unbroken to the network, the fire-engine pad (each \"needs review\"); curved roads; corner plots with two frontages; the exact lift and stair l"
+  },
+  {
+   "name": "huge 300x250, road 30",
+   "center": [
+    100.5745,
+    13.737
+   ],
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     300,
+     0
+    ],
+    [
+     300,
+     250
+    ],
+    [
+     0,
+     250
+    ]
+   ],
+   "frontNear": [
+    100.575886962552,
+    13.737
+   ],
+   "width": null,
+   "widthBeforeFrontClick": "8",
+   "widthPrefilledAfterFrontClick": "8",
+   "ring": [
+    [
+     100.5745,
+     13.737
+    ],
+    [
+     100.577273925,
+     13.737
+    ],
+    [
+     100.577273925,
+     13.739259642
+    ],
+    [
+     100.5745,
+     13.739259642
+    ],
+    [
+     100.5745,
+     13.737
+    ]
+   ],
+   "sentence": "This plot crosses a zone boundary (ย.10 and ย.9). Draw it inside one zone.",
+   "capacity": null,
+   "A": null,
+   "B": null,
+   "cardLines": [],
+   "warnings": [
+    "A mapped road runs through this plot. A building plot cannot include a public road: draw the plot on one side of it. If it is not a public road (a private driveway, say), confirm that to compute.",
+    "The map shows a road along edge 3 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road."
+   ],
+   "error": null,
+   "heightRow": null,
+   "panelHead": "Computing the allowed space and the designs…\n\n!\nThis plot crosses a zone boundary (ย.10 and ย.9). Draw it inside one zone.\n!\nA mapped road runs through this plot. A building plot cannot include a public road: draw the plot on one side of it. If it is not a public road (a private driveway, say), confirm that to compute.\nNot a public road\n!\nThe map shows a road along edge 3 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road.\nMark as road\nNot a public road\nPLOT AND INPUTS\nNew plot\nClear\n3D view\nGo to demo area\n\nThe yellow shape is your plot. Drag its corners to reshape it, or click another side to change which one faces the road.\n\nRoad frontage: edge 1\n\nRoad right-of-way width\nm\nThe full width between the property lines on both sides, not the paved width. Nothing is computed until it is entered: the setback, the height line and the building class all depend on it.\nOther public roads at this plot\nThe height line uses the lowest over all the roads.\nNone marked.\nMark another road edge\nUse\nCondominium\nOffice\nAverage flat size\nm²\nEach design counts its own flats: its flat floor area divided by this size, rounded up. Parking is 1 space per flat of 60 m² or more. Leave it empty and parking and the EIA flag stay \"needs review\".\nFloor-to-floor\nm\nLift overrun\nm\n\nEngine: idle. Draw in the top view; right-drag (or Ctrl-drag) rotates and tilts the camera.\n\nMETHOD AND LIMITS\n\nA teaching model of the Bangkok building rules for zone ย.10, not a permit check. Every design shown passes every rule the tool models; rules it cannot evaluate"
+  },
+  {
+   "name": "new plot without typing a width (left over?)",
+   "center": [
+    100.5745,
+    13.737
+   ],
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     40,
+     0
+    ],
+    [
+     40,
+     60
+    ],
+    [
+     0,
+     60
+    ]
+   ],
+   "frontNear": [
+    100.57468492834028,
+    13.737
+   ],
+   "width": null,
+   "widthBeforeFrontClick": "30",
+   "widthPrefilledAfterFrontClick": "30",
+   "ring": [
+    [
+     100.5745,
+     13.737
+    ],
+    [
+     100.574869857,
+     13.737
+    ],
+    [
+     100.574869857,
+     13.737542314
+    ],
+    [
+     100.5745,
+     13.737542314
+    ],
+    [
+     100.5745,
+     13.737
+    ]
+   ],
+   "sentence": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m² of floor area.",
+   "capacity": "Capacity: about 19,200 m², set by the floor area ratio (FAR). FAR alone would allow 19,200 m²; the allowed space could hold about 51,747 m².",
+   "A": "19,200 | 18 floors · 57.0 m · high-rise and extra-large",
+   "B": "9,998 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "cardLines": [
+    "Passes every modelled rule; 6 need a person to check. what is not modelled.",
+    "Passes every modelled rule; 2 need a person to check. what is not modelled.",
+    "Shown because it differs from A by 12 fewer floors, and 85% more planted ground, and a 56% larger floor plate."
+   ],
+   "warnings": [],
+   "error": null,
+   "heightRow": "57.0 ≤ 72.0 m",
+   "panelHead": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m² of floor area.\n\nDesign A\nmost floor area\n19,200 m²\n18 floors · 57.0 m · high-rise and extra-large\n✓\n13\npass\n!\n6\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 6 need a person to check. what is not modelled.\nassumes floor plates of 400 m² or more and height at most 8 x the narrowest plate width (design assumptions, not law)\nDesign B\nan alternative\n9,998 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n11\npass\n!\n2\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 2 need a person to check. what is not modelled.\nShown because it differs from A by 12 fewer floors, and 85% more planted ground, and a 56% larger floor plate.\nassumes floor plates of 400 m² or more and height at most 8 x the narrowest plate width (design assumptions, not law)\n\nCapacity: about 19,200 m², set by the floor area ratio (FAR). FAR alone would allow 19,200 m²; the allowed space could hold about 51,747 m².\n\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (2,400 m²), drawn to 180.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 2.0 m from the front boundary on this 30.0 m road (MR 55 clause 41 (ข้อ 41)).\nBoundary clearance: 6.0 m from every boundary, the road side included, for a large building (MR 33 clause 4 (ข้อ 4)).\nHeight line: at most 2 x the distance to the far side of the road, 72.0 m at the front face (MR 55 clause 44 (ข้อ 44)).\nClass cap: none here. This road allows lar"
+  },
+  {
+   "name": "across Soi Phrom Sak",
+   "center": [
+    100.57205,
+    13.73738
+   ],
+   "corners": [
+    [
+     -20,
+     -25
+    ],
+    [
+     20,
+     -25
+    ],
+    [
+     20,
+     25
+    ],
+    [
+     -20,
+     25
+    ]
+   ],
+   "frontNear": [
+    100.57186507165973,
+    13.73738
+   ],
+   "width": null,
+   "widthBeforeFrontClick": "30",
+   "widthPrefilledAfterFrontClick": "30",
+   "ring": [
+    [
+     100.571865072,
+     13.737154036
+    ],
+    [
+     100.572234928,
+     13.737154036
+    ],
+    [
+     100.572234928,
+     13.737605964
+    ],
+    [
+     100.571865072,
+     13.737605964
+    ],
+    [
+     100.571865072,
+     13.737154036
+    ]
+   ],
+   "sentence": null,
+   "capacity": null,
+   "A": null,
+   "B": null,
+   "cardLines": [],
+   "warnings": [
+    "Soi Phrom Sak runs through this plot. A building plot cannot include a public road: draw the plot on one side of it. If it is not a public road (a private driveway, say), confirm that to compute."
+   ],
+   "error": null,
+   "heightRow": null,
+   "panelHead": "Computing the allowed space and the designs…\n\n!\nSoi Phrom Sak runs through this plot. A building plot cannot include a public road: draw the plot on one side of it. If it is not a public road (a private driveway, say), confirm that to compute.\nNot a public road\nPLOT AND INPUTS\nNew plot\nClear\n3D view\nGo to demo area\n\nThe yellow shape is your plot. Drag its corners to reshape it, or click another side to change which one faces the road.\n\nZone ย.10: FAR 8, open space 4% of floor area.\n\nRoad frontage: edge 4\n\nRoad right-of-way width\nm\nThe full width between the property lines on both sides, not the paved width. Nothing is computed until it is entered: the setback, the height line and the building class all depend on it.\nOther public roads at this plot\nThe height line uses the lowest over all the roads.\nNone marked.\nMark another road edge\nUse\nCondominium\nOffice\nAverage flat size\nm²\nEach design counts its own flats: its flat floor area divided by this size, rounded up. Parking is 1 space per flat of 60 m² or more. Leave it empty and parking and the EIA flag stay \"needs review\".\nFloor-to-floor\nm\nLift overrun\nm\n\nEngine: idle. Draw in the top view; right-drag (or Ctrl-drag) rotates and tilts the camera.\n\nMETHOD AND LIMITS\n\nA teaching model of the Bangkok building rules for zone ย.10, not a permit check. Every design shown passes every rule the tool models; rules it cannot evaluate are marked \"needs review\" and say what a person must check.\n\nModelled: floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)),",
+   "notPublicButtons": 1
+  },
+  {
+   "name": "after Clear",
+   "sentence": null,
+   "capacity": null,
+   "A": null,
+   "B": null,
+   "cardLines": [],
+   "warnings": [],
+   "error": null,
+   "heightRow": null,
+   "width": null,
+   "panelHead": "Pick an example above, or click \"Draw plot\" and click each corner on the map; click the first corner again to close it.\n\nPLOT AND INPUTS\nDraw plot\nClear\n3D view\nGo to demo area\n\nRoad frontage: not chosen\n\nRoad right-of-way width\nm\nThe full width between the property lines on both sides, not the paved width. Nothing is computed until it is entered: the setback, the height line and the building class all depend on it.\nUse\nCondominium\nOffice\nAverage flat size\nm²\nEach design counts its own flats: its flat floor area divided by this size, rounded up. Parking is 1 space per flat of 60 m² or more. Le"
+  },
+  {
+   "name": "redraw rect 40x60 at demo after Clear, road 12",
+   "center": [
+    100.5745,
+    13.737
+   ],
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     40,
+     0
+    ],
+    [
+     40,
+     60
+    ],
+    [
+     0,
+     60
+    ]
+   ],
+   "frontNear": [
+    100.57468492834028,
+    13.737
+   ],
+   "width": null,
+   "widthBeforeFrontClick": "8",
+   "widthPrefilledAfterFrontClick": "8",
+   "ring": [
+    [
+     100.5745,
+     13.737
+    ],
+    [
+     100.574869857,
+     13.737
+    ],
+    [
+     100.574869857,
+     13.737542314
+    ],
+    [
+     100.5745,
+     13.737542314
+    ],
+    [
+     100.5745,
+     13.737
+    ]
+   ],
+   "sentence": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m² of floor area.",
+   "capacity": "Capacity: about 19,200 m², set by the floor area ratio (FAR). FAR alone would allow 19,200 m²; the allowed space could hold about 35,618 m².",
+   "A": "19,200 | 20 floors · 63.0 m · high-rise and extra-large",
+   "B": "9,998 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "cardLines": [
+    "Passes every modelled rule; 6 need a person to check. what is not modelled.",
+    "Passes every modelled rule; 2 need a person to check. what is not modelled.",
+    "Shown because it differs from A by 14 fewer floors, and 34% more planted ground, and a 74% larger floor plate."
+   ],
+   "warnings": [],
+   "error": null,
+   "heightRow": "63.0 ≤ 63.0 m",
+   "panelHead": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m² of floor area.\n\nDesign A\nmost floor area\n19,200 m²\n20 floors · 63.0 m · high-rise and extra-large\n✓\n13\npass\n!\n6\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 6 need a person to check. what is not modelled.\nDesign B\nan alternative\n9,998 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n11\npass\n!\n2\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 2 need a person to check. what is not modelled.\nShown because it differs from A by 14 fewer floors, and 34% more planted ground, and a 74% larger floor plate.\n\nCapacity: about 19,200 m², set by the floor area ratio (FAR). FAR alone would allow 19,200 m²; the allowed space could hold about 35,618 m².\n\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (2,400 m²), drawn to 144.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 1.2 m from the front boundary on this 12.0 m road (MR 55 clause 41 (ข้อ 41)).\nBoundary clearance: 6.0 m from every boundary, the road side included, for a large building (MR 33 clause 4 (ข้อ 4)).\nHeight line: at most 2 x the distance to the far side of the road, 36.0 m at the front face (MR 55 clause 44 (ข้อ 44)).\nClass cap: none here. This road allows large buildings (MR 33 clause 2 (ข้อ 2) (as amended by ฉบับ 50, 2540)).\nCHECKS\ndesign A\n\n19 checks: 13 pass, 6 need review. Open a row for its working and source.\n\nShape\nwhere the building may stand and how tall\n✓\npass\nClearance from every"
+  },
+  {
+   "name": "second road marked on rear edge (6 m)",
+   "rwInputs": 1,
+   "beforeWidth": {
+    "sentence": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m² of floor area.",
+    "capacity": "Capacity: about 19,200 m², set by the floor area ratio (FAR). FAR alone would allow 19,200 m²; the allowed space could hold about 35,618 m².",
+    "A": "19,200 | 20 floors · 63.0 m · high-rise and extra-large",
+    "B": "9,998 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+    "cardLines": [
+     "Passes every modelled rule; 7 need a person to check. what is not modelled.",
+     "Passes every modelled rule; 3 need a person to check. what is not modelled.",
+     "Shown because it differs from A by 14 fewer floors, and 34% more planted ground, and a 74% larger floor plate."
+    ],
+    "warnings": [],
+    "error": null,
+    "heightRow": "63.0 ≤ 63.0 m",
+    "width": null
+   },
+   "ring": [
+    [
+     100.5745,
+     13.737
+    ],
+    [
+     100.574869857,
+     13.737
+    ],
+    [
+     100.574869857,
+     13.737542314
+    ],
+    [
+     100.5745,
+     13.737542314
+    ],
+    [
+     100.5745,
+     13.737
+    ]
+   ],
+   "sentence": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m² of floor area.",
+   "capacity": "Capacity: about 19,200 m², set by the floor area ratio (FAR). FAR alone would allow 19,200 m²; the allowed space could hold about 35,618 m².",
+   "A": "12,811 | 11 floors · 36.0 m · high-rise and extra-large",
+   "B": "9,998 | 6 floors · 21.0 m · under 23 m and under 10,000 m²",
+   "cardLines": [
+    "Passes every modelled rule; 7 need a person to check. what is not modelled.",
+    "Passes every modelled rule; 3 need a person to check. what is not modelled.",
+    "Shown because it differs from A by 5 fewer floors, and 186% more planted ground, and a 43% larger floor plate."
+   ],
+   "warnings": [],
+   "error": null,
+   "heightRow": "36.0 ≤ 36.0 m",
+   "width": null,
+   "panelHead": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m² of floor area.\n\nDesign A\nmost floor area\n12,811 m²\n11 floors · 36.0 m · high-rise and extra-large\n✓\n12\npass\n!\n7\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 7 need a person to check. what is not modelled.\nassumes floor plates of 400 m² or more and height at most 8 x the narrowest plate width (design assumptions, not law)\nDesign B\nan alternative\n9,998 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n10\npass\n!\n3\nneeds review\n✕\n0\nfail\nPasses every modelled rule; 3 need a person to check. what is not modelled.\nShown because it differs from A by 5 fewer floors, and 186% more planted ground, and a 43% larger floor plate.\nassumes floor plates of 400 m² or more and height at most 8 x the narrowest plate width (design assumptions, not law)\n\nCapacity: about 19,200 m², set by the floor area ratio (FAR). FAR alone would allow 19,200 m²; the allowed space could hold about 35,618 m².\n\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (2,400 m²), drawn to 24.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 1.2 m from the front boundary on this 12.0 m road (MR 55 clause 41 (ข้อ 41)).\nBoundary clearance: 6.0 m from every boundary, the road side included, for a large building (MR 33 clause 4 (ข้อ 4)).\nHeight line: at most 2 x the distance to the far side of the road, 36.0 m at the front face (MR 55 clause 44 (ข้อ 44)).\nClass cap: none here. This road allows larg",
+   "sideRoads": {
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "properties": {
+       "kind": "marked"
+      },
+      "geometry": {
+       "type": "LineString",
+       "coordinates": [
+        [
+         100.574869857,
+         13.737542314
+        ],
+        [
+         100.5745,
+         13.737542314
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+plots 1500 from seed 70000, designs 2409
+  74 OVER FAR
+  93 PARKING REQUIRED TOO LOW
+  27 BMA-52-1 30%
+
+OVER FAR: seed 70005: rect 24.4 x 98.3, road 20.01 m, condo, rot 317 design A 19170 m2 69 m
+PARKING REQUIRED TOO LOW: seed 70008: rect 31.8 x 71.3, road 9.99 m, office, rot 161 +2nd road 4 design A 7999 m2 21 m req 54 < 55
+OVER FAR: seed 70017: quad 93.4 x 35.1, road 20.01 m, condo, rot 180 design A 29963 m2 57 m
+PARKING REQUIRED TOO LOW: seed 70034: quad 80.9 x 19.6, road 9.99 m, office, rot 103 +2nd road 8 design B 3417 m2 21 m req 23 < 24
+OVER FAR: seed 70035: quad 54.8 x 60.7, road 10 m, condo, rot 93 design A 28200 m2 51 m
+OVER FAR: seed 70042: rect 82.3 x 84.9, road 20.01 m, condo, rot 328 +2nd road 8 design A 55858 m2 45 m
+OVER FAR: seed 70065: L 88.5 x 76.3, road 30 m, condo, rot 30 design A 45077 m2 48 m
+BMA-52-1 30%: seed 70085: rect 46.2 x 74.9, road 5.99 m, condo, rot 174 design B 9929 m2 18 m open 1037.9 < 1037.9
+PARKING REQUIRED TOO LOW: seed 70094: rect 83.4 x 31.3, road 5.99 m, office, rot 281 +2nd road 8 design B 9784 m2 18 m req 66 < 67
+BMA-52-1 30%: seed 70098: rect 51.2 x 36.8, road 20.01 m, condo, rot 357 +2nd road 8 design B 7911 m2 21 m open 565.0 < 565.0
+PARKING REQUIRED TOO LOW: seed 70102: quad 97.2 x 48.5, road 8 m, office, rot 329 +2nd road 8 design B 9797 m2 12 m req 66 < 67
+PARKING REQUIRED TOO LOW: seed 70103: quad 20.1 x 56.8, road 30 m, office, rot 40 design A 3857 m2 21 m req 26 < 27
+PARKING REQUIRED TOO LOW: seed 70103: quad 20.1 x 56.8, road 30 m, office, rot 40 design B 2516 m2 21 m req 17 < 18
+OVER FAR: seed 70141: rect 29.8 x 97.4, road 10 m, condo, rot 192 design A 23245 m2 60 m
+BMA-52-1 30%: seed 70168: rect 70.0 x 30.9, road 9.99 m, condo, rot 24 +2nd road 4 design A 7570 m2 18 m open 648.8 < 648.8
+BMA-52-1 30%: seed 70219: rect 44.8 x 51.0, road 8 m, condo, rot 305 design A 9590 m2 21 m open 685.0 < 685.0
+BMA-52-1 30%: seed 70251: rect 35.0 x 98.6, road 5.99 m, condo, rot 126 design B 9894 m2 18 m open 1034.2 < 1034.2
+BMA-52-1 30%: seed 70314: rect 87.0 x 27.3, road 8 m, condo, rot 200 +2nd road 8 design A 9971 m2 21 m open 712.2 < 712.2
