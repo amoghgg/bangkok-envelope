@@ -18,3 +18,12 @@ export function webglNote(getContext: () => unknown = () => document.createEleme
   } catch { /* treated as missing */ }
   return 'This browser cannot draw the 3D map (WebGL 2 is off or missing). Use a recent Chrome, Edge, Firefox or Safari, or switch on hardware acceleration, then reload.'
 }
+
+/** C9 (3 Dec): shown until the map and the drawing tools are ready. */
+export const FIRST_LOAD = 'Loading the map and the first example…'
+
+/** The panel headline: loading, then the result, else the error, else computing, else the next step. */
+export function headlineFor(h: { ready: boolean; site: string | null; err: string | null; computing: boolean; step: string }): string {
+  if (!h.ready) return FIRST_LOAD
+  return h.site ?? h.err ?? (h.computing ? 'Computing the allowed space and the designs…' : h.step)
+}

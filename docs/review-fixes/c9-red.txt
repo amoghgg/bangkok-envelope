@@ -1,0 +1,5 @@
+     × before the map is ready the headline says it is loading, not what to draw 3ms
+     × once ready: the result, else the error, else computing, else the next step 0ms
+     × the map shows a loading status until it is ready 3ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed (3)

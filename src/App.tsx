@@ -12,7 +12,7 @@ import { pretty } from './ui/text'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings, MISSING_ROADS_NOTE } from './ui/RoadWarnings'
 import { PendingRoads } from './ui/PendingRoads'
-import { stepText, webglNote } from './ui/deadEnds'
+import { stepText, webglNote, headlineFor } from './ui/deadEnds'
 import { parameterDefaults } from './rules/schema'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
 import type { Use } from './state/engineClient'
@@ -126,7 +126,7 @@ export default function App() {
   const err = output ? errorSentence(output) : null
   const loneNote = output?.designs.length === 1 ? /Only one design is shown: [^.]*\([^)]*\)\./.exec(output.designs[0].goal)?.[0] ?? null : null
   const computing = !!plotRing && frontEdge !== null && frontWidth !== null && (!output || status === 'computing')
-  const headline = site ?? err ?? (computing ? 'Computing the allowed space and the designs…' : step)
+  const headline = headlineFor({ ready: drawReady, site, err, computing, step })
   const warnings = [
     noWebgl && { kind: 'alert', text: noWebgl },
     message && { kind: 'alert', text: message },
@@ -287,7 +287,8 @@ export default function App() {
             Production build: commit <code>{__BUILD_COMMIT__.slice(0, 12)}</code> from <code>{__BUILD_BRANCH__}</code>
           </footer>
         </aside>
-        <main className="map">
+        <main className="map" aria-busy={!drawReady}>
+          {!drawReady && <div className="map-loading" role="status"><span className="spinner" aria-hidden />Loading the map…</div>}
           <MapView
             onReady={(d) => {
               drawRef.current = d

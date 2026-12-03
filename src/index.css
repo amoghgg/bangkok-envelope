@@ -143,3 +143,9 @@ details.more > summary { cursor: pointer; font-size: var(--t-sm); font-weight: 5
 .footer { margin-top: var(--s6); font-size: var(--t-xs); color: var(--ink-3); }
 code { font-family: var(--mono); }
 .field > .seg { width: fit-content; }
+
+/* C9: first-load status over the map until it is ready. */
+.map-loading { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--paper); color: var(--ink-2); font-size: var(--t-md); }
+.map-loading .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .map-loading .spinner { animation: none; } }
