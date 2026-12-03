@@ -18,6 +18,7 @@ import { PRESETS, edgeNearest, type Preset } from './state/presets'
 import { UndoRedo } from './ui/UndoRedo'
 import { FirstRunStrip } from './ui/FirstRunStrip'
 import { LinkSync } from './ui/LinkSync'
+import { CopySummary } from './ui/CopySummary'
 
 const SUGGESTED_WIDTH = 8
 /** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
@@ -175,6 +176,7 @@ export default function App() {
             <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} drops={output.assumptionDrops} loneNote={loneNote ?? undefined} hidden={designsHidden} />
           )}
           {output && output.designs.length > 0 && Number.isFinite(output.capacity.byFar) && <p className="small muted" style={{ marginTop: 8 }}>{pretty(farUseSentence(output.capacity.byFar, output.designs[0].gfa))}</p>}
+          <CopySummary underReview={UNDER_REVIEW} />
           {output && confirmations.length > 0 && (
             <div className="small" aria-label="Your answers this result relies on" style={{ marginTop: 8 }}>
               <strong>Your answers this result relies on:</strong>
