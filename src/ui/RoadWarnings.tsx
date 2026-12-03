@@ -5,7 +5,7 @@ export const MISSING_ROADS_NOTE = 'Roads are read from OpenStreetMap, so a road 
 // as a road nor cleared. Each blocks a height-check pass until answered.
 export function RoadWarnings({ edges, onMark, onClear, name }: { edges: number[]; onMark: (e: number) => void; onClear: (e: number) => void; name?: (e: number) => string }) {
   if (edges.length === 0) return null
-  const side = name ?? ((e: number) => `edge ${e + 1}`)
+  const side = name ?? (() => 'a side of the plot')
   return (
     <>
       {edges.map((e) => (

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
-import { connectEngine, useStore, unmarkedRoadEdges, buildInput, type AppState, confirmationsInForce } from './state/store'
+import { connectEngine, useStore, unmarkedRoadEdges, buildInput, type AppState, confirmationsInForce, sideLabel } from './state/store'
 import { ShapeSteps } from './ui/ShapeSteps'
 import { useShallow } from 'zustand/react/shallow'
 import { farUseSentence, siteSentence } from './engine/display'
@@ -18,6 +18,7 @@ import type { Use } from './state/engineClient'
 import { PRESETS, edgeNearest, type Preset } from './state/presets'
 
 const SUGGESTED_WIDTH = 8
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
 /** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
 const UNDER_REVIEW = true
 
@@ -159,7 +160,7 @@ export default function App() {
                   <div>{roadThroughNote}<div className="actions"><button type="button" className="btn small" onClick={() => useStore.getState().confirmRoadThroughNotPublic()}>Not a public road</button></div></div>
                 </div>
               )}
-              <RoadWarnings edges={flagged} onMark={(e) => useStore.getState().addRoadEdge(e)} onClear={(e) => useStore.getState().clearRoadEdge(e)} />
+              <RoadWarnings edges={flagged} name={(e) => sideLabel(useStore.getState(), e)} onMark={(e) => useStore.getState().addRoadEdge(e)} onClear={(e) => useStore.getState().clearRoadEdge(e)} />
             </div>
           )}
           {output && output.designs.length > 0 && (
@@ -201,7 +202,7 @@ export default function App() {
             </div>
             {plotRing && <p className="small muted">{step}</p>}
             {plotRing && zone && <p className="small">Zone {zone.id}: FAR {zone.far}, open space {zone.osr * 100}% of floor area.</p>}
-            <p className="small">Road frontage: {frontEdge === null ? 'not chosen' : frontEdges.length > 1 ? `edges ${frontEdges.map((e) => e + 1).join(', ')} (near-straight, grouped)` : `edge ${frontEdge + 1}`}</p>
+            <p className="small">Road frontage: {frontEdge === null ? 'not chosen' : `${sideLabel(useStore.getState(), frontEdge)}${frontEdges.length > 1 ? ` (${frontEdges.length} near-straight sides taken as one)` : ''}`}</p>
             <div className="field">
               <label className="label" htmlFor="road-width">Road right-of-way width</label>
               <span className="input"><input id="road-width" type="number" min={0} step={0.1} value={widthText} placeholder={`e.g. ${SUGGESTED_WIDTH}`} onChange={(e) => applyWidth(e.target.value)} /><span className="unit">m</span></span>
@@ -215,7 +216,7 @@ export default function App() {
                 {sideRoads.length === 0 && <span className="small faint">None marked.</span>}
                 {sideRoads.map((r) => (
                   <span key={r.edge} className="btn-row">
-                    <label className="small" htmlFor={`rw-${r.edge}`}>Edge {r.edge + 1}</label>
+                    <label className="small" htmlFor={`rw-${r.edge}`}>{cap(sideLabel(useStore.getState(), r.edge))}</label>
                     <span className="input"><input id={`rw-${r.edge}`} type="number" min={0} step={0.1} placeholder="confirm" defaultValue={r.width ?? ''}
                       onChange={(e) => useStore.getState().setRoadWidth(r.edge, e.target.value === '' ? null : Number(e.target.value))} /><span className="unit">m</span></span>
                     <button type="button" className="btn small" onClick={() => useStore.getState().removeRoadEdge(r.edge)}>Remove</button>
@@ -259,7 +260,7 @@ export default function App() {
                 <span>Show the allowed space (translucent blue): the most the rules allow for design A's size class</span>
               </label>
             )}
-            <p className="xs faint" style={{ marginTop: 8 }}>Engine: {status}{output ? `, request ${output.requestId}` : ''}. Draw in the top view; right-drag (or Ctrl-drag) rotates and tilts the camera.</p>
+            <p className="xs faint" style={{ marginTop: 8 }}>Draw in the top view; right-drag (or Ctrl-drag) rotates and tilts the camera.</p>
           </section>
 
           <section className="section" id="method" aria-label="Method and limits">

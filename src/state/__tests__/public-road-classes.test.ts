@@ -48,7 +48,7 @@ describe('"Not a public road" on a warning', () => {
     expect(input.clearedEdges).toEqual([2])
     const out = compute(input)
     const k = out.designs[0].checks.find((c) => c.ruleId === 'R-55-cl44')!
-    expect(k.label).toMatch(/edge 3 confirmed by user as not a public road/)
-    expect(k.label).not.toMatch(/map shows a road near an unmarked edge/)
+    expect(k.label).toMatch(/a mapped road along the plot confirmed by user as not a public road/) // C8: no edge numbers
+    expect(k.label).not.toMatch(/map shows a road along a side not marked/)
   })
 })

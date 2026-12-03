@@ -603,13 +603,13 @@ export function runChecks(s: Site, m: Measure): Check[] {
         const base = `Height within 2 x distance to the far side of ${roadsText}`;
         const why = [
           s.roads.length > 1 && 'needs review: clauses 45 and 46 may allow more (corner or two-road plot, computed conservatively)',
-          s.unmarkedRoadNear && 'needs review: the map shows a road near an unmarked edge; mark it or confirm there is none',
+          s.unmarkedRoadNear && 'needs review: the map shows a road along a side not marked as a road; mark it or confirm it is not a public road',
           s.roadCheckPending && 'needs review: nearby roads not checked: zoom in to street level so the map can show small sois',
           s.roadJustInside && 'needs review: the map shows a road just inside your boundary; check the boundary',
         ].filter(Boolean).join('; ');
         // Ruling 3: a map road the user said is not public is recorded on the row.
         const confirmed = s.clearedEdges.length
-          ? `; ${s.clearedEdges.length === 1 ? 'edge' : 'edges'} ${s.clearedEdges.map((e) => e + 1).join(', ')} confirmed by user as not a public road`
+          ? `; ${s.clearedEdges.length === 1 ? 'a mapped road along the plot' : `${s.clearedEdges.length} mapped roads along the plot`} confirmed by user as not a public road (named under your answers)`
           : '';
         const throughText = s.roadThroughConfirmed ? '; the road through the plot confirmed by user as not a public road' : '';
         if (PRM.overrunPosition() !== 'wholeTopFloor') row(id, `${base} (overrun position not modelled: top slab checked)${confirmed}${throughText}`, 'manual', m.heightLine.measured, m.heightLine.limit, 'm', '<=');

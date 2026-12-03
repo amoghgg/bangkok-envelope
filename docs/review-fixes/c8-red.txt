@@ -1,0 +1,8 @@
+     × sideLabel names a side by direction, and adds the mapped road name when there is one 7ms
+     × the height-check row never says "edge N" 94ms
+     × the app shows no "edge N", no "Edge N" and no engine status or request number 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: sideLabel is not a function
+AssertionError: expected 'Height within 2 x distance to the far…' not to match /\bedges? \d/i
+AssertionError: expected '// The tool: map, drawing, road edge …' not to match /`edges? \$\{|>Edge \{|Engine: \{statu…/
+      Tests  3 failed (3)

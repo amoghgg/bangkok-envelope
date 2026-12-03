@@ -186,6 +186,13 @@ export function confirmationsInForce(s: AppState): string[] {
 }
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
 
+/** C8: a side as shown on screen: by direction, with the mapped road's name when the map has one. */
+export function sideLabel(s: Pick<AppState, 'plotRing' | 'mapRoadNames'>, edge: number): string {
+  if (!s.plotRing) return 'this side'
+  const name = s.mapRoadNames[edge]
+  return `${sideName(s.plotRing, edge)}${name ? `, on ${name}` : ''}`
+}
+
 function groupFor(ring: LngLat[] | null, edge: number | null): number[] {
   if (!ring || edge === null) return []
   return frontGroup(toLocal(ring).ring, edge)
