@@ -1,0 +1,13 @@
+diff --git a/src/engine/__tests__/cases.json b/src/engine/__tests__/cases.json
+index ff2ceba..972369a 100644
+--- a/src/engine/__tests__/cases.json
++++ b/src/engine/__tests__/cases.json
+@@ -171,7 +171,7 @@
+         "roads": [{ "line": [[-100, -36], [100, -36]], "width": 12, "fronting": true }],
+         "use": "condo", "units": null, "nearestStationM": null
+       },
+-      "design": { "floors": 11, "topPlate": [8, 30], "gfa": 12000, "height": 36 },
++      "design": { "floors": 11, "plate": [[-14, -24], [14, -24], [14, 18], [-14, 18]], "topPlate": [8, 30], "gfa": 12000, "height": 36 },
+       "expected": {
+         "cls.highRise": true,
+         "check.R-33-roof": "fail",

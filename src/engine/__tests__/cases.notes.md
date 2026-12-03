@@ -88,6 +88,16 @@ T 9,996 -> F 8,092, 68 sp, 1,904; T 9,044 -> F 7,320, 61 sp, 1,708.
 
 ## Case E
 - 11 floors, 11 x 3 + 3 = 36 m -> highRise; top plate 8 x 30: shorter side 8 < 10 -> R-33-roof fail
+  Plate (ruling 1, 3 Dec; without one the block filled the 28 x 48 footprint and planted ground
+  was 0): floors 1-10 on a 28 x 42 m plate from the 6 m front line (x -14..14, y -24..18), the
+  11th floor 8 x 30 m.
+  - floor area 10 x 1,176 + 8 x 30 = 11,760 + 240 = 12,000 m2
+  - height line at the front face: 2 x (12 + 6) = 36 >= 36 (exactly on the line: passes, <=)
+  - clearances: front 6, sides 6, rear 60 - 6 - 42 = 12
+  - open ground 2,400 - 1,176 = 1,224; fire road 40 x 54 - 1,176 = 984;
+    planted 1,224 - 984 = 240 >= 50% x 4% x 12,000 = 240 (exactly: passes, >=)
+  - roof: the top floor's shorter side is 8 < 10, no clear 10 x 10 m deck -> R-33-roof fail,
+    the only fail (the reason the case states).
 
 ## Thresholds
 - height-23: >= 23 -> 22.99 false, 23.00 true
