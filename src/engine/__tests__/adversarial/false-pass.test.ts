@@ -12,8 +12,14 @@ describe('F1 parking that cannot fit in the building is reported as pass', () =>
   // The building offered is 8,400 m2 in total. Parking cannot fit inside it.
   const out = computeLocal(rect(50, 40), [road(8)], { use: 'condo', units: 400, nearestStationM: null, overrun: 3 })
 
-  it('precondition: designs are offered', () => {
-    expect(out.designs.length).toBeGreaterThan(0)
+  // Ruling 3 (3 Dec): no legal design exists for 400 flats on this plot (hand check in
+  // docs/REVIEW-FIXES.md: the largest legal building is 6 x 1,400 = 8,400 m2). Assert instead
+  // that a design providing less parking than it requires fails PARK-BMA.
+  it('a design with less parking provided than required fails PARK-BMA', () => {
+    expect(out.designs).toEqual([])
+    const r = out.rejected!
+    expect(r.parking.provided).toBeLessThan(r.parking.required)
+    expect(r.checks.find((c) => c.ruleId === 'PARK-BMA')!.status).toBe('fail')
   })
   it('no offered design needs more parking floor area than its whole floor area', () => {
     for (const d of out.designs) expect(d.parking.area).toBeLessThanOrEqual(d.gfa)
