@@ -34,3 +34,35 @@ Checks run after each merge:
      - engine third-pass V3 and V4 only (known, lead fixing). M1 passed this run.
    build: ok
    smoke: "build local; result on open; 6 floor features drawn" SMOKE PASSED
+
+3. prep-3-pillar3 = prep-2-neighbours + worktree-agent-ad71ab07afe25307b (64fbe60), then one fix commit
+   Conflicts: src/App.tsx only (src/state/store.ts merged textually). Both sides kept:
+     - LinkSync sits above night-work's warnings block, whose condition keeps PendingRoads and
+       ConfirmWidth (pendingRoads.length > 0 || widthToConfirm && frontWidth !== null);
+     - MISSING_ROADS_NOTE stays under the result, Copy summary follows it;
+     - the marked-road row keeps night-work's C8 label (sideLabel) and C7 key, plus Pillar 3's
+       restoreSeq: key `${edge}-${pending|set}-${restoreSeq}`;
+     - the map keeps C9's aria-busy and loading status and adds the first-run strip.
+   Header (HowToUse beside Method and limits, "Draw your own plot"/startNewPlot), C10 figure
+   buttons, sideLabel, ConfirmWidth, headlineFor: merged without conflict, unchanged.
+
+   Ruling V1/V2 under undo, redo and the link (red first: docs/review-fixes/pillar3-v1-v2-red.txt):
+   on the merge as-is, src/state/__tests__/history-v1-v2.test.ts failed 3/3 (after confirming the
+   width at a front side moved 30 m and undoing twice, 12 m was in force with frontWidthFor 30 m
+   away and nothing to confirm: "expected 30.000034492957038 to be less than or equal to 1"; undo of a
+   drag brought back the road-through answer with no stored corners; a restored snapshot over 1 m
+   from its stored corners kept every answer) and link-v2.test.ts failed 2/2 (a link made while the
+   width waited to be confirmed opened it confirmed).
+   Fix: the history snapshot holds frontWidthFor, roadThroughAt and widthToConfirm as well (sideRoads[].at
+   and clearedFor[e].at were already in it); restoreInputs compares every restored answer with its
+   stored corners by the same sideAway / plotAway as a drag, drops those over 1 m away, and sets
+   widthToConfirm when the restored front side is over 1 m from frontWidthFor.at. The link carries
+   a width waiting to be confirmed as "c": 1 and opens it waiting (openLinkInputs); the link still
+   omits "not a public road" answers. Green: 4 files (history, history-v1-v2, link, link-v2), 24 passed.
+
+   tsc: exit 0
+   targeted: 3 files, 19 passed
+   full suite: 2 failed | 645 passed | 7 skipped (654); 1 failed file | 101 passed | 7 skipped
+     - engine third-pass V3 and V4 only (known, lead fixing).
+   build: ok
+   smoke: "build local; result on open; 6 floor features drawn" SMOKE PASSED
