@@ -41,14 +41,14 @@ describe('deck beside the lift core (decision 2)', () => {
 
 describe('R-33-roof check with the lift core', async () => {
   const { computeLocal } = await import('../engine')
-  it('liftCoreArea not set in rules.json: a high-rise roof row is never "pass"; it names the missing parameter', () => {
+  it('liftCoreArea 50 m2 (ruling 6): every offered high-rise roof row is checked beside the 50 m2 core', () => {
     const o = computeLocal([[0, 0], [50, 0], [50, 60], [0, 60]], [{ line: [[-100, -6], [200, -6]], width: 12, fronting: true }], { use: 'condo', units: null, nearestStationM: null, overrun: 3 })
     const hr = o.designs.filter((d) => d.cls.highRise)
     expect(hr.length).toBeGreaterThan(0)
     for (const d of hr) {
       const k = d.checks.find((c) => c.ruleId === 'R-33-roof')!
-      expect(k.status).not.toBe('pass')
-      expect(k.label).toMatch(/liftCoreArea/)
+      expect(k.label).toMatch(/lift core of 50 m2/)
+      expect(k.status).toBe('pass')
     }
   })
 })

@@ -1,0 +1,55 @@
+diff --git a/src/rules/rules.json b/src/rules/rules.json
+index 5f0ebc8..0fddfcb 100644
+--- a/src/rules/rules.json
++++ b/src/rules/rules.json
+@@ -59,7 +59,7 @@
+       "unit": "enum: nonParkingGfa | totalGfa",
+       "source": "Lead instruction 3 Dec (GEOMETRY.md Case B RECHECK); research/regulations.md §8 call 9 (GFA excluding parking floors)",
+       "status": "ASSUMED",
+-      "note": "RULES.md (12,800 -> 107) and GEOMETRY.md Case A (19,200/120 = 160) divide total floor area; totalGfa is the stricter setting."
++      "note": "Decision 6 (Amogh, 3 Dec): non-parking floor area everywhere. RULES.md and GEOMETRY.md use it too. totalGfa is the stricter setting, kept only as an alternative reading."
+     },
+     {
+       "id": "condoPerUnitParking",
+@@ -73,8 +73,8 @@
+     {
+       "id": "plantedShareBasis",
+       "name": "The 50% planted share is taken of",
+-      "value": "requiredOpenSpace",
+-      "unit": "enum: requiredOpenSpace | actualOpenSpace",
++      "value": "halfOfOsrRequirement",
++      "unit": "enum: halfOfOsrRequirement | actualOpenSpace",
+       "source": "Lead instruction 3 Dec; GEOMETRY.md Case A (half of 768 = 384)",
+       "status": "ASSUMED"
+     },
+@@ -125,6 +125,30 @@
+       "unit": "enum: nearestPlatform | stationPoint",
+       "source": "CP2556 ข้อ 37 (measuring points not re-read)",
+       "status": "ASSUMED"
++    },
++    {
++      "id": "liftCoreArea",
++      "name": "Lift core footprint on the top floor, beside the 10 x 10 m roof deck",
++      "value": 50,
++      "unit": "m2",
++      "source": "Amogh, decision 2 and ruling 6 (3 Dec): the roof deck must fit beside a lift core. Not in any regulation.",
++      "status": "DESIGN ASSUMPTION, NOT LAW"
++    },
++    {
++      "id": "minFloorPlate",
++      "name": "Smallest floor plate a generated design may have",
++      "value": 400,
++      "unit": "m2",
++      "source": "Amogh, decision 5 (3 Dec): stops pencil towers. Not in any regulation.",
++      "status": "DESIGN ASSUMPTION, NOT LAW"
++    },
++    {
++      "id": "maxSlenderness",
++      "name": "Most height per metre of the narrowest floor plate's width",
++      "value": 8,
++      "unit": "ratio",
++      "source": "Amogh, decision 5 (3 Dec): stops pencil towers. Not in any regulation.",
++      "status": "DESIGN ASSUMPTION, NOT LAW"
+     }
+   ],
+   "rules": [

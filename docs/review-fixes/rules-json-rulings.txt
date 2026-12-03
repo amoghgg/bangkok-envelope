@@ -1,0 +1,10 @@
+# rules.json rulings, test written first
+     × liftCoreArea = 50, status DESIGN ASSUMPTION, NOT LAW
+     × minFloorPlate = 400, status DESIGN ASSUMPTION, NOT LAW
+     × maxSlenderness = 8, status DESIGN ASSUMPTION, NOT LAW
+     × the engine reads them
+     × value is halfOfOsrRequirement (decision 4, cannot be read two ways)
+     × no longer says RULES.md or GEOMETRY.md divide total floor area
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  6 failed (6)
+# After: rulings.test 6 passed; review boundaries-hold roof test passes (liftCoreArea 50).

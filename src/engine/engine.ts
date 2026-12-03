@@ -244,12 +244,14 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
 }
 
 /**
- * Z10-PLANTED limit. parameters.plantedShareBasis: 'requiredOpenSpace' (decision 4:
+ * Z10-PLANTED limit. parameters.plantedShareBasis: 'halfOfOsrRequirement' (decision 4:
  * half of the OSR requirement, i.e. share x osr x floor area) or 'actualOpenSpace'
  * (share x the open ground the design actually has).
  */
 function plantedRequired(z: Input['zone'], gfa: number, openGround: number): number {
-  return parameterDefaults.plantedShareBasis === 'actualOpenSpace' ? z.plantedShare * openGround : z.plantedShare * z.osr * gfa;
+  const b = parameterDefaults.plantedShareBasis;
+  if (b !== 'halfOfOsrRequirement' && b !== 'actualOpenSpace') throw new Error(`rules.json plantedShareBasis: unknown value ${String(b)}`);
+  return b === 'actualOpenSpace' ? z.plantedShare * openGround : z.plantedShare * z.osr * gfa;
 }
 
 /** Required open ground for a design of largest floor A and total floor area G. */
