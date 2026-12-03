@@ -111,6 +111,36 @@ what would have caught it.
 | Rendering rows (z-fighting, buildings on the plot, 80 floors, small screens) | folded into the Pillar 2 3D work | as before |
 | Tile-server fallback | covered by a message test only; no automated failover test | second style server tried, then the sentence |
 
+## Pillar 2 (3 Dec), deployed 56ec086 at 17:55 IST
+
+Deployed and looked at in a real browser (docs/demo/, 1280x800, 1366x768, 1920x1080, no console errors):
+- docs/DESIGN.md: user, direction, tokens, type and spacing scales, components, what we do differently.
+- IBM Plex Sans + Plex Sans Thai + Plex Mono bundled; tabular figures; type scale; colour by meaning;
+  status always icon + word + colour; designed buttons, segmented controls, fields, checkboxes
+  (hover, focus, pressed, disabled); page title, own favicon, product header.
+- Answer first: site sentence, warnings under it, A and B cards side by side (floor area, floors,
+  height, class, pass / needs review / fail, stacking diagram, "passes every modelled rule" with a
+  link to what is not modelled, B's qualifying difference), rule steps with Replay, checks grouped
+  Shape / Amount / Access one line each and expandable (measured, limit, result, source with Thai
+  gloss, trust chip, legend), inputs, method and limits. At 1366x768 the sentence and both cards show
+  without scrolling; the map is 59% of the width at 1366.
+- 3D: allowed space translucent with crisp edges and floor contours, sloping height-line face in the
+  height-line colour; designs solid in their own colours with floor lines and the overrun block; one
+  light; contact shadow; neighbours translucent while a design shows; camera eases to a three-quarter
+  view from across the fronting road; labels for road width, setback, height at the front face and
+  total height. Orbit 60 fps at 1366x768 (Apple M5, docs/review-fixes/fps-3d.json).
+- Units: m² with a thin space and separators, metres with one decimal (more only where the
+  never-past-the-limit rule needs it), clause glosses.
+
+Not done (Pillar 2):
+- "Show working" mark on every number: the check rows open to their working; the card figures,
+  the site sentence and the 3D labels do not yet.
+- Estimated neighbour heights are not labelled (buildings without a mapped height are drawn at 6 m).
+- Neighbours go translucent all together, not only those hiding the plot.
+- Scenario strip (pin up to three results): not built.
+- BAR.md rows with screenshots for the seven "what we do differently" lines: not written.
+- Hovering a check does not yet highlight what it measures in 3D (pillar 3).
+
 ## Questions (open)
 
 1. Design A is "the lowest design within 2% of the most floor area" in the code (engine.ts pick()).
