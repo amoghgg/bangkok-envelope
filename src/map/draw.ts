@@ -32,6 +32,12 @@ export interface DrawControl {
   /** Block 7: put a ready-made plot on the map, editable like a drawn one. */
   load(ring: LngLat[]): void
   clear(): void
+  /** Pillar 3 (undo, the link): put a plot on the map, or none, without telling the store (it already has it). */
+  show(ring: LngLat[] | null): void
+  /** Pillar 3: true while a new polygon is being drawn. */
+  isDrawing(): boolean
+  /** Pillar 3 (Esc): stop drawing. Returns whether there was a plot when the drawing started. */
+  cancelDrawing(): boolean
   /** performance.now() of the last finished polygon; the closing click must not pick an edge. */
   lastFinishAt(): number
   stop(): void
@@ -47,6 +53,7 @@ function ringOf(f: GeoJSONStoreFeatures | undefined): LngLat[] | null {
 export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
   let plotId: string | number | null = null
   let finishedAt = -Infinity
+  let hadPlot = false
 
   const polygon = new TerraDrawPolygonMode({
     styles: { fillColor: '#f2c94c', fillOpacity: 0.15, outlineColor: '#333333', outlineWidth: 2 },
@@ -124,6 +131,7 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
 
   return {
     startDrawing() {
+      hadPlot = plotId !== null
       draw.clear()
       plotId = null
       cb.onPlot(null, 'new')
@@ -151,6 +159,30 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
       draw.selectFeature(r.id)
       cb.onReject(null)
       publish(r.id, 'new')
+    },
+    show(ring) {
+      plotId = null // first, so the clear below is not reported as the user deleting the plot
+      draw.clear()
+      draw.setMode('select')
+      if (!ring) return
+      const [r] = draw.addFeatures([{
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]]] },
+        properties: { mode: 'polygon' },
+      }] as GeoJSONStoreFeatures[])
+      if (!r?.valid || r.id === undefined) return
+      draw.selectFeature(r.id) // before plotId is set, so the selection is not published as an edit
+      plotId = r.id
+    },
+    isDrawing: () => draw.getMode() === 'polygon',
+    cancelDrawing() {
+      plotId = null
+      draw.clear()
+      draw.setMode('select')
+      cb.onReject(null)
+      const had = hadPlot
+      hadPlot = false
+      return had
     },
     lastFinishAt: () => finishedAt,
     stop() {

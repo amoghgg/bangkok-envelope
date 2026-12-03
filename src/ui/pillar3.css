@@ -1,0 +1,27 @@
+/* Pillar 3 (first-run strip, How to use, link note, copy summary). Tokens from docs/DESIGN.md. */
+
+/* First-run strip: across the top of the map, clear of the zoom controls; never over the panel. */
+.first-run { position: absolute; top: 0; left: 0; right: 52px; z-index: 3; display: flex; align-items: center; gap: var(--s3);
+  padding: 6px var(--s3) 6px var(--s4); background: var(--paper); border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule);
+  font-size: var(--t-sm); line-height: 18px; color: var(--ink); }
+.first-run ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); flex: 1; min-width: 0; }
+.first-run li { display: flex; align-items: baseline; gap: 8px; }
+.first-run li + li { border-left: 1px solid var(--rule); padding-left: var(--s4); }
+@media (max-width: 1100px) { .first-run ol { grid-template-columns: 1fr; gap: 2px; } .first-run li + li { border-left: 0; padding-left: 0; } }
+.first-run .n { font: 600 var(--t-xs)/16px var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* How to use: a plain sheet over the panel's edge, hairline border, no shadow tint. */
+.howto { position: fixed; z-index: 20; inset: 56px 16px auto auto; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 72px); overflow-y: auto;
+  margin: 0; padding: 0; background: var(--paper); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(22, 24, 29, .12); }
+.howto .sheet { padding: var(--s4) var(--s5) var(--s5); }
+.howto::backdrop { background: rgba(22, 24, 29, .18); }
+.howto h2 { font-size: var(--t-lg); line-height: 22px; font-weight: 600; margin: 0; }
+.howto .top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s3); }
+.howto ol { margin: 0; padding-left: 20px; font-size: var(--t-md); line-height: 20px; }
+.howto li { margin-bottom: var(--s2); }
+.howto li::marker { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 600; }
+.howto kbd { font: 500 var(--t-xs)/16px var(--mono); border: 1px solid var(--rule-2); border-radius: 3px; padding: 0 4px; background: var(--paper-2); }
+
+/* Copy summary and the link note: quiet, one line. */
+.p3-line { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s2); font-size: var(--t-xs); line-height: 16px; color: var(--ink-2); }
