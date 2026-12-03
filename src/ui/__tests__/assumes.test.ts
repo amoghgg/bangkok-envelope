@@ -26,7 +26,7 @@ describe('assumption shown on the result', () => {
   it('when the floor-plate or slenderness assumptions dropped candidates, every design card says so', () => {
     const o = computeLocal(rect(40, 100), [road(10)], { use: 'office', units: null, nearestStationM: 400, overrun: 3 })
     expect(o.assumptionDrops.minFloorPlate + o.assumptionDrops.maxSlenderness).toBeGreaterThan(0) // precondition
-    const html = renderToStaticMarkup(createElement(DesignPicker, { designs: o.designs as never, shown: 'A', onShow: () => {}, drops: o.assumptionDrops }))
+    const html = renderToStaticMarkup(createElement(DesignPicker, { designs: o.designs as never, shown: 'A', onShow: () => {}, drops: o.assumptionDrops })).replace(/\u2009/g, ' ').replace(/m²/g, 'm2') // pillar 2: formatted display
     expect(html).toMatch(/assumes floor plates of 400 m2 or more and height at most 8 x the narrowest plate width/)
   })
 })

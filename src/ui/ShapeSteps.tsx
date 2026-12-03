@@ -6,6 +6,7 @@ import { ruleOf, paramsOf } from '../engine/formulas'
 import { SHAPE_STEPS, activeFor, type ShapeStepKey } from '../engine/steps'
 import type { EngineInput } from '../state/engineClient'
 import { useStore } from '../state/store'
+import { pretty, gloss } from './text'
 
 type On = Record<ShapeStepKey, boolean>
 const ALL: On = { road: true, boundary: true, height: true, class: true }
@@ -72,21 +73,18 @@ export function ShapeSteps({ input, regime }: { input: EngineInput; regime: 'sma
   const current = step === null ? null : step === 0 ? 'No rules yet: the whole plot.' : stepCaption(SHAPE_STEPS[step - 1].key, steps[step - 1], w)
 
   return (
-    <section aria-label="How the rules cut the space" style={{ margin: '10px 0', paddingTop: 8, borderTop: '1px solid #ddd' }}>
-      <p style={{ margin: '0 0 4px', fontWeight: 600 }}>
-        How the rules cut the space{' '}
-        <button type="button" onClick={replay} style={{ fontWeight: 400, marginLeft: 6 }}>Replay</button>
+    <section aria-label="How the rules shape this site" className="section">
+      <h2>How the rules shape this site <button type="button" className="btn small" onClick={replay}>Replay</button></h2>
+      <p role="status" aria-live="polite" className="small" style={{ minHeight: 36 }}>{pretty(current ?? (allOn ? 'All four applied: the blue space is what the rules allow.' : 'Some rules are switched off: the blue space ignores them, and no design is shown.'))}</p>
+      <p className="xs muted">
+        Without them: the whole plot ({pretty(`${m(unconstrained.shape?.footprintArea)} m2`)}), drawn to {pretty(`${m(unconstrained.shape?.refHeight)} m`)}, where the height line reaches at the back of the plot. Untick a rule to see the space without it.
       </p>
-      <p role="status" aria-live="polite" style={{ margin: '0 0 6px', minHeight: 18, color: '#1a1a1a' }}>{current ?? (allOn ? 'All four applied: the blue space is what the rules allow.' : 'Some rules are switched off: the blue space ignores them, and no design is shown.')}</p>
-      <p style={{ margin: '0 0 4px', fontSize: 12, color: '#555' }}>
-        Without them: the whole plot ({m(unconstrained.shape?.footprintArea)} m2), drawn to {m(unconstrained.shape?.refHeight)} m, where the height line reaches at the back of the plot.
-      </p>
-      <ol style={{ margin: 0, paddingLeft: 18 }}>
+      <ol className="steps">
         {SHAPE_STEPS.map((s, i) => (
-          <li key={s.key} style={{ marginBottom: 4, fontWeight: step === i + 1 ? 600 : 400 }}>
-            <label>
-              <input type="checkbox" checked={on[s.key]} onChange={() => toggle(s.key)} />{' '}
-              {stepCaption(s.key, steps[i], w)}
+          <li key={s.key} className={step === i + 1 ? 'now' : undefined}>
+            <label className="check">
+              <input type="checkbox" checked={on[s.key]} onChange={() => toggle(s.key)} />
+              <span>{gloss(pretty(stepCaption(s.key, steps[i], w)))}</span>
             </label>
           </li>
         ))}

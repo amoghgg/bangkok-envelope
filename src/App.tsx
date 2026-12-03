@@ -6,7 +6,8 @@ import type { DrawControl } from './map/draw'
 import { connectEngine, useStore, unmarkedRoadEdges, buildInput, type AppState } from './state/store'
 import { ShapeSteps } from './ui/ShapeSteps'
 import { useShallow } from 'zustand/react/shallow'
-import { capacitySentence, siteSentence, designSentence } from './engine/display'
+import { capacitySentence, siteSentence } from './engine/display'
+import { pretty } from './ui/text'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings } from './ui/RoadWarnings'
 import { stepText, webglNote } from './ui/deadEnds'
@@ -104,187 +105,173 @@ export default function App() {
   const design = output?.designs.find((d) => d.id === shownDesign)
   const step = stepText(plotRing, frontEdge, frontWidth)
 
-  return (
-    <div style={{ display: 'flex', height: '100vh' }}>
-      <aside style={{ width: 440, flexShrink: 0, overflowY: 'auto', padding: '12px 16px', boxSizing: 'border-box', borderRight: '1px solid #d0d0d0', font: '13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif', color: '#1a1a1a' }}>
-        <h1 style={{ fontSize: 18, margin: '0 0 8px' }}>Bangkok envelope</h1>
-        <div role="group" aria-label="Examples" style={{ margin: '0 0 8px' }}>
-          <span style={{ marginRight: 6 }}>Examples:</span>
-          {PRESETS.map((p) => (
-            <button key={p.id} type="button" disabled={!drawReady} aria-pressed={presetId === p.id} onClick={() => loadPreset(p)}
-              style={{ marginRight: 4, fontWeight: presetId === p.id ? 600 : 400 }}>{p.title}</button>
-          ))}
-          {preset && <p style={{ margin: '4px 0 0', color: '#555' }}>{preset.blurb}</p>}
-        </div>
-        <p>{step}</p>
-        <p>
-          <button type="button" disabled={!drawReady} onClick={() => {
-              if (plotRing && !window.confirm('Start a new plot? This replaces the current one. To change it instead, drag its corners.')) return
-              camera.top()
-              drawRef.current?.startDrawing()
-            }}>{plotRing ? 'New plot' : 'Draw plot'}</button>{' '}
-          <button type="button" disabled={!drawReady || !plotRing} onClick={() => drawRef.current?.clear()}>Clear</button>
-        </p>
-        <p>
-          <button type="button" disabled={!drawReady || (isTop && !hasResult)} title={hasResult ? '' : 'Available once there is a result to show'} onClick={() => (isTop ? camera.tilt() : camera.top())}>
-            {isTop ? '3D view' : 'Top view'}
-          </button>{' '}
-          <button type="button" disabled={!drawReady} onClick={() => camera.demoArea()}>Go to demo area</button>
-        </p>
-        <p style={{ fontSize: 13, color: '#555' }}>
-          Draw in the top view; the map tilts to 3D once the road width is set. Right-drag (or Ctrl-drag) rotates and tilts the camera; the plot itself stays flat on the ground.
-        </p>
-        {noWebgl && <p role="alert" style={{ color: '#b00020' }}>{noWebgl}</p>}
-        {message && <p role="alert" style={{ color: '#b00020' }}>{message}</p>}
-        {roadThroughNote && (
-          <p role="alert" style={{ color: '#b00020' }}>
-            {roadThroughNote}{' '}
-            <button type="button" onClick={() => useStore.getState().confirmRoadThroughNotPublic()}>Not a public road</button>
-          </p>
-        )}
-        {roadCheckPending && plotRing && <p role="status" style={{ color: '#8a5a00' }}>Zoom in to street level so the map can check for small roads next to the plot. Until then the height check needs review.</p>}
-        {zoneNote && <p role="alert" style={{ color: '#b00020' }}>{zoneNote}</p>}
-        {plotRing && zone && <p>Zone: {zone.id} (FAR {zone.far}, open space {zone.osr * 100}% of floor area)</p>}
+  const site = output && frontWidth !== null ? siteSentence(output, frontWidth) : null
+  const err = output ? errorSentence(output) : null
+  const loneNote = output?.designs.length === 1 ? /Only one design is shown: [^.]*\([^)]*\)\./.exec(output.designs[0].goal)?.[0] ?? null : null
+  const computing = !!plotRing && frontEdge !== null && frontWidth !== null && (!output || status === 'computing')
+  const headline = site ?? err ?? (computing ? 'Computing the allowed space and the designs…' : step)
+  const warnings = [
+    noWebgl && { kind: 'alert', text: noWebgl },
+    message && { kind: 'alert', text: message },
+    zoneNote && { kind: 'alert', text: zoneNote },
+    site && err && { kind: 'alert', text: err },
+    output?.footprintNote && { kind: 'info', text: output.footprintNote },
+    roadCheckPending && plotRing && { kind: 'note', text: 'Zoom in to street level so the map can check for small roads next to the plot. Until then the height check needs review.' },
+  ].filter(Boolean) as { kind: string; text: string }[]
 
-        <p>Road frontage: {frontEdge === null ? 'not chosen' : frontEdges.length > 1 ? `edges ${frontEdges.map((e) => e + 1).join(', ')} (near-straight, grouped)` : `edge ${frontEdge + 1}`}</p>
-        <label>
-          Road right-of-way width (m){' '}
-          <input
-            type="number"
-            min={0}
-            step={0.1}
-            value={widthText}
-            placeholder={`e.g. ${SUGGESTED_WIDTH}`}
-            onChange={(e) => applyWidth(e.target.value)}
-            style={{ width: 80 }}
-          />
-        </label>{' '}
-        {frontWidth === null && (
-          <button type="button" onClick={() => applyWidth(String(SUGGESTED_WIDTH))}>Use suggested {SUGGESTED_WIDTH} m</button>
-        )}
-        {frontEdge !== null && frontWidth !== null && (
-          <section aria-label="Other roads at this plot" style={{ margin: '10px 0' }}>
-            <p style={{ margin: '0 0 4px' }}>
-              Other public roads at this plot (the height line uses the lowest over all of them):
-            </p>
-            {sideRoads.length === 0 && <p style={{ margin: '0 0 4px', color: '#555' }}>None marked.</p>}
-            {sideRoads.map((r) => (
-              <p key={r.edge} style={{ margin: '0 0 4px' }}>
-                <label>
-                  Edge {r.edge + 1}, right-of-way width (m){' '}
-                  <input type="number" min={0} step={0.1} placeholder="confirm" defaultValue={r.width ?? ''} style={{ width: 70 }}
-                    onChange={(e) => useStore.getState().setRoadWidth(r.edge, e.target.value === '' ? null : Number(e.target.value))} />
-                </label>{' '}
-                <button type="button" onClick={() => useStore.getState().removeRoadEdge(r.edge)}>Remove</button>
-                {r.width === null && <span style={{ color: '#8a5a00' }}> width not confirmed: height check needs review</span>}
-              </p>
-            ))}
-            <button type="button" aria-pressed={pickMode === 'road'} onClick={() => useStore.getState().setPickMode(pickMode === 'road' ? 'front' : 'road')}>
-              {pickMode === 'road' ? 'Click a plot edge on the map (or click here to cancel)' : 'Mark another road edge'}
-            </button>
-            <RoadWarnings edges={flagged} onMark={(e) => useStore.getState().addRoadEdge(e)} onClear={(e) => useStore.getState().clearRoadEdge(e)} />
+  return (
+    <div className="app">
+      <header className="bar">
+        <span className="brand"><img src="/favicon.svg" width={22} height={22} alt="" />Bangkok envelope <small>Sukhumvit, zone ย.10</small></span>
+        <div className="seg" role="group" aria-label="Examples">
+          {PRESETS.map((p) => (
+            <button key={p.id} type="button" disabled={!drawReady} aria-pressed={presetId === p.id} onClick={() => loadPreset(p)}>{p.title}</button>
+          ))}
+        </div>
+        <span className="spacer" />
+        {UNDER_REVIEW && <span className="review-strip" role="status"><span aria-hidden>!</span>Engine under review: results unverified</span>}
+        <a className="btn quiet" href="#method">Method and limits</a>
+      </header>
+      <div className="body">
+        <aside className="panel">
+          <p className="sentence" aria-live="polite">{pretty(headline)}</p>
+          {preset && <p className="example-note">{pretty(preset.blurb)}</p>}
+          {(warnings.length > 0 || roadThroughNote || flagged.length > 0) && (
+            <div aria-label="Warnings" style={{ margin: '0 0 12px' }}>
+              {warnings.map((w, i) => (
+                <div key={i} className={`warn ${w.kind}`} role={w.kind === 'info' ? 'status' : 'alert'}>
+                  <span className="ic" aria-hidden>{w.kind === 'info' ? 'i' : '!'}</span><div>{pretty(w.text)}</div>
+                </div>
+              ))}
+              {roadThroughNote && (
+                <div className="warn alert" role="alert">
+                  <span className="ic" aria-hidden>!</span>
+                  <div>{roadThroughNote}<div className="actions"><button type="button" className="btn small" onClick={() => useStore.getState().confirmRoadThroughNotPublic()}>Not a public road</button></div></div>
+                </div>
+              )}
+              <RoadWarnings edges={flagged} onMark={(e) => useStore.getState().addRoadEdge(e)} onClear={(e) => useStore.getState().clearRoadEdge(e)} />
+            </div>
+          )}
+          {output && output.designs.length > 0 && (
+            <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} drops={output.assumptionDrops} loneNote={loneNote ?? undefined} />
+          )}
+          {output && <p className="small muted" style={{ marginTop: 8 }}>{pretty(capacitySentence(output.capacity))}</p>}
+
+          {output && output.designs.length > 0 && stepInput && (
+            <ShapeSteps input={stepInput} regime={output.designs[0].regime} />
+          )}
+
+          {design && (
+            <section className="section">
+              <h2>Checks <span className="hint">design {design.id}</span></h2>
+              <ChecksList checks={design.checks} />
+            </section>
+          )}
+
+          <section className="section" aria-label="Inputs">
+            <h2>Plot and inputs</h2>
+            <div className="btn-row" style={{ marginBottom: 12 }}>
+              <button type="button" className="btn" disabled={!drawReady} onClick={() => {
+                  if (plotRing && !window.confirm('Start a new plot? This replaces the current one. To change it instead, drag its corners.')) return
+                  camera.top()
+                  drawRef.current?.startDrawing()
+                }}>{plotRing ? 'New plot' : 'Draw plot'}</button>
+              <button type="button" className="btn" disabled={!drawReady || !plotRing} onClick={() => drawRef.current?.clear()}>Clear</button>
+              <button type="button" className="btn" disabled={!drawReady || (isTop && !hasResult)} title={hasResult ? '' : 'Available once there is a result to show'} onClick={() => (isTop ? camera.tilt() : camera.top())}>
+                {isTop ? '3D view' : 'Top view'}
+              </button>
+              <button type="button" className="btn quiet" disabled={!drawReady} onClick={() => camera.demoArea()}>Go to demo area</button>
+            </div>
+            {plotRing && <p className="small muted">{step}</p>}
+            {plotRing && zone && <p className="small">Zone {zone.id}: FAR {zone.far}, open space {zone.osr * 100}% of floor area.</p>}
+            <p className="small">Road frontage: {frontEdge === null ? 'not chosen' : frontEdges.length > 1 ? `edges ${frontEdges.map((e) => e + 1).join(', ')} (near-straight, grouped)` : `edge ${frontEdge + 1}`}</p>
+            <div className="field">
+              <label className="label" htmlFor="road-width">Road right-of-way width</label>
+              <span className="input"><input id="road-width" type="number" min={0} step={0.1} value={widthText} placeholder={`e.g. ${SUGGESTED_WIDTH}`} onChange={(e) => applyWidth(e.target.value)} /><span className="unit">m</span></span>
+              <span className="help">The full width between the property lines on both sides, not the paved width. Nothing is computed until it is entered: the setback, the height line and the building class all depend on it.</span>
+              {frontWidth === null && <span><button type="button" className="btn small" onClick={() => applyWidth(String(SUGGESTED_WIDTH))}>Use {SUGGESTED_WIDTH} m (a typical soi)</button></span>}
+            </div>
+            {frontEdge !== null && frontWidth !== null && (
+              <div className="field" aria-label="Other roads at this plot">
+                <span className="label">Other public roads at this plot</span>
+                <span className="help">The height line uses the lowest over all the roads.</span>
+                {sideRoads.length === 0 && <span className="small faint">None marked.</span>}
+                {sideRoads.map((r) => (
+                  <span key={r.edge} className="btn-row">
+                    <label className="small" htmlFor={`rw-${r.edge}`}>Edge {r.edge + 1}</label>
+                    <span className="input"><input id={`rw-${r.edge}`} type="number" min={0} step={0.1} placeholder="confirm" defaultValue={r.width ?? ''}
+                      onChange={(e) => useStore.getState().setRoadWidth(r.edge, e.target.value === '' ? null : Number(e.target.value))} /><span className="unit">m</span></span>
+                    <button type="button" className="btn small" onClick={() => useStore.getState().removeRoadEdge(r.edge)}>Remove</button>
+                    {r.width === null && <span className="xs st-manual">! width not confirmed: height check needs review</span>}
+                  </span>
+                ))}
+                <span><button type="button" className="btn small" aria-pressed={pickMode === 'road'} onClick={() => useStore.getState().setPickMode(pickMode === 'road' ? 'front' : 'road')}>
+                  {pickMode === 'road' ? 'Click a plot edge on the map (or here to cancel)' : 'Mark another road edge'}
+                </button></span>
+              </div>
+            )}
+            <div className="field">
+              <span className="label" id="use-label">Use</span>
+              <div className="seg" role="group" aria-labelledby="use-label">
+                {(['condo', 'office'] as Use[]).map((u) => <button key={u} type="button" aria-pressed={use === u} onClick={() => useStore.getState().setUse(u)}>{u === 'condo' ? 'Condominium' : 'Office'}</button>)}
+              </div>
+            </div>
+            {use === 'condo' && (
+              <div className="field">
+                <label className="label" htmlFor="flat-size">Average flat size</label>
+                <span className="input"><input id="flat-size" type="number" min={parameterDefaults.minAvgFlatSize as number} step={1} placeholder="not given" value={avgFlatSize ?? ''}
+                  onChange={(e) => useStore.getState().setAvgFlatSize(e.target.value === '' ? null : Number(e.target.value))} /><span className="unit">m²</span></span>
+                <span className="help">Each design counts its own flats: its flat floor area divided by this size, rounded up. Parking is 1 space per flat of 60 m² or more. Leave it empty and parking and the EIA flag stay "needs review".</span>
+              </div>
+            )}
+            <div className="fields-row">
+              <div className="field">
+                <label className="label" htmlFor="ftf">Floor-to-floor</label>
+                <span className="input"><input id="ftf" type="number" min={2.5} max={6} step={0.1} value={floorHeight}
+                  onChange={(e) => { const v = Number(e.target.value); if (v >= 2.5 && v <= 6) useStore.getState().setFloorHeight(v) }} /><span className="unit">m</span></span>
+              </div>
+              <div className="field">
+                <label className="label" htmlFor="ovr">Lift overrun</label>
+                <span className="input"><input id="ovr" type="number" min={0} max={8} step={0.5} value={overrun}
+                  onChange={(e) => { const v = Number(e.target.value); if (v >= 0 && v <= 8) useStore.getState().setOverrun(v) }} /><span className="unit">m</span></span>
+              </div>
+            </div>
+            {output?.mesh && (
+              <label className="check">
+                <input type="checkbox" checked={showEnvelope} onChange={(e) => useStore.getState().setShowEnvelope(e.target.checked)} />
+                <span>Show the allowed space (translucent blue): the most the rules allow for design A's size class</span>
+              </label>
+            )}
+            <p className="xs faint" style={{ marginTop: 8 }}>Engine: {status}{output ? `, request ${output.requestId}` : ''}. Draw in the top view; right-drag (or Ctrl-drag) rotates and tilts the camera.</p>
           </section>
-        )}
-        <p>
-          <label>
-            Use{' '}
-            <select value={use} onChange={(e) => useStore.getState().setUse(e.target.value as Use)}>
-              <option value="condo">condo</option>
-              <option value="office">office</option>
-            </select>
-          </label>
-        </p>
-        {use === 'condo' && (
-          <p>
-            <label>
-              Average flat size (m2){' '}
-              <input type="number" min={parameterDefaults.minAvgFlatSize as number} step={1} placeholder="not given" value={avgFlatSize ?? ''} style={{ width: 80 }}
-                onChange={(e) => useStore.getState().setAvgFlatSize(e.target.value === '' ? null : Number(e.target.value))} />
-            </label>
-            <br />
-            <small>
-              Each design counts its own flats: its flat floor area divided by this size, rounded up. Parking is 1 space
-              per flat of 60 m2 or more; every flat is counted, so parking is never understated. Leave it empty and
-              parking and the EIA flag stay "needs review".
-            </small>
-          </p>
-        )}
-        <p>
-          <label>
-            Floor-to-floor (m){' '}
-            <input type="number" min={2.5} max={6} step={0.1} value={floorHeight} style={{ width: 60 }}
-              onChange={(e) => { const v = Number(e.target.value); if (v >= 2.5 && v <= 6) useStore.getState().setFloorHeight(v) }} />
-          </label>{' '}
-          <label>
-            Lift overrun (m){' '}
-            <input type="number" min={0} max={8} step={0.5} value={overrun} style={{ width: 60 }}
-              onChange={(e) => { const v = Number(e.target.value); if (v >= 0 && v <= 8) useStore.getState().setOverrun(v) }} />
-          </label>
-        </p>
-        <p>
-          Engine: {status}
-          {output ? `, request ${output.requestId}` : ''}
-        </p>
-        {output && output.designs.length > 0 && (
-          <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} drops={output.assumptionDrops} />
-        )}
-        {design && <p style={{ fontSize: 13, margin: '4px 0' }}>Design {design.id}: {design.goal}</p>}
-        {plotRing && !output && (
-          <p role="status" style={{ border: '2px solid #b00020', padding: 8, color: '#b00020' }}>
-            <b>Engine not connected yet.</b> Nothing is computed from your plot: no allowed space, no designs, and no rule has been checked.
-            {frontEdge === null || frontWidth === null ? ' Choose the road edge and its width to run it.' : status === 'error' ? ' The engine failed; see the message above.' : ' Computing...'}
-          </p>
-        )}
-        {output && UNDER_REVIEW && (
-          <p role="status" style={{ border: '2px solid #8a5a00', padding: 8, color: '#8a5a00', fontWeight: 600 }}>
-            Engine under review: results unverified.
-          </p>
-        )}
-        {output && errorSentence(output) && <p role="alert" style={{ color: '#b00020', fontWeight: 600 }}>{errorSentence(output)}</p>}
-        {output?.footprintNote && <p role="status">{output.footprintNote}</p>}
-        {output && frontWidth !== null && (siteSentence(output, frontWidth) || output.designs.length > 0) && (
-          <div aria-label="In short" style={{ margin: '8px 0' }}>
-            {siteSentence(output, frontWidth) && <p style={{ fontSize: 14, fontWeight: 600, margin: '0 0 4px' }}>{siteSentence(output, frontWidth)}</p>}
-            {output.designs.map((d) => <p key={d.id} style={{ fontSize: 14, margin: '0 0 2px' }}>{designSentence(d)}</p>)}
-          </div>
-        )}
-        {output && (
-          <p style={{ fontSize: 13 }}>
-            {capacitySentence(output.capacity)}
-          </p>
-        )}
-        {output?.mesh && (
-          <p>
-            <label>
-              <input type="checkbox" checked={showEnvelope} onChange={(e) => useStore.getState().setShowEnvelope(e.target.checked)} />{' '}
-              Show the allowed space (translucent blue): the most the rules allow for design A's size class
-            </label>
-          </p>
-        )}
-        {output && output.designs.length > 0 && stepInput && (
-          <ShapeSteps input={stepInput} regime={output.designs[0].regime} />
-        )}
-        {design && output && <AssumptionsNote design={design} drops={output.assumptionDrops} />}
-        {output && <DisqualifiedNote list={output.disqualified} />}
-        {design && <ChecksList checks={design.checks} />}
-        {output && (
-          <details open={output.designs.length === 0}>
-            <summary style={{ cursor: 'pointer', marginTop: 8 }}>Rules that apply here ({output.rules.length})</summary>
-            <RulesList rules={output.rules} />
-          </details>
-        )}
-        <footer style={{ marginTop: 16, fontSize: 12, color: '#555' }}>
-          Production build: commit <code>{__BUILD_COMMIT__.slice(0, 12)}</code> from <code>{__BUILD_BRANCH__}</code>
-        </footer>
-      </aside>
-      <main style={{ position: 'relative', flex: 1 }}>
-        <MapView
-          onReady={(d) => {
-            drawRef.current = d
-            setDrawReady(true)
-          }}
-        />
-      </main>
+
+          <section className="section" id="method" aria-label="Method and limits">
+            <h2>Method and limits</h2>
+            <p className="small">A teaching model of the Bangkok building rules for zone ย.10, not a permit check. Every design shown passes every rule the tool models; rules it cannot evaluate are marked "needs review" and say what a person must check.</p>
+            <p className="small"><strong>Modelled:</strong> floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)), building class and the road it needs, boundary clearances, roof deck (MR 33), open-space shares, parking, the EIA flag.</p>
+            <p className="small"><strong>Not modelled:</strong> the fire road round the building, the 12 m access strip, the road running on unbroken to the network, the fire-engine pad (each "needs review"); curved roads; corner plots with two frontages; the exact lift and stair layout.</p>
+            {design && output && <AssumptionsNote design={design} drops={output.assumptionDrops} />}
+            {output && <DisqualifiedNote list={output.disqualified} />}
+            {output && (
+              <details className="more" open={output.designs.length === 0}>
+                <summary>Every rule that applies here ({output.rules.length})</summary>
+                <RulesList rules={output.rules} />
+              </details>
+            )}
+          </section>
+          <footer className="footer">
+            Production build: commit <code>{__BUILD_COMMIT__.slice(0, 12)}</code> from <code>{__BUILD_BRANCH__}</code>
+          </footer>
+        </aside>
+        <main className="map">
+          <MapView
+            onReady={(d) => {
+              drawRef.current = d
+              setDrawReady(true)
+            }}
+          />
+        </main>
+      </div>
     </div>
   )
 }

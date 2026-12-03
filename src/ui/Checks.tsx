@@ -1,20 +1,20 @@
-// Block 6 (3 Dec): the readable result panel.
-// Plain hairline-separated rows. Status is carried by an icon AND a word AND a
-// colour, so the four states never rely on colour alone.
+// Pillar 2 (3 Dec): design cards and grouped check rows (docs/DESIGN.md). Status is always an icon,
+// a word and a colour. Rows are one line each; open one for measured, limit, working, source and trust.
 import type { Check, DesignClass, RuleId } from '../state/engineClient'
 import type { EngineOutput } from '../state/engineClient'
 import { ledger, parameterDefaults } from '../rules/schema'
 import { paramsOf } from '../engine/formulas'
-import { areaText, rowValues } from './format'
+import { rowValues } from './format'
 import { heightText } from '../engine/display'
+import { pretty, area, gloss, groupOf, GROUP_ORDER, GROUP_HINT, trustOf, TRUST } from './text'
 
 type Design = EngineOutput['designs'][number]
 
 export const STATUS: Record<Check['status'], { icon: string; word: string; color: string }> = {
-  pass: { icon: '✓', word: 'pass', color: '#0a6b2f' },
-  fail: { icon: '✕', word: 'fail', color: '#b00020' },
-  manual: { icon: '!', word: 'needs review', color: '#8a5a00' },
-  off: { icon: '–', word: 'off', color: '#6b6b6b' },
+  pass: { icon: '✓', word: 'pass', color: '#1e7a46' },
+  fail: { icon: '✕', word: 'fail', color: '#b3261e' },
+  manual: { icon: '!', word: 'needs review', color: '#946200' },
+  off: { icon: '–', word: 'off', color: '#6b7280' },
 }
 
 export function classText(c: DesignClass): string {
@@ -32,19 +32,13 @@ export function confidenceOf(id: RuleId): 'assumed' | 'medium confidence' | null
   return st === 'ASSUMED' ? 'assumed' : st === 'MEDIUM' ? 'medium confidence' : null
 }
 
-/** R-CLASS-HIGH line from rules.json (review R1: heights never shown at or over a line they are under). */
 const HIGH_RISE_LINE = (ledger.rules.find((r) => r.id === 'R-CLASS-HIGH')!.params as { highRiseMinHeight: number }).highRiseMinHeight
 
-const ink = '#1a1a1a'
-const muted = '#5f6368'
-const hair = '1px solid #e3e3e3'
-const num: React.CSSProperties = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', textAlign: 'right' }
-
-function StatusMark({ s, assumes }: { s: Check['status']; assumes?: string }) {
+export function StatusMark({ s, assumes }: { s: Check['status']; assumes?: string }) {
   const t = STATUS[s]
   return (
-    <span style={{ color: t.color, fontWeight: 600 }}>
-      <span aria-hidden style={{ display: 'inline-block', width: 14, textAlign: 'center' }}>{t.icon}</span> {assumes ? `${t.word} (assumes ${assumes})` : t.word}
+    <span className={`status st-${s}`}>
+      <span className="ic" aria-hidden>{t.icon}</span>{assumes ? `${t.word} (assumes ${assumes})` : t.word}
     </span>
   )
 }
@@ -53,54 +47,61 @@ function StatusMark({ s, assumes }: { s: Check['status']; assumes?: string }) {
 export function checkCountSentence(checks: Check[]): string {
   const c = { pass: 0, fail: 0, manual: 0, off: 0 }
   for (const k of checks) c[k.status]++
-  const parts = [
-    c.fail && `${c.fail} fail`,
-    `${c.pass} pass`,
-    c.manual && `${c.manual} need${c.manual === 1 ? 's' : ''} review`,
-    c.off && `${c.off} off`,
-  ].filter(Boolean)
+  const parts = [c.fail && `${c.fail} fail`, `${c.pass} pass`, c.manual && `${c.manual} need${c.manual === 1 ? 's' : ''} review`, c.off && `${c.off} off`].filter(Boolean)
   return `${checks.length} checks: ${parts.join(', ')}.`
+}
+
+const cmpText = (c: Check['compare']) => c.replace('<=', '≤').replace('>=', '≥')
+
+function Row({ k }: { k: Check }) {
+  const v = rowValues(k)
+  const trust = trustOf(k.ruleId)
+  const name = ledger.rules.find((r) => r.id === k.ruleId)?.name ?? k.label
+  const unit = pretty(`1 ${k.unit}`).slice(1)
+  const valText = v.measured === '-' ? '' : `${v.measured}${k.limit === null ? '' : ` ${cmpText(k.compare)} ${v.limit}`}${unit}`
+  return (
+    <details className={`row${k.status === 'off' ? ' off' : ''}`} data-rule={k.ruleId}>
+      <summary>
+        <StatusMark s={k.status} assumes={k.assumes} />
+        <span>{name}</span>
+        <span className="val">{valText}</span>
+        <span className="chev" aria-hidden>›</span>
+      </summary>
+      <dl className="working">
+        <dt>Check</dt><dd>{pretty(k.label)}</dd>
+        <dt>Measured</dt><dd>{v.measured === '-' ? 'not measured: a person must check this' : `${v.measured}${unit}`}</dd>
+        <dt>Limit</dt><dd>{k.limit === null ? 'no number: see the check' : `${cmpText(k.compare)} ${v.limit}${unit}`}</dd>
+        <dt>Result</dt><dd><StatusMark s={k.status} assumes={k.assumes} /></dd>
+        <dt>Source</dt><dd>{gloss(k.source)}</dd>
+        <dt>Trust</dt><dd><span className={`chip ${trust}`}>{TRUST[trust]}</span></dd>
+      </dl>
+    </details>
+  )
 }
 
 export function ChecksList({ checks }: { checks: Check[] }) {
   return (
     <section aria-label="Checks for this design">
-      <p style={{ margin: '12px 0 6px', fontSize: 13, color: ink }}>{checkCountSentence(checks)}</p>
-      <div role="table" style={{ fontSize: 12.5, color: ink, borderTop: hair }}>
-        <div role="row" style={{ display: 'grid', gridTemplateColumns: '96px 1fr auto', gap: 8, padding: '4px 0', color: muted, fontSize: 11.5, borderBottom: hair }}>
-          <span role="columnheader">Result</span>
-          <span role="columnheader">Check and clause</span>
-          <span role="columnheader" style={{ textAlign: 'right' }}>Measured / limit</span>
-        </div>
-        {checks.map((k, i) => {
-          const v = rowValues(k)
-          const conf = confidenceOf(k.ruleId)
-          const off = k.status === 'off'
-          return (
-            <div role="row" key={i} style={{ display: 'grid', gridTemplateColumns: '96px 1fr auto', gap: 8, padding: '6px 0', borderBottom: hair, color: off ? muted : ink }}>
-              <span role="cell"><StatusMark s={k.status} assumes={k.assumes} /></span>
-              <span role="cell">
-                {k.label}
-                <span style={{ display: 'block', color: muted, fontSize: 11.5, marginTop: 1 }}>
-                  {k.source} · {k.ruleId}
-                  {conf && <> · <span style={{ fontStyle: 'italic' }}>{conf}</span></>}
-                </span>
-              </span>
-              <span role="cell" style={num}>
-                {v.measured === '-' ? '–' : `${v.measured}`}
-                <span style={{ display: 'block', color: muted }}>
-                  {k.limit === null ? 'no limit' : `${k.compare.replace('<=', '≤').replace('>=', '≥')} ${v.limit}`} {k.unit}
-                </span>
-              </span>
-            </div>
-          )
-        })}
-      </div>
+      <p className="small muted">{checkCountSentence(checks)} Open a row for its working and source.</p>
+      {GROUP_ORDER.map((g) => {
+        const rows = checks.filter((k) => groupOf(k.ruleId) === g)
+        if (!rows.length) return null
+        return (
+          <div key={g}>
+            <div className="group-title"><span>{g}</span><span className="faint">{GROUP_HINT[g]}</span></div>
+            {rows.map((k, i) => <Row key={`${k.ruleId}-${i}`} k={k} />)}
+          </div>
+        )
+      })}
+      <p className="legend" style={{ marginTop: 8 }}>
+        <span className="chip checked">{TRUST.checked}</span>
+        <span className="chip assumed">{TRUST.assumed}</span>
+        <span className="chip review">{TRUST.review}</span>
+      </p>
     </section>
   )
 }
 
-/** Design A and B, each with its derived class; click to show one. */
 /** Ruling 3: the plate assumptions, named when they changed which designs are offered. */
 export function plateAssumptionText(drops?: { minFloorPlate: number; maxSlenderness: number }): string | null {
   if (!drops || drops.minFloorPlate + drops.maxSlenderness === 0) return null
@@ -108,31 +109,57 @@ export function plateAssumptionText(drops?: { minFloorPlate: number; maxSlendern
   return `assumes floor plates of ${p.minFloorPlate} m2 or more and height at most ${p.maxSlenderness} x the narrowest plate width (design assumptions, not law)`
 }
 
-export function DesignPicker({ designs, shown, onShow, drops }: { designs: Design[]; shown: string; onShow: (id: 'A' | 'B') => void; drops?: { minFloorPlate: number; maxSlenderness: number } }) {
+const COLOR = { A: 'var(--design-a)', B: 'var(--design-b)' } as const
+
+/** One bar per floor, width by plate area; parking drawn as the lowest floors' share. */
+function Stack({ d }: { d: Design }) {
+  const plates = d.floors.map((f) => Math.abs(f.ring.reduce((s, p, i, r) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0)))
+  const max = Math.max(...plates)
+  const parkingFloors = d.gfa > 0 ? Math.round((d.parking.area / d.gfa) * d.floors.length) : 0
+  return (
+    <span className="stack" aria-hidden title={`${d.floors.length} floors; parking (${area(d.parking.area)}) drawn as the lowest floors: where it goes is not modelled`}>
+      {[...d.floors.keys()].reverse().map((i) => (
+        <i key={i} style={{ width: `${Math.max(20, (plates[i] / max) * 100)}%`, background: i < parkingFloors ? 'var(--parking)' : COLOR[d.id] }} />
+      ))}
+    </span>
+  )
+}
+
+/** Design A and B as cards side by side; click to show one. */
+export function DesignPicker({ designs, shown, onShow, drops, loneNote }: { designs: Design[]; shown: string; onShow: (id: 'A' | 'B') => void; drops?: { minFloorPlate: number; maxSlenderness: number }; loneNote?: string }) {
   const plates = plateAssumptionText(drops)
   return (
-    <div role="radiogroup" aria-label="Designs" style={{ borderTop: hair, margin: '8px 0' }}>
+    <div role="radiogroup" aria-label="Designs" className="cards">
       {designs.map((d) => {
-        const on = d.id === shown
-        const fails = d.checks.filter((k) => k.status === 'fail').length
+        const c = { pass: 0, fail: 0, manual: 0, off: 0 }
+        for (const k of d.checks) c[k.status]++
         const off = new Set(d.checks.filter((k) => k.status === 'off').map((k) => k.ruleId)).size
+        const why = d.id === 'B' ? /Shown because it differs from A by ([^.]*)\./.exec(d.goal)?.[1] : null
+        const allPass = c.fail === 0 && off === 0
         return (
-          <button key={d.id} role="radio" aria-checked={on} type="button" onClick={() => onShow(d.id)}
-            style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', borderBottom: hair, padding: '7px 0', cursor: 'pointer', color: ink, font: 'inherit' }}>
-            <span style={{ display: 'inline-block', width: 16, color: on ? ink : 'transparent' }} aria-hidden>●</span>
-            <strong>Design {d.id}</strong>{' '}
-            <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-              {areaText(d.gfa)} m2 · {d.floors.length} floors · {heightText(d.height, d.cls.highRise, HIGH_RISE_LINE)} m
+          <button key={d.id} role="radio" aria-checked={d.id === shown} type="button" className="card" onClick={() => onShow(d.id)}>
+            <span className="head"><span className="sw" style={{ background: COLOR[d.id] }} />Design {d.id}<span className="faint" style={{ fontWeight: 400 }}>{d.id === 'A' ? 'most floor area' : 'an alternative'}</span></span>
+            <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <span>
+                <span className="big">{area(d.gfa)}</span>
+                <span className="facts" style={{ display: 'block' }}>{d.floors.length} floors · {pretty(`${heightText(d.height, d.cls.highRise, HIGH_RISE_LINE)} m`)} · {pretty(classText(d.cls))}</span>
+              </span>
+              <Stack d={d} />
             </span>
-            <span style={{ display: 'block', paddingLeft: 16, fontSize: 12, color: muted }}>
-              Class: {classText(d.cls)}{fails ? ` · ${fails} fail` : ''}
-              {off > 0 && <> · <strong>{off} rule{off === 1 ? '' : 's'} switched off</strong></>}
-              {plates && <> · {plates}</>}
-              {d.flats.count !== null && <> · {d.flats.count} flats</>}
+            <span className="counts">
+              {(['pass', 'manual', 'fail'] as const).map((s) => (
+                <span key={s} className={`status st-${s}`}><span className="ic" aria-hidden>{STATUS[s].icon}</span><span className="num">{c[s]}</span> {STATUS[s].word}</span>
+              ))}
             </span>
+            {off > 0 && <span className="offnote">Checked with {off} rule{off === 1 ? '' : 's'} switched off: not an overall pass.</span>}
+            {allPass && <span className="why">Passes every modelled rule; {c.manual > 0 ? `${c.manual} need a person to check. ` : ''}<a href="#method">what is not modelled</a>.</span>}
+            {why && <span className="why">Shown because it differs from A by {pretty(why)}.</span>}
+            {plates && <span className="why">{pretty(plates)}</span>}
+            {d.flats.count !== null && <span className="why">{d.flats.count} flats</span>}
           </button>
         )
       })}
+      {designs.length === 1 && loneNote && <div className="card empty">{pretty(loneNote)}</div>}
     </div>
   )
 }

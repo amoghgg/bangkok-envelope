@@ -12,9 +12,10 @@ describe('ShapeSteps', () => {
     // A road 4 m south of the plot's south edge (local y = -4), 8 m wide.
     const road = { line: [[-200, -4], [300, -4]] as [number, number][], width: 8, fronting: true }
     const input = { plot, roads: [road], zone: { id: 'ย.10', far: 8, osr: 0.04 }, use: 'condo', floorHeight: 3, overrun: 3, active: {}, nearestStationM: null, units: null } as never
-    const html = renderToStaticMarkup(createElement(ShapeSteps, { input, regime: 'small' }))
+    // Pillar 2: formatted display (thin spaces, m², clause glosses); read back as plain text.
+    const html = renderToStaticMarkup(createElement(ShapeSteps, { input, regime: 'small' })).replace(/\u2009/g, ' ').replace(/m²/g, 'm2')
     expect((html.match(/type="checkbox"/g) || []).length).toBe(4)
-    expect(html).toMatch(/Road setback: 2 m from the front boundary on this 8 m road \(MR55 ข้อ 41\)/)
+    expect(html).toMatch(/Road setback: 2 m from the front boundary on this 8 m road \(MR 55 clause 41 \(ข้อ 41\)\)/)
     expect(html).toMatch(/Boundary clearance: 3 m/)
     expect(html).toMatch(/Height line: at most 2 x the distance to the far side of the road, 20 m at the front face/)
     expect(html).toMatch(/Class cap: under 23 m/)
