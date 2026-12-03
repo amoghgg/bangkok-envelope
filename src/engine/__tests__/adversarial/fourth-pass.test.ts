@@ -65,7 +65,7 @@ for (const c of CASES) {
     // My own gain for each rule, relaxed alone.
     const mine: Record<string, number> = {}
     for (const id of ALL) mine[id] = gfa(roads, { active: { [id]: false } }, id === 'R-55-cl44' ? height50 : undefined) / A - 1
-    const thr = [10, 18, ...(o.use === 'office' ? [12] : [])].filter((x) => x > c.w + 1e-9).sort((a, b) => a - b)
+    const thr = [10, 18, ...((o.use as string) === 'office' ? [12] : [])].filter((x) => x > c.w + 1e-9).sort((a, b) => a - b)
     if (thr.length) mine[`road-${thr[0]}`] = gfa([front(thr[0]), ...(c.extra ?? [])]) / A - 1
     ;(c.extra ?? []).forEach((_, j) => { mine[`other-road-${j + 1}`] = gfa(roads.filter((__, k) => k !== j + 1)) / A - 1 })
     for (const k of ['minFloorPlate', 'maxSlenderness']) mine[`assume-${k}`] = gfa(roads, {}, () => { const v = parameterDefaults[k]; delete parameterDefaults[k]; return () => { parameterDefaults[k] = v } }) / A - 1
