@@ -38,6 +38,7 @@ import {
   intersectAll,
   minWidth,
   largestSquare,
+  squareFits,
   minDistToEdges,
   rectUV,
   vOf,
@@ -384,6 +385,8 @@ export interface Measure {
   frontDist: number;
   otherDist: number;
   topSquare: number;
+  /** (a1) the deck square fits: topSquare >= minSide - 1e-6, by one fit test (not enumerable, so not in the JSON). */
+  readonly topFits?: boolean;
   /** Decision 2: deck beside the lift core; 'not-set' while liftCoreArea is absent from rules.json. */
   deckCore: 'fits' | 'no-room' | 'unknown' | 'not-set' | 'n/a';
   heightLine: { measured: number; limit: number };
@@ -422,14 +425,24 @@ function measureFloors(s: Site, floors: Design['floors'], asCls?: ReturnType<typ
     if (limit - top < worst.margin) worst = { measured: top, limit, margin: limit - top };
   });
   const topRing = floors[floors.length - 1].ring;
-  const topSquare = roofApplies(cls) ? largestSquare(s.front, topRing, 60, paramsOf('R-33-roof').minSide as number) : 0;
-  const deckCore = roofApplies(cls) ? deckCoreOf(s.front, topRing, topSquare) : 'n/a';
-  return {
-    regime, cls, gfa, height, storeys, ground, largestFloor, openGround, planted, frontDist, otherDist, topSquare, deckCore,
+  // Speed (a1), ruling 4 Dec: pass or fail on the roof deck is one fit test of a (minSide - 1e-6) square,
+  // which agrees with "largest square < minSide - 1e-6" (a1-roof-fit.test.ts, 2,175 shapes). The exact side is
+  // only worked out when something reads it (a shown design's check row). Not computed at all when the rule
+  // does not apply to the class.
+  const applies = roofApplies(cls);
+  const minSide = paramsOf('R-33-roof').minSide as number;
+  const topFits = applies && squareFits(s.front, topRing, minSide - 1e-6);
+  const deckCore = applies ? deckCoreOf(s.front, topRing, topFits) : 'n/a';
+  let exact: number | undefined;
+  const out: Measure = {
+    regime, cls, gfa, height, storeys, ground, largestFloor, openGround, planted, frontDist, otherDist,
+    get topSquare() { return (exact ??= applies ? largestSquare(s.front, topRing, 60, minSide) : 0); },
+    deckCore,
     heightLine: { measured: worst.measured, limit: worst.limit },
     classArea, plantedKnown: fire !== null, parking,
     failures: fire === null ? ['fire-road ground could not be modelled (polygon clipping failed)'] : [],
   };
+  return Object.defineProperty(out, 'topFits', { value: topFits, enumerable: false });
 }
 
 /** R-33-roof params.appliesTo: which class needs the roof deck ('highRise', 'extraLarge' or 'large' for either). */
@@ -443,9 +456,9 @@ export function liftCoreArea(): number | null {
   return typeof parameterDefaults.liftCoreArea === 'number' ? (parameterDefaults.liftCoreArea as number) : null;
 }
 
-function deckCoreOf(f: Frame, top: Ring, square: number): Measure['deckCore'] {
+function deckCoreOf(f: Frame, top: Ring, fits: boolean): Measure['deckCore'] {
   const deck = paramsOf('R-33-roof').minSide as number;
-  if (square < deck - 1e-6) return 'no-room';
+  if (!fits) return 'no-room';
   const core = liftCoreArea();
   if (core === null) return 'not-set';
   try {
@@ -468,7 +481,7 @@ export function measureBlock(s: Site, d: { floors: number; gfa: number; height: 
   return {
     ...m, cls, regime, gfa: d.gfa, height: d.height, classArea: d.gfa,
     topSquare: d.topPlate ? Math.min(d.topPlate[0], d.topPlate[1]) : m.topSquare,
-    deckCore: d.topPlate && roofApplies(cls) ? deckCoreOf(s.front, [[0, 0], [d.topPlate[0], 0], [d.topPlate[0], d.topPlate[1]], [0, d.topPlate[1]]] as Ring, Math.min(d.topPlate[0], d.topPlate[1])) : m.deckCore,
+    deckCore: d.topPlate && roofApplies(cls) ? deckCoreOf(s.front, [[0, 0], [d.topPlate[0], 0], [d.topPlate[0], d.topPlate[1]], [0, d.topPlate[1]]] as Ring, Math.min(d.topPlate[0], d.topPlate[1]) >= (paramsOf('R-33-roof').minSide as number) - 1e-6) : m.deckCore,
     parking: splitParking(d.gfa, s.use, s.units, s.avgFlatSize),
   };
 }
@@ -589,14 +602,19 @@ export function runChecks(s: Site, m: Measure): Check[] {
           const core = liftCoreArea();
           const coreText = core === null ? 'the assumed' : `${fmt(core)} m2`;
           // Decision 2: the deck must fit beside a lift core (a DESIGN ASSUMPTION, not law).
-          if (m.topSquare < min - 1e-6) test(id, deckText, m.topSquare, min, 'm', '>=');
-          else if (m.deckCore === 'not-set') row(id, `${deckText}; needs review: the lift core is not checked until the DESIGN ASSUMPTION liftCoreArea is added to rules.json`, 'manual', m.topSquare, min, 'm', '>=');
+          // (a1): pass or fail from the one fit test; the exact side is read only when the row is shown.
+          const fits = m.topFits ?? !(m.topSquare < min - 1e-6);
+          const at = out.length;
+          if (!fits) row(id, deckText, 'fail', 0, min, 'm', '>=');
+          else if (m.deckCore === 'not-set') row(id, `${deckText}; needs review: the lift core is not checked until the DESIGN ASSUMPTION liftCoreArea is added to rules.json`, 'manual', 0, min, 'm', '>=');
           else if (m.deckCore === 'fits') {
-            row(id, `${deckText}, beside a lift core of ${coreText} (design assumption, not law)`, 'pass', m.topSquare, min, 'm', '>=');
+            row(id, `${deckText}, beside a lift core of ${coreText} (design assumption, not law)`, 'pass', 0, min, 'm', '>=');
             out[out.length - 1].assumes = `a ${coreText} lift core`;
           }
-          else if (m.deckCore === 'no-room') row(id, `${deckText}; no room for it beside a lift core of ${coreText} (design assumption, not law)`, 'fail', m.topSquare, min, 'm', '>=');
-          else row(id, `${deckText}; needs review: no placement beside a lift core of ${coreText} (design assumption) was found`, 'manual', m.topSquare, min, 'm', '>=');
+          else if (m.deckCore === 'no-room') row(id, `${deckText}; no room for it beside a lift core of ${coreText} (design assumption, not law)`, 'fail', 0, min, 'm', '>=');
+          else row(id, `${deckText}; needs review: no placement beside a lift core of ${coreText} (design assumption) was found`, 'manual', 0, min, 'm', '>=');
+          // The exact side, worked out the first time the row's measured value is read (shown designs only).
+          if (out.length > at) { let v: number | undefined; Object.defineProperty(out[at], 'measured', { get: () => (v ??= m.topSquare), enumerable: true, configurable: true }); }
         }
         break;
       case 'R-55-cl41': {

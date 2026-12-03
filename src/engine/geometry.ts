@@ -441,7 +441,7 @@ function squareCentres(region: MultiPolygon, s: number): MultiPolygon {
 }
 
 /** Does an s x s square (frame-aligned) fit in the plate? */
-function squareFits(f: Frame, plate: Ring, s: number): boolean {
+export function squareFits(f: Frame, plate: Ring, s: number): boolean {
   if (isConvex(plate)) {
     // Convex: intersecting the four corner-shifted copies is the exact erosion.
     const h = s / 2;
