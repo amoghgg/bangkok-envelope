@@ -190,19 +190,27 @@ export function splitParking(total: number, use: Use, units: number | null, avgF
   const per = P.perSpace();
   // Block 3: with an average flat size, the count follows the flat area itself.
   const u = (F: number) => (avgFlatSize ? Math.ceil(F / avgFlatSize - 1e-9) : units);
+  // S6 ruling (3 Dec, ASSUMED): one space per flat of 60 m2 or more; flats under 60 m2 add nothing to
+  // that count (the 1-per-120 m2 floor still applies). Only the parking count uses this; `units` stays all flats.
+  const minUnit = ((paramsOf('PARK-BMA').perUse as Record<string, { minUnitArea?: number } | null>).condo?.minUnitArea ?? 0) as number;
+  const uPark = (F: number) => (avgFlatSize ? (avgFlatSize >= minUnit - 1e-9 ? u(F) : 0) : units);
   if (basis === 'totalGfa') {
     const pk = parkingFor(use, total, u(total));
     const provided = Math.min(pk.spaces, Math.floor(total / per + 1e-9));
     return { flats: Math.max(0, Math.floor(total - provided * per)), spaces: provided, area: provided * per, required: pk.spaces, provided, status: pk.status, units: u(total), large: pk.largeBuilding };
   }
-  let F = Math.floor(total);
-  // Parking is at most ~25% of F, so start low enough and climb; then step down.
-  F = Math.max(0, Math.floor(total / (1 + per / 100)));
-  while (F + 1 + parkingFor(use, F + 1, u(F + 1), total).area <= total + EPS) F++;
-  while (F > 0 && F + parkingFor(use, F, u(F), total).area > total + EPS) F--;
-  const pk = parkingFor(use, F, u(F), total);
-  // Review F1: what the building can actually provide is the whole spaces that
-  // fit in the floor area left after the flats. It can fall short of the requirement.
-  const provided = Math.min(pk.spaces, Math.floor((total - F) / per + 1e-9));
-  return { flats: F, spaces: provided, area: provided * per, required: pk.spaces, provided, status: pk.status, units: u(F), large: pk.largeBuilding };
+  // S8 (review 2): everything that is not parking is non-parking floor area, so there is no area left
+  // over to forget. The building provides the fewest whole spaces p that meet the requirement on its
+  // own non-parking area (total - p spaces); if no p fits, it provides all it can and fails PARK-BMA.
+  const maxP = Math.floor(total / per + 1e-9);
+  const at = (p: number) => parkingFor(use, total - p * per, uPark(total - p * per), total);
+  // at(p).spaces - p only falls as p rises, so the fewest p that meets it is found by bisection.
+  let lo = 0, hi = maxP;
+  if (at(hi).spaces > hi) lo = hi;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (at(mid).spaces <= mid) hi = mid; else lo = mid + 1; }
+  const p = lo;
+  const pk = at(p);
+  const provided = Math.min(p, maxP);
+  const nonParking = total - provided * per;
+  return { flats: nonParking, spaces: provided, area: provided * per, required: pk.spaces, provided, status: pk.status, units: u(nonParking), large: pk.largeBuilding };
 }

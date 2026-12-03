@@ -73,6 +73,7 @@ describe('check rows', () => {
     const s = analyse(rect, road(10), { use: 'office', units: null, nearestStationM: 400, overrun: 3 })
     const m = large(s)
     expect(st(s, m, 'PARK-BMA')).toBe('pass')
-    expect(st(s, { ...m, parking: { ...m.parking, spaces: m.parking.spaces - 1, provided: m.parking.provided - 1 } }, 'PARK-BMA')).toBe('fail')
+    // S8: the split can provide one spare space, so 'under' is set from the requirement itself.
+    expect(st(s, { ...m, parking: { ...m.parking, spaces: m.parking.required - 1, provided: m.parking.required - 1 } }, 'PARK-BMA')).toBe('fail')
   })
 })
