@@ -701,7 +701,12 @@ const DEPTHS = [1, 0.8, 0.6];
  * towerWidths: tower width fractions over a full-width podium; prune: evaluate only the near-best
  * estimates (24 best, 10 least ground, 12 lowest near the best) instead of every candidate.
  */
-export interface SearchResolution { widths: number[]; depths: number[]; podiumFloors: number[]; towerWidths: number[]; prune: boolean }
+export interface SearchResolution {
+  widths: number[]; depths: number[]; podiumFloors: number[] | 'all'; towerWidths: number[]; prune: boolean;
+  /** Review only (finer-search-ext): with prune off, evaluate in falling estimate order and stop once the
+   *  estimate is below bestFirst x the best survivor's exact floor area (branch and bound). */
+  bestFirst?: number;
+}
 export const DEFAULT_RESOLUTION: SearchResolution = {
   widths: WIDTHS, depths: DEPTHS, podiumFloors: [2, 3, 4, 5, 6], towerWidths: [1, WIDTHS[2]], prune: true,
 };
@@ -789,7 +794,8 @@ function trimToTarget(s: Site, floors: Design['floors'], target: number): Design
 /** A candidate dropped because a calculation failed or threw (decision 7). */
 export interface Disqualified { regime: Regime; floors: number; gfa: number; reason: string }
 
-export function search(s: Site, regime: Regime, res: SearchResolution = DEFAULT_RESOLUTION): { survivors: Candidate[]; rejected: Candidate[]; disqualified: Disqualified[]; drops: AssumptionDrops } {
+export interface SearchStats { evaluated: number; maxOverEstimate: number }
+export function search(s: Site, regime: Regime, res: SearchResolution = DEFAULT_RESOLUTION): { survivors: Candidate[]; rejected: Candidate[]; disqualified: Disqualified[]; drops: AssumptionDrops; stats?: SearchStats } {
   const rs = s.regime[regime];
   if (!rs) return { survivors: [], rejected: [], disqualified: [], drops: { minFloorPlate: 0, maxSlenderness: 0 } };
   const fp = rs.footprint;
@@ -850,7 +856,7 @@ export function search(s: Site, regime: Regime, res: SearchResolution = DEFAULT_
       }
     });
     // Podium + tower: a lower podium nearer the road, the tower set back.
-    for (const p of res.podiumFloors) {
+    for (const p of res.podiumFloors === 'all' ? Array.from({ length: n - 1 }, (_, i) => i + 1) : res.podiumFloors) {
       if (p >= n) break;
       const vp = faceFor(p * s.fh);
       const towerFloors = n - p;
@@ -927,6 +933,20 @@ export function search(s: Site, regime: Regime, res: SearchResolution = DEFAULT_
   // panel can say which rule rules it out.
   for (const c of capped) evaluate(c);
   const byG = [...raw].sort((a, b) => b.estG - a.estG || a.n - b.n);
+  if (!res.prune && res.bestFirst !== undefined) {
+    const stats: SearchStats = { evaluated: 0, maxOverEstimate: 0 };
+    let best = 0, nS = 0, nR = 0;
+    for (const c of byG) {
+      if (best > 0 && c.estG < res.bestFirst * best) break;
+      evaluate(c);
+      stats.evaluated++;
+      const got = survivors.length > nS ? survivors[survivors.length - 1] : rejected.length > nR ? rejected[rejected.length - 1] : null;
+      nS = survivors.length; nR = rejected.length;
+      if (got && c.estG > 0) stats.maxOverEstimate = Math.max(stats.maxOverEstimate, got.m.gfa / c.estG);
+      if (got && got === survivors[survivors.length - 1]) best = Math.max(best, got.m.gfa);
+    }
+    return { survivors, rejected, disqualified, drops, stats };
+  }
   if (!res.prune) {
     for (const c of byG) evaluate(c);
     return { survivors, rejected, disqualified, drops };
