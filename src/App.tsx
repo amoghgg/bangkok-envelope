@@ -6,6 +6,7 @@ import type { DrawControl } from './map/draw'
 import { connectEngine, useStore, unmarkedRoadEdges } from './state/store'
 import { capacitySentence } from './engine/display'
 import { ChecksList, DesignPicker } from './ui/Checks'
+import { RoadWarnings } from './ui/RoadWarnings'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
 import type { Use } from './state/engineClient'
 
@@ -131,17 +132,7 @@ export default function App() {
             <button type="button" aria-pressed={pickMode === 'road'} onClick={() => useStore.getState().setPickMode(pickMode === 'road' ? 'front' : 'road')}>
               {pickMode === 'road' ? 'Click a plot edge on the map (or click here to cancel)' : 'Mark another road edge'}
             </button>
-            {flagged.length > 0 && (
-              <div role="alert" style={{ color: '#8a5a00', marginTop: 6 }}>
-                {flagged.map((e) => (
-                  <p key={e} style={{ margin: '0 0 4px' }}>
-                    The map shows a road along edge {e + 1} (dashed amber). The height check needs review until you mark it or confirm there is no public road there.{' '}
-                    <button type="button" onClick={() => useStore.getState().addRoadEdge(e)}>Mark as road</button>{' '}
-                    <button type="button" onClick={() => useStore.getState().clearRoadEdge(e)}>No public road here</button>
-                  </p>
-                ))}
-              </div>
-            )}
+            <RoadWarnings edges={flagged} onMark={(e) => useStore.getState().addRoadEdge(e)} onClear={(e) => useStore.getState().clearRoadEdge(e)} />
           </section>
         )}
         <p>
