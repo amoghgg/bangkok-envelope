@@ -27,7 +27,7 @@ describe('setbacks consume the plot', () => {
     const o = run([[0, 0], [6, 0], [6, 30], [0, 30]], 8)
     expect(o.error).toBe('no-footprint')
     expect(o.footprintNote).toMatch(/3 m from each side boundary/)
-    expect(o.footprintNote).toMatch(/at least 6 m/)
+    expect(o.footprintNote).toMatch(/at least 7\.5 m wide/) // C11: the real minimum (6 + 36 / 25), not the 6 m it already has
   })
   it('a shallow lot: the road setback and rear distance leave nothing', () => {
     const o = run([[0, 0], [40, 0], [40, 5], [0, 5]], 8)

@@ -28,7 +28,9 @@ describe('the plot sentence names what limits it', () => {
     expect(s).toBe('This plot is limited by the office rule (an office over 10,000 m2 needs a 12 m road or a station within 500 m, and this plot has neither) and the height line (at most twice the distance to the far side of the road): Design A, 9,999 m2, is the largest design that keeps to them.')
   })
   it('a plot with no ground to build on says so', () => {
-    expect(siteSentence(run(6, 30, 8), 8)).toBe('Nothing can be built on this plot: the road setback and the boundary distances leave no ground.')
+    const o = run(6, 30, 8) // C11: one message, the engine's reason with the real minimum width
+    expect(siteSentence(o, 8)).toBe(o.footprintNote)
+    expect(siteSentence(o, 8)).toMatch(/^Nothing can be built/)
   })
 })
 

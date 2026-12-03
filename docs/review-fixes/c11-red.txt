@@ -1,0 +1,7 @@
+     × states the real minimum width: side distances 2 x 3 m plus a 36 m2 footprint over the 25 m left in depth 4ms
+     × one message: the headline is the reason, and the reason is not repeated as a warning 4ms
+     × the road and setback labels are drawn apart on screen whatever the edge direction 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'Nothing can be built: keeping 3 m fro…' not to match /at least 6 m wide/
+AssertionError: expected 'Nothing can be built on this plot: th…' to be 'Nothing can be built: keeping 3 m fro…' // Object.is equality
+      Tests  3 failed (3)

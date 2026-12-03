@@ -140,7 +140,8 @@ export function siteSentence(
   roadWidth: number,
   far = paramsOf('Z10-FAR').far as number,
 ): string | null {
-  if (out.error === 'no-footprint') return 'Nothing can be built on this plot: the road setback and the boundary distances leave no ground.';
+  // C11: one message: the reason, with the real minimum width, when the engine gives one.
+  if (out.error === 'no-footprint') return (out as { footprintNote?: string }).footprintNote ?? 'Nothing can be built on this plot: the road setback and the boundary distances leave no ground.';
   if (out.error === 'no-legal-design') return assumptionEmptySentence(out as never) ?? 'Nothing can be built on this plot: no design passes every rule.';
   if (out.error) return null;
   // Group A: name what stops Design A from being larger (the rules a larger variant breaks).

@@ -6,7 +6,9 @@ type Design = EngineOutput['designs'][number]
 type P = [number, number]
 type P3 = [number, number, number]
 
-export function sceneLabels(a: { output: EngineOutput; ring: P[]; frontEdges: number[]; width: number; design: Design | undefined }): { at: P3; text: string }[] {
+// C11: the road label sits above its point and the setback label below it, in screen pixels, so the two
+// never overlap whichever way the front edge runs (on a short north-south edge they used to).
+export function sceneLabels(a: { output: EngineOutput; ring: P[]; frontEdges: number[]; width: number; design: Design | undefined }): { at: P3; text: string; offset?: [number, number] }[] {
   const { output, ring, frontEdges, width, design } = a
   if (!frontEdges.length || ring.length < 3) return []
   const signed = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0)
@@ -20,12 +22,12 @@ export function sceneLabels(a: { output: EngineOutput; ring: P[]; frontEdges: nu
   const mid: P = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
   const at = (d: number, z = 0, along = 0): P3 => [mid[0] + inward[0] * d + t[0] * along, mid[1] + inward[1] * d + t[1] * along, z]
   const shift = Math.min(12, L / 3) // the setback label sits along the edge from the road label, so they never overlap
-  const out: { at: P3; text: string }[] = [{ at: at(-width / 2), text: `${metres(width)} road (as entered)` }]
+  const out: { at: P3; text: string; offset?: [number, number] }[] = [{ at: at(-width / 2), text: `${metres(width)} road (as entered)`, offset: [0, -14] }]
 
   const cl41 = output.rules.find((r) => r.ruleId === 'R-55-cl41')?.value ?? null
   const cl4 = design?.regime === 'large' ? output.rules.find((r) => r.ruleId === 'R-33-cl4')?.value ?? null : null
   const setback = Math.max(cl41 ?? 0, cl4 ?? 0)
-  if (setback > 0) out.push({ at: at(setback / 2, 0, shift), text: `${metres(setback)} road setback` })
+  if (setback > 0) out.push({ at: at(setback / 2, 0, shift), text: `${metres(setback)} road setback`, offset: [0, 14] })
 
   // Height of the allowed space at the front face: the highest mesh vertex on the setback line.
   const m = output.mesh

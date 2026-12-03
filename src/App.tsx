@@ -132,7 +132,7 @@ export default function App() {
     message && { kind: 'alert', text: message },
     zoneNote && { kind: 'alert', text: zoneNote },
     site && err && !output?.footprintNote && { kind: 'alert', text: err },
-    output?.footprintNote && { kind: 'info', text: output.footprintNote },
+    output?.footprintNote && output.designs.length > 0 && { kind: 'info', text: output.footprintNote },
     roadCheckPending && plotRing && { kind: 'note', text: 'Zoom in to street level so the map can check for small roads next to the plot. Until then the height check needs review.' },
   ].filter(Boolean) as { kind: string; text: string }[]
 

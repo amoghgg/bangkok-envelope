@@ -19,7 +19,7 @@ export const COLORS = {
   B: [43, 138, 110] as const,
 }
 
-export interface SceneLabel { at: P3; text: string }
+export interface SceneLabel { at: P3; text: string; offset?: [number, number] }
 export interface Scene {
   mesh: Mesh | null
   origin: [number, number] | null
@@ -119,7 +119,7 @@ export function createEnvelopeOverlay(map: MlMap): EnvelopeOverlay {
       }
       if (s.labels.length) {
         layers.push(new TextLayer<SceneLabel>({
-          id: 'labels', ...common, data: s.labels, getPosition: (d) => d.at, getText: (d) => d.text,
+          id: 'labels', ...common, data: s.labels, getPosition: (d) => d.at, getText: (d) => d.text, getPixelOffset: (d) => d.offset ?? [0, 0],
           getSize: 12, getColor: [22, 24, 29, 255], fontFamily: 'IBM Plex Sans, system-ui, sans-serif', fontWeight: 500,
           background: true, getBackgroundColor: [255, 255, 255, 235], backgroundPadding: [5, 2],
           getTextAnchor: 'middle', getAlignmentBaseline: 'center', characterSet: 'auto',

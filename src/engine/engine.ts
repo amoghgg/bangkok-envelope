@@ -1355,7 +1355,13 @@ function noFootprintReason(s: Site): string {
   const only = (front: number, other: number) => buildableFootprint(s.ring, s.ring.map((_, i) => (s.frontEdges.includes(i) ? front : other)));
   const n = (x: number) => x.toLocaleString('en-GB', { maximumFractionDigits: 1 });
   if (o > 0 && !only(0, o)) {
-    return `Nothing can be built: keeping ${n(o)} m from each side boundary leaves no ground. The plot needs to be at least ${n(2 * o)} m wide, plus room for the building: draw a wider plot.`;
+    // C11: the real minimum width: both side distances plus the narrowest strip that gives the smallest
+    // footprint the tool models (36 m2) over the depth the road setback and the rear distance leave.
+    const b = boundsUV(s.front, s.ring);
+    const depth = b.v1 - b.v0 - f - o;
+    if (depth <= 0) return `Nothing can be built: keeping ${n(o)} m from each side boundary and ${n(f)} m from the road leaves no ground. Draw a wider and deeper plot.`;
+    const minW = Math.ceil((2 * o + 36 / depth) * 10 - 1e-9) / 10;
+    return `Nothing can be built: keeping ${n(o)} m from each side boundary leaves no ground. With ${n(depth)} m of depth left after the road setback and the rear distance, the plot needs to be at least ${n(minW)} m wide for the smallest footprint the tool models (36 m2). Draw a wider plot.`;
   }
   if (f > 0 && !only(f, 0)) {
     return `Nothing can be built: the road setback of ${n(f)} m leaves no ground. Draw a deeper plot.`;
