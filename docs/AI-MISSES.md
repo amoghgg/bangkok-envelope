@@ -210,3 +210,14 @@ The repo is the source of truth.
     assertion (10,080 > 9,999 binds "class", not "envelope") and "B has at least
     A's planted ground" (B is the most planted OTHER design). Both were caught by
     running them against hand arithmetic, and corrected in the test, not the code.
+50. The golden cases at the 3 m overrun (commit 188788a, branch cases-overrun-3m,
+    "AWAITING APPROVAL, do not merge") were reported to Amogh as unmerged for a
+    whole day while they were inside night-work and served by production
+    (b998677). The agent made its next commit (859db5e) with the cases branch
+    checked out, so night-work grew from the unapproved commit. Every report
+    checked only "is it merged into main", never "is it an ancestor of the branch
+    I am on and of what production serves". Found only when Amogh asked for the
+    diff of the branch against night-work and it was empty. Fix: every report
+    now opens with a state block (scripts/state.sh): production hash and branch,
+    each branch's head and whether it is contained in night-work and in main,
+    CI on the branch head, and uncommitted or unpushed work.
