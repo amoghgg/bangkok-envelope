@@ -1,0 +1,8 @@
+     × "not a public road" on the rear side is dropped after the plot is dragged 32 m
+     × a marked side road and its width are dropped after the plot is dragged 32 m
+     × the road-through confirmation is dropped after the plot is dragged 32 m
+     × front side moved 30 m in one drag update: the width typed for the old road is not used
+     × the sentence names the office rule as well
+     × if the sentence names the road, a design without the road rule is larger
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  6 failed | 100 passed | 3 skipped (109)
