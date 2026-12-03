@@ -182,6 +182,8 @@ function canonical(ringIn: Ring, roadsIn: Road[]) {
   const toWorld = (p: Pt): Pt => [p[0] * t[0] + p[1] * n[0], p[0] * t[1] + p[1] * n[1]];
   return {
     toC,
+    // S15 (review 2): the plot's area as drawn (rotation keeps area; the 1 mm snap does not).
+    drawnArea: area(w),
     ring: ccw(w.map(toC)),
     roads: roadsIn.map((r0) => clipRoadToPlot(r0, w)).map((r) => ({
       ...r,
@@ -196,7 +198,8 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
   const cf = canonical(ringIn, roadsIn);
   const ring = cf.ring;
   const roads = cf.roads;
-  const plotArea = area(ring);
+  // S15 (review 2): FAR and the plot shares use the area as drawn; snapping to 1 mm inflated it by up to 0.06 m2.
+  const plotArea = cf.drawnArea;
   const active = o.active ?? {};
   const on = (id: RuleId) => active[id] !== false;
   // The zone's numbers always come from rules.json; the input names the zone only.
