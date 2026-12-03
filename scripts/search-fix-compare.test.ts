@@ -1,0 +1,117 @@
+// Search fix (4 Dec), gates a, c, d, g: the old search (LEGACY_RESOLUTION) and the new one
+// (DEFAULT_RESOLUTION) on the same plots in the same process, one at a time, old then new.
+// Run: CMP=<set> CMP_OUT=<file> npx vitest run scripts/search-fix-compare
+//   sets: p900 (seeds 900000-900199), p901 (901000-901199), sweep (reviewer's seed-9191 plots, N=300),
+//         golden (cases.json inputs), presets (src/state/presets.ts), n1 (the reviewer's three N1 plots)
+import { it } from 'vitest'
+import { writeFileSync, appendFileSync } from 'fs'
+import { analyse, computeLocal, compute, search, setSearchResolution, LEGACY_RESOLUTION, DEFAULT_RESOLUTION, type Options, type SearchResolution } from '../src/engine/engine'
+import { randomPlot } from '../src/engine/__tests__/randomPlots'
+import raw from '../src/engine/__tests__/cases.json'
+import { parseCases } from '../src/rules/casesSchema'
+import { PRESETS, edgeNearest } from '../src/state/presets'
+import { useStore, buildInput } from '../src/state/store'
+import { normaliseRing } from '../src/state/geom'
+import type { EngineResult, Input, Ring, Road, RuleId, Use } from '../src/engine/types'
+import { FINE_EXT } from './finer-search-ext.test'
+
+type P = [number, number]
+interface Item { id: string; run: () => EngineResult; relaxed?: (ids: RuleId[]) => EngineResult; local?: { ring: Ring; roads: Road[]; o: Options } }
+
+// The reviewer's sweep generator (src/engine/__tests__/adversarial/sweep-limits.test.ts), copied line for
+// line: that file keeps it inside its test body, so it cannot be imported. Same seed, same order.
+function sweepPlots(N = 300, seed0 = 9191) {
+  let seed = seed0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const rot = (r: P[], deg: number): P[] => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return r.map(([x, y]) => [x * c - y * s, x * s + y * c]) }
+  const out: { t: number; label: string; ring: Ring; roads: Road[]; o: Options }[] = []
+  for (let t = 0; t < N; t++) {
+    const W = 15 + rnd() * 75, D = 20 + rnd() * 75, w = [6, 8, 9.99, 10, 12, 15, 18, 25][Math.floor(rnd() * 8)]
+    const shape = rnd(); const deg = Math.floor(rnd() * 360)
+    let ring: P[] = shape < 0.6 ? [[0, 0], [W, 0], [W, D], [0, D]] : shape < 0.8 ? [[0, 0], [W, 0], [W, D * 0.5], [W * 0.5, D * 0.5], [W * 0.5, D], [0, D]] : [[0, 0], [W, 0], [W * 0.85, D], [W * 0.1, D]]
+    const use: Use = rnd() < 0.8 ? 'condo' : 'office'
+    const st = use === 'office' ? (rnd() < 0.5 ? 2000 : 300) : null
+    const roads: Road[] = [{ line: [[-100, -w / 2], [100 + W, -w / 2]], width: w, fronting: true }]
+    const second = rnd(); const w2 = [4, 6, 8, 10, 12][Math.floor(rnd() * 5)]
+    let tag = ''
+    if (shape < 0.6 && second < 0.25) { roads.push({ line: [[-100, D + w2 / 2], [100 + W, D + w2 / 2]], width: w2, fronting: false }); tag = ` +rear ${w2}` }
+    else if (shape < 0.6 && second < 0.5) { roads.push({ line: [[-w2 / 2, -100], [-w2 / 2, D + 100]], width: w2, fronting: false }); tag = ` +side ${w2}` }
+    ring = rot(ring, deg); const rr = roads.map((r) => ({ ...r, line: rot(r.line as P[], deg) as [P, P] }))
+    out.push({ t, label: `${W.toFixed(1)}x${D.toFixed(1)} shape${shape.toFixed(2)} rot${deg} road ${w}${tag} ${use}`, ring: ring as Ring, roads: rr, o: { use, units: null, nearestStationM: st, overrun: 3 } })
+  }
+  return out
+}
+// N1 (verdict-3.md): the three sweep plots where switching off the named rules made A smaller.
+const N1 = ['30.4x38.5 shape0.80 rot209 road 9.99', '52.0x21.4 shape0.88 rot285 road 12', '36.2x22.3 shape0.99 rot281 road 10']
+
+function items(set: string): Item[] {
+  const local = (id: string, ring: Ring, roads: Road[], o: Options): Item => ({
+    id, local: { ring, roads, o }, run: () => computeLocal(ring, roads, o),
+    relaxed: (ids) => computeLocal(ring, roads, { ...o, active: Object.fromEntries(ids.map((i) => [i, false])) }),
+  })
+  if (set === 'p900' || set === 'p901') {
+    const from = set === 'p900' ? 900000 : 901000
+    return Array.from({ length: 200 }, (_, i) => {
+      const p = randomPlot(from + i)
+      return local(String(from + i), p.ring, [p.road], { use: p.use, units: null, nearestStationM: p.station, overrun: 3, floorHeight: 3 })
+    })
+  }
+  if (set === 'sweep') return sweepPlots().map((x) => local(`${x.t} ${x.label}`, x.ring, x.roads, x.o))
+  if (set === 'n1') return sweepPlots().filter((x) => N1.some((k) => x.label.startsWith(k))).map((x) => local(`${x.t} ${x.label}`, x.ring, x.roads, x.o))
+  if (set === 'golden') {
+    const file = parseCases(raw)
+    return file.golden.map((g) => {
+      const c = g.input as unknown as { plot: Ring; roads: Road[]; use: Use; units: number | null; nearestStationM: number | null }
+      return local(g.id, c.plot, c.roads, { use: c.use, units: c.units, nearestStationM: c.nearestStationM, floorHeight: file.defaults.floorHeight as number, overrun: file.defaults.overrun as number })
+    })
+  }
+  if (set === 'presets') {
+    return PRESETS.map((p) => {
+      const st = useStore.getState()
+      st.setMapRoadEdges([])
+      st.setPlot(null)
+      st.setPlot(normaliseRing(p.ring))
+      st.setUse(p.use)
+      st.setFrontEdge(edgeNearest(useStore.getState().plotRing!, p.frontNear))
+      st.setFrontWidth(p.width)
+      const input: Input = buildInput(useStore.getState())!
+      return { id: p.id, run: () => compute(input) }
+    })
+  }
+  throw new Error(`unknown set ${set}`)
+}
+
+const summary = (r: EngineResult, ms: number) => {
+  const A = r.designs[0]
+  return {
+    ms: +ms.toFixed(1), error: r.error,
+    A: A ? { gfa: A.gfa, floors: A.floors.length, height: A.height, tiers: new Set(A.floors.map((f) => JSON.stringify(f.ring))).size, checks: A.checks.map((k) => [k.ruleId, k.status]) } : null,
+    B: r.designs[1] ? { gfa: r.designs[1].gfa, floors: r.designs[1].floors.length } : null,
+    limit: r.limit ? r.limit.ruleIds : null,
+    capacity: r.capacity,
+  }
+}
+const timed = (res: SearchResolution, f: () => EngineResult) => {
+  setSearchResolution(res)
+  try { const t = performance.now(); const r = f(); return { r, ms: performance.now() - t } } finally { setSearchResolution(DEFAULT_RESOLUTION) }
+}
+
+it.skipIf(!process.env.CMP)('old vs new search', () => {
+  const set = process.env.CMP!, out = process.env.CMP_OUT ?? `docs/review-fixes/search-fix-${set}.jsonl`
+  writeFileSync(out, '')
+  for (const it of items(set)) {
+    const o = timed(LEGACY_RESOLUTION, it.run), n = timed(DEFAULT_RESOLUTION, it.run)
+    const row: Record<string, unknown> = { id: it.id, old: summary(o.r, o.ms), new: summary(n.r, n.ms) }
+    if (set === 'n1' && it.local && it.relaxed) {
+      // The reviewer's check: switch off the named rules together and search again, old and new.
+      const ids = (o.r.limit?.ruleIds ?? []) as RuleId[], idsN = (n.r.limit?.ruleIds ?? []) as RuleId[]
+      row.oldRelaxed = { named: ids, gfa: timed(LEGACY_RESOLUTION, () => it.relaxed!(ids)).r.designs[0]?.gfa ?? null }
+      row.newRelaxed = { named: idsN, gfa: timed(DEFAULT_RESOLUTION, () => it.relaxed!(idsN)).r.designs[0]?.gfa ?? null }
+      // The extended finer search on the same plot (every regime, best survivor).
+      const s = analyse(it.local.ring, it.local.roads, it.local.o)
+      let fine: { gfa: number; kind: string } | null = null
+      if (s.regime.small) for (const g of s.regimes) for (const c of search(s, g, FINE_EXT).survivors) if (!fine || c.m.gfa > fine.gfa) fine = { gfa: c.m.gfa, kind: c.kind }
+      row.fine = fine
+    }
+    appendFileSync(out, JSON.stringify(row) + '\n')
+  }
+}, 24 * 3600 * 1000)
