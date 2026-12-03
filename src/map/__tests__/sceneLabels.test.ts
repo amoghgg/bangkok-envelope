@@ -23,9 +23,9 @@ describe('scene labels', () => {
     expect(l.text).toBe(`2.0${T}m road setback`)
     expect(l.at[1]).toBeCloseTo(1, 5)
   })
-  it('height of the allowed space at the front face, from the mesh', () => {
-    const l = find(/front face/)!
-    expect(l.text).toBe(`20.0${T}m at the front face`)
+  it('height of the allowed space at the setback line, from the mesh (wording ruling 4 Dec)', () => {
+    const l = find(/setback line/)!
+    expect(l.text).toBe(`20.0${T}m at the setback line`)
     expect(l.at[2]).toBeGreaterThanOrEqual(20); expect(l.at[2]).toBeLessThanOrEqual(22) // just above the face
   })
   it('total height of the shown design, above its top', () => {

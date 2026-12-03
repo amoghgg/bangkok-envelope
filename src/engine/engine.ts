@@ -518,8 +518,14 @@ export function runChecks(s: Site, m: Measure): Check[] {
   const { active, off } = selectRules(s.zone.id, m.regime, s.use, s.active);
   const out: Check[] = [];
   const w = s.frontRoad.width;
-  const row = (id: RuleId, label: string, status: Status, measured: number | null, limit: number | null, unit: string, compare: Check['compare']) =>
-    out.push({ ruleId: id, label, status, measured, limit, unit, compare, source: ruleOf(id).source });
+  // Wording ruling (4 Dec): a trailing explanation for the next row, added to its label as a last clause;
+  // the panel shows the first 25 words and the rest when the row is opened (display.ts rowText).
+  let nextDetail: string | undefined;
+  const row = (id: RuleId, label: string, status: Status, measured: number | null, limit: number | null, unit: string, compare: Check['compare']) => {
+    const full = nextDetail ? `${label}; ${nextDetail.charAt(0).toLowerCase()}${nextDetail.slice(1)}` : label;
+    nextDetail = undefined;
+    out.push({ ruleId: id, label: full, status, measured, limit, unit, compare, source: ruleOf(id).source });
+  };
   const test = (id: RuleId, label: string, measured: number, limit: number, unit: string, compare: Check['compare']) =>
     row(id, label, cmp(measured, limit, compare), measured, limit, unit, compare);
 
@@ -555,7 +561,8 @@ export function runChecks(s: Site, m: Measure): Check[] {
           else row(id, `${what} ${needs}: not over ${fmt(up.roomsOver as number)} rooms`, 'pass', s.units, up.roomsOver as number, 'rooms', '<=');
         } else {
           const stn = s.nearestStationM === null ? 'station distance unknown' : `nearest station ${fmt(s.nearestStationM)} m`;
-          row(id, `${what} needs a ${fmt(u.minRoad, 0)} m road or a station within ${fmt(u.station, 0)} m (${stn})`, u.status, w, u.minRoad, 'm', '>=');
+          // Wording ruling (4 Dec): the row compares road width with road width, so the label leads with the road.
+          row(id, `Road ${fmt(w, 1)} m: ${what.charAt(0).toLowerCase()}${what.slice(1)} needs a ${fmt(u.minRoad, 0)} m road or a station within ${fmt(u.station, 0)} m (${stn})`, u.status, w, u.minRoad, 'm', '>=');
         }
         break;
       }
@@ -642,6 +649,14 @@ export function runChecks(s: Site, m: Measure): Check[] {
           ? `; ${s.clearedEdges.length === 1 ? 'a mapped road along the plot' : `${s.clearedEdges.length} mapped roads along the plot`} confirmed by user as not a public road (named under your answers)`
           : '';
         const throughText = s.roadThroughConfirmed ? '; the road through the plot confirmed by user as not a public road' : '';
+        // Wording ruling (4 Dec): one story with the shape step and the map label. With one road the line is
+        // ratio x (road + distance back), so the tightest point's distance back follows from its limit.
+        const rsH = s.regime[m.regime];
+        if (s.roads.length === 1 && rsH && Number.isFinite(m.heightLine.limit)) {
+          const rise = s.heightAtV(1) - s.heightAtV(0);
+          const back = (m.heightLine.limit - s.heightAtV(0)) / rise;
+          nextDetail = `The height line allows ${fmt(s.heightAtV(rsH.dFront), 1)} m at the setback line, ${fmt(rsH.dFront, 1)} m back from the front boundary, and rises ${fmt(rise)} m for every 1 m further back. The tightest point of this design, ${fmt(m.heightLine.measured, 1)} m high, stands ${fmt(back, 1)} m back, where the line allows ${fmt(m.heightLine.limit, 1)} m`;
+        }
         if (PRM.overrunPosition() !== 'wholeTopFloor') row(id, `${base} (overrun position not modelled: top slab checked)${confirmed}${throughText}`, 'manual', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
         else if (why && cmp(m.heightLine.measured, m.heightLine.limit, '<=') === 'pass') row(id, `${base}; ${why}${confirmed}${throughText}`, 'manual', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
         else test(id, (why ? `${base}; ${why}` : base) + confirmed + throughText, m.heightLine.measured, m.heightLine.limit, 'm', '<=');
@@ -684,7 +699,11 @@ export function runChecks(s: Site, m: Measure): Check[] {
         const minUnit = ((paramsOf(id).perUse as Record<string, { minUnitArea: number } | null>).condo?.minUnitArea) ?? 0;
         if (s.use === 'condo' && s.units !== null && !s.avgFlatSize && pk.flats < s.units * minUnit) {
           // Every flat entered is counted at minUnitArea or more (condoPerUnitParking note): they must fit.
-          row(id, `${label}; the ${s.units} flats entered need ${fmt(s.units * minUnit)} m2 of flats at ${minUnit} m2 or more, this design has ${fmt(pk.flats)} m2`, 'fail', pk.flats, s.units * minUnit, 'm2', '>=');
+          // Wording ruling (4 Dec): the row compares spaces with spaces, as its label leads; the flats in words below.
+          const flatsText = `The ${s.units} flats entered need ${fmt(s.units * minUnit)} m2 of flats at ${minUnit} m2 or more; this design has ${areaText(pk.flats)} m2 left for flats`;
+          nextDetail = flatsText;
+          if (pk.provided < pk.required) row(id, label, 'fail', pk.provided, pk.required, 'spaces', '>=');
+          else { nextDetail = undefined; row(id, `Flats: ${flatsText.charAt(0).toLowerCase()}${flatsText.slice(1)}`, 'fail', pk.flats, s.units * minUnit, 'm2', '>='); }
         } else if (pk.status === 'manual') row(id, `${label}; the per-unit part needs the unit count`, 'manual', pk.provided, pk.required, 'spaces', '>=');
         else test(id, label, pk.provided, pk.required, 'spaces', '>=');
         break;
@@ -695,7 +714,8 @@ export function runChecks(s: Site, m: Measure): Check[] {
         const what = e.flag ? `EIA report required (${fmt(ep.areaAtLeast as number, 0)} m2 or ${fmt(ep.unitsAtLeast as number, 0)} units or more)`
           : m.parking.units === null ? 'EIA report: needs the unit count'
           : `No EIA report needed (under ${fmt(ep.areaAtLeast as number, 0)} m2 and ${m.parking.units} units, under ${fmt(ep.unitsAtLeast as number, 0)})`;
-        row(id, what, e.status, m.gfa, paramsOf(id).areaAtLeast as number, 'm2', '<');
+        // Wording ruling (4 Dec): a raised flag reads ">= 4,000 m2", not "< 4,000 m2".
+        row(id, what, e.status, m.gfa, paramsOf(id).areaAtLeast as number, 'm2', e.flag ? '>=' : '<');
         break;
       }
     }

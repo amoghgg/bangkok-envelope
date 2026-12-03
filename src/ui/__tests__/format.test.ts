@@ -7,11 +7,13 @@ import type { Check } from '../../state/engineClient'
 const row = (o: Partial<Check>): Check => ({ ruleId: 'R-CLASS-XL', label: '', status: 'pass', measured: 0, limit: 0, unit: 'm2', compare: '<', source: '', ...o })
 
 describe('display', () => {
-  it('areas round down: 9,999.85 shows as 9,999 in text, 9,999.85 in the table; 10,000.00 as 10,000', () => {
+  // Wording ruling (4 Dec): text areas still round down; rows round to nearest (whole m2), with decimals added
+  // only to keep a value on its own side of the limit.
+  it('areas round down in text: 9,999.85 shows as 9,999; in a row it is 9,999.9 (10,000 would read as not under)', () => {
     expect(areaText(9999.85)).toBe('9,999')
     expect(areaText(10000)).toBe('10,000')
-    expect(rowValues(row({ measured: 9999.85, limit: 10000 })).measured).toBe('9,999.85')
-    expect(rowValues(row({ measured: 9999.999, limit: 10000 })).measured).toBe('9,999.99')
+    expect(rowValues(row({ measured: 9999.85, limit: 10000 })).measured).toBe('9,999.9')
+    expect(rowValues(row({ measured: 9999.999, limit: 10000 })).measured).toBe('9,999.999')
   })
   it('a passing height within tolerance of its limit never shows over it', () => {
     const v = rowValues(row({ ruleId: 'R-55-cl44', unit: 'm', compare: '<=', measured: 21.0000005, limit: 20.999999999 }))

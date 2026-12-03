@@ -24,9 +24,10 @@ describe('fire road wording', () => {
     expect(row.label).toContain(fireRoadTreatment().text)
   })
   it('"Method and limits" uses the same function and no longer lists the fire road as not modelled', () => {
-    const app = readFileSync('src/App.tsx', 'utf8')
+    // Wording ruling (4 Dec): Method and limits moved to src/ui/Method.tsx.
+    const app = readFileSync('src/ui/Method.tsx', 'utf8')
     expect(app).toContain('fireRoadTreatment().text')
-    const notModelled = /<strong>Not modelled:<\/strong>([^<]*)/.exec(app)![1]
+    const notModelled = /'Not modelled: ([^']*)'/.exec(app)![1]
     expect(notModelled).not.toMatch(/fire road/)
   })
 })

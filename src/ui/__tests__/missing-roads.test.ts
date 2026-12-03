@@ -10,9 +10,10 @@ describe('roads missing from the map', () => {
     expect(MISSING_ROADS_NOTE).toMatch(/mark it as a road/)
   })
   it('the app shows it with the result and in Method and limits', () => {
+    // Wording ruling (4 Dec): next to the roads input and in Method and limits; not under the design cards.
     const app = readFileSync('src/App.tsx', 'utf8')
-    expect(app.split('MISSING_ROADS_NOTE').length - 1).toBeGreaterThanOrEqual(3) // import + two uses
-    const method = app.slice(app.indexOf('id="method"'))
-    expect(method).toContain('{MISSING_ROADS_NOTE}')
+    expect(app).toMatch(/The height line uses the lowest over all the roads\. \{MISSING_ROADS_NOTE\}/)
+    expect(app.split('MISSING_ROADS_NOTE').length - 1).toBe(2) // import + the roads input
+    expect(readFileSync('src/ui/Method.tsx', 'utf8')).toContain('`Roads: ${MISSING_ROADS_NOTE}`')
   })
 })

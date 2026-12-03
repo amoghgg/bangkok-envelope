@@ -7,7 +7,6 @@ import { connectEngine, useStore, unmarkedRoadEdges, buildInput, type AppState, 
 import { ShapeSteps } from './ui/ShapeSteps'
 import { useShallow } from 'zustand/react/shallow'
 import { farUseSentence, siteSentence } from './engine/display'
-import { fireRoadTreatment } from './engine/formulas'
 import { pretty } from './ui/text'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings, MISSING_ROADS_NOTE } from './ui/RoadWarnings'
@@ -15,7 +14,8 @@ import { PendingRoads } from './ui/PendingRoads'
 import { ConfirmWidth } from './ui/ConfirmWidth'
 import { stepText, webglNote, headlineFor } from './ui/deadEnds'
 import { parameterDefaults } from './rules/schema'
-import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
+import { errorSentence } from './ui/Result'
+import { MethodAndLimits, allowedSpaceToggleText } from './ui/Method'
 import type { Use } from './state/engineClient'
 import { PRESETS, edgeNearest, type Preset } from './state/presets'
 
@@ -123,8 +123,9 @@ export default function App() {
   const design = output?.designs.find((d) => d.id === shownDesign)
   const step = stepText(plotRing, frontEdge, frontWidth)
 
-  const site = output && frontWidth !== null ? siteSentence(output, frontWidth) : null
-  const err = output ? errorSentence(output) : null
+  const unitsEntered = useStore((s) => s.units)
+  const site = output && frontWidth !== null ? siteSentence(output, frontWidth, undefined, unitsEntered) : null
+  const err = output ? errorSentence(output, frontWidth ?? 0, unitsEntered) : null
   const loneNote = output?.designs.length === 1 ? /Only one design is shown: [^.]*\([^)]*\)\./.exec(output.designs[0].goal)?.[0] ?? null : null
   const computing = !!plotRing && frontEdge !== null && frontWidth !== null && (!output || status === 'computing')
   const widthToConfirm = useStore((s) => s.widthToConfirm)
@@ -133,7 +134,7 @@ export default function App() {
     noWebgl && { kind: 'alert', text: noWebgl },
     message && { kind: 'alert', text: message },
     zoneNote && { kind: 'alert', text: zoneNote },
-    site && err && !output?.footprintNote && { kind: 'alert', text: err },
+    site && err && err !== site && !output?.footprintNote && { kind: 'alert', text: err },
     output?.footprintNote && output.designs.length > 0 && { kind: 'info', text: output.footprintNote },
     roadCheckPending && plotRing && { kind: 'note', text: 'Zoom in to street level so the map can check for small roads next to the plot. Until then the height check needs review.' },
   ].filter(Boolean) as { kind: string; text: string }[]
@@ -181,7 +182,6 @@ export default function App() {
             <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} drops={output.assumptionDrops} loneNote={loneNote ?? undefined} hidden={designsHidden} />
           )}
           {output && output.designs.length > 0 && Number.isFinite(output.capacity.byFar) && <p className="small muted" style={{ marginTop: 8 }}>{pretty(farUseSentence(output.capacity.byFar, output.designs[0].gfa))}</p>}
-          {output && output.designs.length > 0 && <p className="xs muted" style={{ marginTop: 8 }}>{MISSING_ROADS_NOTE}</p>}
           {output && confirmations.length > 0 && (
             <div className="small" aria-label="Your answers this result relies on" style={{ marginTop: 8 }}>
               <strong>Your answers this result relies on:</strong>
@@ -222,7 +222,7 @@ export default function App() {
             {frontEdge !== null && frontWidth !== null && (
               <div className="field" aria-label="Other roads at this plot">
                 <span className="label">Other public roads at this plot</span>
-                <span className="help">The height line uses the lowest over all the roads.</span>
+                <span className="help">The height line uses the lowest over all the roads. {MISSING_ROADS_NOTE}</span>
                 {sideRoads.length === 0 && <span className="small faint">None marked.</span>}
                 {sideRoads.map((r) => (
                   <span key={`${r.edge}-${r.width === null ? 'pending' : 'set'}`} className="btn-row">
@@ -267,30 +267,13 @@ export default function App() {
             {output?.mesh && (
               <label className="check">
                 <input type="checkbox" checked={showEnvelope} onChange={(e) => useStore.getState().setShowEnvelope(e.target.checked)} />
-                <span>Show the allowed space (translucent blue): the most the rules allow for design A's size class</span>
+                <span>{pretty(allowedSpaceToggleText(output.designs[0]?.regime ?? 'small'))}</span>
               </label>
             )}
             <p className="xs faint" style={{ marginTop: 8 }}>Draw in the top view; right-drag (or Ctrl-drag) rotates and tilts the camera.</p>
           </section>
 
-          <section className="section" id="method" aria-label="Method and limits">
-            <h2>Method and limits</h2>
-            <p className="small">A teaching model of the Bangkok building rules for zone ย.10, not a permit check. No design shown fails a rule the tool models; rules it cannot evaluate are marked "needs review", a design with any of them is not called a pass, and each says what a person must check.</p>
-            <p className="small"><strong>Modelled:</strong> floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)), building class and the road it needs, boundary clearances, roof deck (MR 33), open-space shares, parking, the EIA flag.</p>
-            <p className="small"><strong>Design A:</strong> the largest design this search found, not a proven maximum. On 172 random test plots measured against an extended finer search, 151 had a design; 132 matched it to within 0.01%; 16 were more than 2% smaller; the worst was 24.1% smaller, and that figure is a lower bound.</p>
-            <p className="small"><strong>Allowed space (floor area):</strong> the largest design this search found with the floor area ratio and the use rule set aside, so it can be well under what fits. Measured: on the Soi 35, 12 m example the search finds 19,409 m², and a finer search found 25,375 m².</p>
-            <p className="small"><strong>Roads:</strong> {MISSING_ROADS_NOTE}</p>
-            <p className="small"><strong>Fire road:</strong> on a large building, {fireRoadTreatment().text}.</p>
-            <p className="small"><strong>Not modelled:</strong> the 12 m access strip, the road running on unbroken to the network, the fire-engine pad (each "needs review"); curved roads; corner plots with two frontages; the exact lift and stair layout.</p>
-            {design && output && <AssumptionsNote design={design} drops={output.assumptionDrops} />}
-            {output && <DisqualifiedNote list={output.disqualified} />}
-            {output && (
-              <details className="more" open={output.designs.length === 0}>
-                <summary>Every rule that applies here ({output.rules.length})</summary>
-                <RulesList rules={output.rules} />
-              </details>
-            )}
-          </section>
+          <MethodAndLimits output={output} design={design} />
           <footer className="footer">
             Production build: commit <code>{__BUILD_COMMIT__.slice(0, 12)}</code> from <code>{__BUILD_BRANCH__}</code>
           </footer>

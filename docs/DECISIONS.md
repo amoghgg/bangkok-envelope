@@ -98,3 +98,31 @@ per-plot assertions, nothing dropped, sampled or skipped.
 ## D16 Reviewer tests change only through docs/review-requests.md (4 Dec)
 The builder never edits a reviewer test, even after a ruling; it writes the
 needed change in docs/review-requests.md and the reviewer makes it.
+
+## D17 Speed: (a1) and (a2) only; the slow limit sentence stated (4 Dec)
+
+Speed targets (ruling 4 Dec): every example's result under 1 s and result plus limit sentence under 2 s;
+95% of random test plots' results under 1 s; no result over 5 s. "None over 5 s" is the result, not the
+limit sentence (ruling 4 Dec). Met with two commits, so (b) and (c) were not done:
+
+- **(a1):** the roof deck's pass or fail is one fit test; the exact square is worked out only for shown rows.
+- **(a2):** a per-request cache of plate measures.
+
+Both were byte-identical on all 911 snapshot items: golden cases, presets and 900 random plots, with the
+limit result included.
+
+Quiet-window timing on this machine, before (night-work 5e7e8a7, B.1) and after (b35877e, 03:03-03:12):
+
+| | Before | After |
+|---|---|---|
+| Examples: result, worst | 0.51 s (Soi 35, 12 m; measured under load, no quiet figure) | 79 ms |
+| Examples: result + limit sentence, worst | 3.66 s (Soi 35, 12 m; under load) | 750 ms |
+| 500 random plots, result: median / 95th percentile / worst | 36 ms / 2.2 s / 24.1 s | 20 ms / 0.54 s / 1.9 s |
+| 500 random plots, result: under 1 s / over 5 s | 89.0% / 10 | 98.4% / 0 |
+| 300 limit plots, result + sentence: median / 95th / worst | 1.3 s / 16.3 s / 92.2 s | 0.54 s / 5.0 s / 13.6 s |
+| 300 limit plots: result + sentence over 5 s | 49 | 15 (the sentence alone: 13) |
+
+The limit sentence is computed after the result. Until it arrives the headline says "Working out which rules
+limit this plot…"; the result and the designs can already be used, and changing the plot cancels the work
+(B.4). On a few long L-shaped plots the sentence can take up to about 13 s; the result itself does not wait
+for it. Raw timings: the timing files named in the night report.

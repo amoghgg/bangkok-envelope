@@ -6,6 +6,9 @@ type Design = EngineOutput['designs'][number]
 type P = [number, number]
 type P3 = [number, number, number]
 
+/** Wording ruling (4 Dec): the allowed space's height where the setback line is, as the step caption says. */
+export const setbackLineLabel = (top: number) => `${metres(top)} at the setback line`
+
 // C11: the road label sits above its point and the setback label below it, in screen pixels, so the two
 // never overlap whichever way the front edge runs (on a short north-south edge they used to).
 export function sceneLabels(a: { output: EngineOutput; ring: P[]; frontEdges: number[]; width: number; design: Design | undefined }): { at: P3; text: string; offset?: [number, number] }[] {
@@ -37,7 +40,7 @@ export function sceneLabels(a: { output: EngineOutput; ring: P[]; frontEdges: nu
       const d = (m.positions[i] - p[0]) * inward[0] + (m.positions[i + 1] - p[1]) * inward[1]
       if (Math.abs(d - setback) < 0.3) top = Math.max(top, m.positions[i + 2])
     }
-    if (top > 0) out.push({ at: at(setback, top + 1.5), text: `${metres(top)} at the front face` })
+    if (top > 0) out.push({ at: at(setback, top + 1.5), text: setbackLineLabel(top) })
   }
   if (design && design.floors.length) {
     const r = design.floors[design.floors.length - 1].ring

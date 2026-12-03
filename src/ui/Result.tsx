@@ -5,6 +5,7 @@ import { parameterDefaults } from '../rules/schema'
 import type { AppliedRule, Check, EngineOutput } from '../state/engineClient'
 import { designAssumptions, plateStats } from '../engine/engine'
 import { areaText, floorTo, rowValues } from './format'
+import { displayRuleName, closestFailSentence } from '../engine/display'
 import { pretty, gloss, trustOf, TRUST } from './text'
 
 type Design = EngineOutput['designs'][number]
@@ -52,7 +53,7 @@ export function RulesList({ rules }: { rules: AppliedRule[] }) {
     <ul className="small" style={{ paddingLeft: 16 }}>
       {rules.map((r) => (
         <li key={r.ruleId} style={{ marginBottom: 4, color: r.active ? undefined : '#666' }}>
-          <b>{r.name}</b> <span className={`chip ${trustOf(r.ruleId)}`}>{TRUST[trustOf(r.ruleId)]}</span>{r.value !== null && <>: {pretty(`${n(r.unit === 'm2' ? floorTo(r.value, 0) : r.value, r.unit === 'm' ? 1 : 2)} ${r.unit}`)}</>}
+          <b>{displayRuleName(r.name)}</b> <span className={`chip ${trustOf(r.ruleId)}`}>{TRUST[trustOf(r.ruleId)]}</span>{r.value !== null && <>: {pretty(`${n(r.unit === 'm2' ? floorTo(r.value, 0) : r.value, r.unit === 'm' ? 1 : 2)} ${r.unit}`)}</>}
           {r.formula && <> = {pretty(r.formula)}</>}. <span style={{ color: '#4b5160' }}>{gloss(r.source)}.</span>
           {r.note && <div style={{ color: /fails/.test(r.note) ? '#b3261e' : '#4b5160' }}>{pretty(r.note)}</div>}
         </li>
@@ -61,17 +62,16 @@ export function RulesList({ rules }: { rules: AppliedRule[] }) {
   )
 }
 
-export function errorSentence(o: EngineOutput): string | null {
+export function errorSentence(o: EngineOutput, roadWidth = 0, units: number | null = null): string | null {
   if (!o.error) return null
   // S7: emptied by a design assumption, not by a rule.
   const byAssumption = assumptionEmptySentence(o)
   if (byAssumption) return byAssumption
   // Pillar 1d: name the rule the largest candidate fails, and what to change.
+  // Wording ruling (4 Dec): the same sentence as the headline (one story).
   if (o.error === 'no-legal-design' && o.rejected) {
-    const fails = o.rejected.checks.filter((k) => k.status === 'fail').map((k) => k.label)
-    if (fails.length) {
-      return `No design passes every rule. The largest candidate (${areaText(o.rejected.gfa)} m2) fails: ${fails.join('; ')}. Change the input that rule depends on (the plot, the road width, the use or the flat size), or switch the rule off to see its effect.`
-    }
+    const s = closestFailSentence(o as never, roadWidth, units)
+    if (s) return s
   }
   return ERRORS[o.error] ?? o.error
 }
