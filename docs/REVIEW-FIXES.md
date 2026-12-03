@@ -37,7 +37,7 @@ tests (below), so deploy.sh refuses every one of them. See "Deploy is blocked".
 | P1, P2, P3 parameters | 8197940 | FAR, OSR, planted share and the 12 / 6 / 10,000 limits typed in; three parameters unread | All read from rules.json, including the label and sentence figures |
 | Docs (decision 6, overrun) | 2ba640d | LLD: overrun 1.5, parking on gfa / 120 | LLD: rules.json overrun; non-parking floor area |
 
-## The 6 review tests still failing, and why
+## The 6 review tests still failing, and why (superseded: all six resolved by the rulings below; CI green since 4c51f77)
 
 None can pass without your ruling or your rules.json edit. I did not touch them.
 
@@ -60,7 +60,7 @@ None can pass without your ruling or your rules.json edit. I did not touch them.
    needs `liftCoreArea` in rules.json. It passes on the same plots with the
    value set (roofdeck-core-set.test.ts mocks 40 m2).
 
-## Deploy is blocked
+## Deploy is blocked (superseded: no ratchet; deployed from green CI)
 
 deploy.sh requires passing CI, and CI runs the whole suite. While the six tests
 above fail, no commit can deploy. I wrote a ratchet that I did not commit: the
@@ -160,18 +160,33 @@ to "pass" when the deck and a 50 m2 core both fit.
   9,000 + 129 x 28 = 12,612 m2, still over 8,400. The tool models no basement.
 - So no legal design exists. Not a search bug.
 
-### Waiting: ruling 4 (b)
+### Ruling 4 (b), done (second ruling message, 3 Dec)
 
-"For an average flat size too small to park, the engine offers no design." With an
-average flat size the count follows the flat area (count = ceil(flats / size)), so
-the search can always shrink the flats until parking fits. On the 50 x 40 plot:
+| Commit | Test | Old assertion | New assertion |
+|---|---|---|---|
+| 6a4acc5 | flatsize-bound.test.ts (new) | none | average flat size 19.99 m2 returns `flat-size-too-small`; 20 m2 computes. rules.json `minAvgFlatSize` 20, DESIGN ASSUMPTION, NOT LAW (diff in review-fixes/rules-json-minAvgFlatSize.diff) |
+| f687d40 | F1 (150 flats), false-pass.test.ts | "the flats left after parking can hold the flats entered": precondition `out.designs.length > 0` | for each average flat size in [20, 28, 40, 60, 80, 120, 300]: designs are offered; for every design parking provided = required, flats + parking <= total floor area, total <= FAR (16,000) and < 10,000 (class line), PARK-BMA passes |
 
-| Flat size (m2) | Flats area | Flats | Spaces | PARK-BMA |
-|---|---|---|---|---|
-| 1 | 289 | 289 | 289 | pass |
-| 10 | 2,210 | 221 | 221 | pass |
-| 28 | 4,199 | 150 | 150 | pass |
-| 60 | 5,711 | 96 | 96 | pass |
-| 300 | 6,803 | 23 | 57 (1 per 120 m2) | pass |
+Test (a), 400 flats: a design providing fewer spaces than it requires fails (unchanged, a37bc7f).
 
-No size makes parking fail to fit, so (b) cannot be asserted as worded.
+### Ruling 2 (a): T-ov-8 and T-ov-6
+
+- Old T-ov-7: 7 x 3 + 1.5 = 22.5 m, not high-rise. Old T-ov-8: 8 x 3 + 1.5 = 25.5 m,
+  high-rise. Both stated their overrun (1.5 m), so they stayed true after decision 1.
+- New T-ov-6: 6 x 3 + 3 = 21 m, not high-rise. New T-ov-7: 7 x 3 + 3 = 24 m, high-rise.
+- The swap was not strictly needed. It moved the pair that straddles the 23 m line
+  to the 3 m default, so the tests match Case B as now computed.
+- T-ov-8's intent (8 floors is high-rise, the first count over the line) is still
+  covered by golden B `height.8Floors` 27 and `cls.8Floors.highRise` true, and the
+  "first count over the line" by new T-ov-7. Just under 23 m: T-h-2299. No restore needed.
+
+### Ruling 2 (b): Case D
+
+c0b7f03 (the one cases.json edit; diff in review-fixes/cases-json-caseD.diff): D's
+design 10 floors / 12,000 m2 / 33 m became 9 floors on a 28 x 42 m plate /
+10,584 m2 / 30 m. Hand arithmetic in cases.notes.md and GEOMETRY.md. Engine: only
+Z10-USE-OFFICE fails at 1,100 m from a station; nothing fails at 400 m.
+measureBlock now uses a case's stated `plate` (the schema already allowed it).
+
+The test "every golden design fails only what its case says" is written but NOT
+committed: C-height and E also fail Z10-PLANTED (see STATUS.md, question 1).
