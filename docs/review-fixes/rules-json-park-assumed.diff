@@ -1,0 +1,13 @@
+diff --git a/src/rules/rules.json b/src/rules/rules.json
+index 02afe17..e4782f3 100644
+--- a/src/rules/rules.json
++++ b/src/rules/rules.json
+@@ -706,7 +706,7 @@
+         "perUseUnknown": "office and hotel per-use rates unverified: use 1 per 120 m2"
+       },
+       "source": "BMA 2544 ข้อ 84(16), 84(3)",
+-      "status": "MEDIUM"
++      "status": "ASSUMED"
+     },
+     {
+       "id": "EIA-FLAG",

@@ -49,10 +49,10 @@ describe('rules.json ledger', () => {
     }
   });
 
-  it('keeps BMA rules MEDIUM and the small-regime side distance ASSUMED', () => {
+  it('keeps BMA rules MEDIUM (parking ASSUMED, ruling C) and the small-regime side distance ASSUMED', () => {
     expect(rule('BMA-52-1').status).toBe('MEDIUM');
     expect(rule('BMA-55').status).toBe('MEDIUM');
-    expect(rule('PARK-BMA').status).toBe('MEDIUM');
+    expect(rule('PARK-BMA').status).toBe('ASSUMED'); // ruling C (3 Dec): the per-flat reading is assumed
     expect(rule('R-SMALL-SIDE').status).toBe('ASSUMED');
   });
 
