@@ -928,12 +928,15 @@ export function limitsOf(s: Site, A: Candidate): LimitFinding {
   const fp = s.regime[A.regime]?.footprint ?? null;
   // A larger plate grows sideways and away from the road only, inside the buildable ground: it can
   // neither cross a setback nor move nearer the road (so the height line is no worse).
+  const back = (r: Ring) => rectUV(s.front, -1e5, 1e5, boundsUV(s.front, r).v0, 1e5);
   const grow = (r: Ring): Ring => {
     const big = scale(r, Math.sqrt(1.05));
     if (!fp) return big;
-    const back = rectUV(s.front, -1e5, 1e5, boundsUV(s.front, r).v0, 1e5);
-    return intersect(big, fp, back) ?? r;
+    return intersect(big, fp, back(r)) ?? r;
   };
+  // No room inside the setbacks: 5% larger, still no nearer the road, so it names the boundary
+  // distances and open ground it breaks, not the road setback or height line it never reached.
+  const growOut = (r: Ring): Ring => intersect(scale(r, Math.sqrt(1.05)), back(r)) ?? r;
   const top = A.floors[A.floors.length - 1];
   const grown = A.floors.map((f) => ({ ...f, ring: grow(f.ring) }));
   const room = grown.reduce((a, f) => a + area(f.ring), 0) / A.floors.reduce((a, f) => a + area(f.ring), 0) - 1;
@@ -942,7 +945,7 @@ export function limitsOf(s: Site, A: Candidate): LimitFinding {
       ? { name: 'every floor plate larger (up to 5%), inside the setbacks and no nearer the road', floors: grown }
       // No room to grow inside the buildable ground: the setbacks and height line are the limit; the
       // unclipped 5% plate shows which of them it breaks.
-      : { name: 'every floor plate 5% larger', floors: A.floors.map((f) => ({ ...f, ring: scale(f.ring, Math.sqrt(1.05)) })) },
+      : { name: 'every floor plate larger (up to 5%), no nearer the road', floors: A.floors.map((f) => ({ ...f, ring: growOut(f.ring) })) },
     { name: 'one more floor', floors: [...A.floors, { ring: top.ring, z0: top.z1, z1: top.z1 + (top.z1 - top.z0) }] },
   ];
   const nearFar = s.on('Z10-FAR') && A.m.gfa >= 0.99 * s.zone.far * s.plotArea;

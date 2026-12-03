@@ -148,7 +148,10 @@ export function siteSentence(
   if (A && out.limit && out.limit.ruleIds.length + out.limit.assumptions.length > 0) {
     const order = ['R-33-road', 'R-CLASS-HIGH', 'R-CLASS-XL', 'Z10-FAR']
     const ids = [...out.limit.ruleIds].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99))
-    const phrases = [...new Set(ids.map((id) => limitPhrase(id, out.limit!.labels[out.limit!.ruleIds.indexOf(id)], roadWidth, far, out.capacity.byFar)))]
+    // The boundary-distance rules read as one limit.
+    const SETBACK = ['R-55-cl41', 'R-33-cl4', 'R-SMALL-SIDE', 'BMA-55']
+    const sb = ids.filter((id) => SETBACK.includes(id))
+    const phrases = [...new Set(ids.map((id) => (SETBACK.includes(id) && sb.length > 1 ? 'the distances the building must keep from the boundaries' : limitPhrase(id, out.limit!.labels[out.limit!.ruleIds.indexOf(id)], roadWidth, far, out.capacity.byFar))))]
     for (const a of out.limit.assumptions) phrases.push(ASSUMPTION_PHRASE[a]?.() ?? a)
     // FAR reached (the engine names it only within 1%): it is the cap, whatever else a larger variant breaks.
     if (ids.includes('Z10-FAR')) {
