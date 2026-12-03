@@ -52,6 +52,13 @@ try {
   if (panel.length < 200 || !/Capacity/.test(panel)) problems.push(`panel is empty or has no capacity sentence (${panel.length} chars)`)
   // Pillar 3: the example that opens shows no road warning (fd46439 opened blocked by one).
   if (/runs through this plot|Zoom in to street level|until you mark it as a road/.test(panel)) problems.push('the opening example shows a road warning')
+  // Ruling (3 Dec): Soi 39 opens showing the road warning for Soi Phrom Sak, after another example.
+  const soi39 = page.getByRole('button', { name: /second road alongside/ })
+  if (opened && (await soi39.count())) {
+    await soi39.click()
+    try { await page.waitForFunction(() => /The map shows a road along/.test(document.querySelector('aside')?.textContent || ''), null, { timeout: 20000 }) }
+    catch { problems.push('Soi 39 (second road alongside) opened without its road warning') }
+  }
   const build = (panel.match(/Production build: commit (\S+)/) || [])[1] || 'unknown'
   console.log(`smoke: ${BASE} build ${build}; ${opened ? 'result on open' : 'plot drawn'}; ${n} floor features drawn`)
 } catch (e) {

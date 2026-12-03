@@ -115,7 +115,7 @@ export default function App() {
     noWebgl && { kind: 'alert', text: noWebgl },
     message && { kind: 'alert', text: message },
     zoneNote && { kind: 'alert', text: zoneNote },
-    site && err && { kind: 'alert', text: err },
+    site && err && !output?.footprintNote && { kind: 'alert', text: err },
     output?.footprintNote && { kind: 'info', text: output.footprintNote },
     roadCheckPending && plotRing && { kind: 'note', text: 'Zoom in to street level so the map can check for small roads next to the plot. Until then the height check needs review.' },
   ].filter(Boolean) as { kind: string; text: string }[]
@@ -156,7 +156,7 @@ export default function App() {
           {output && output.designs.length > 0 && (
             <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} drops={output.assumptionDrops} loneNote={loneNote ?? undefined} />
           )}
-          {output && <p className="small muted" style={{ marginTop: 8 }}>{pretty(capacitySentence(output.capacity))}</p>}
+          {output && output.error !== 'no-footprint' && <p className="small muted" style={{ marginTop: 8 }}>{pretty(capacitySentence(output.capacity))}</p>}
 
           {output && output.designs.length > 0 && stepInput && (
             <ShapeSteps input={stepInput} regime={output.designs[0].regime} />

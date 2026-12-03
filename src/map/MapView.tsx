@@ -365,7 +365,10 @@ export default function MapView({ onReady }: MapViewProps) {
               st.setMapRoadEdges(r.edges)
               st.setRoadThrough(r.through)
             }
-            if (m.areTilesLoaded()) run(); else m.once('idle', run)
+            // Always on the next idle: right after the camera jumps, areTilesLoaded() can still report the
+            // previous view's tiles, and the check would find no roads (Soi 39 opened without its warning).
+            m.once('idle', run)
+            m.triggerRepaint()
           }
           // Moment 1: while a shape step is shown, the map shows that step's space and no design.
           if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing || s.stepMesh !== p.stepMesh) {
