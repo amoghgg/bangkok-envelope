@@ -73,3 +73,21 @@ credit the source.
 
 ## D13 Deploy
 assignment.amoghbajpai.com on the existing Vercel project.
+
+## D14 Search fix: taller podiums, plates that just fit, ties (ruling 4 Dec)
+The search tries every podium height below the building height (was 2 to 6 floors) and, where a
+plate fails only an open-ground / area rule while the next smaller step passes, solves for the plate
+that just fits. The old search's own candidates are still evaluated exactly as before, so Design A is
+never smaller. No rule, threshold or design assumption changed.
+
+Golden case D-station's Design A changes (accepted, ruling 4 Dec, gate f):
+- old: 18,228.00 m2, 21 floors x 868.0 m2, 66 m, one block (the height line and the 6 m clearances
+  stopped it; the old search tried no podium over 6 floors);
+- new: 19,199.94 m2, 17 floors x 1,071.33 m2 plus 1 floor x 987.33 m2 set back 3 m, 57 m; it reaches
+  FAR 8 (19,200). Hand check: docs/HAND-CHECK.md.
+cases.json holds no Design A values for D-station (its "design" is a fixed 9-floor test design and its
+expected keys are two check statuses), so cases.json is unchanged.
+
+Ties (DESIGN ASSUMPTION, NOT LAW; engine TIE_PREFERENCE): among designs within 1 m2 of the most floor
+area, a single block comes before a design with a set-back top, then the lower building. Not in
+rules.json, which this change may not edit.
