@@ -1,0 +1,54 @@
+{
+ "when": "2026-12-03T16:46:54.971Z",
+ "errs": [],
+ "ringBefore": [
+  [
+   100.5745,
+   13.737
+  ],
+  [
+   100.574684928,
+   13.737
+  ],
+  [
+   100.574684928,
+   13.737271157
+  ],
+  [
+   100.5745,
+   13.737271157
+  ],
+  [
+   100.5745,
+   13.737
+  ]
+ ],
+ "before": "Your answers this result relies on:\nThe north side: marked as a road, 6.0 m (your answer)\nPLOT AND INPUTS\nNew plot\nClear\n3D view\nGo to demo area\n\nThe yellow shape is your plot. Drag its corners to reshape it, or click another side to change which one faces the road.\n\nZone ย.10: FAR 8, open space 4% of floor area.\n\nRoad frontage: edge 1\n\nRoad right-of-way width\nm\nThe full width between the property",
+ "widthBefore": "12",
+ "ringAfter": [
+  [
+   100.574684004,
+   13.737
+  ],
+  [
+   100.574868932,
+   13.737
+  ],
+  [
+   100.574868932,
+   13.737271157
+  ],
+  [
+   100.574684004,
+   13.737271157
+  ],
+  [
+   100.574684004,
+   13.737
+  ]
+ ],
+ "movedM": 19.900032600511963,
+ "after": "Your answers this result relies on:\nThe north side: marked as a road, 6.0 m (your answer)\nPLOT AND INPUTS\nNew plot\nClear\n3D view\nGo to demo area\n\nThe yellow shape is your plot. Drag its corners to reshape it, or click another side to change which one faces the road.\n\nZone ย.10: FAR 8, open space 4% of floor area.\n\nRoad frontage: edge 1\n\nRoad right-of-way width\nm\nThe full width between the property",
+ "widthAfter": "12",
+ "panelAfter": "No design meets the tool's design assumption of floor plates of 400 m² or more and height at most 8 x the narrowest plate width. That is a design assumption, not law: no rule rules this plot out. A wider plot, or a smaller assumed minimum, would change it.\n\n!\nNo design meets the tool's design assumption of floor plates of 400 m² or more and height at most 8 x the narrowest plate width. That is a design assumption, not law: no rule rules this plot out. A wider plot, or a smaller assumed minimum, would change it.\nYour answers this result relies on:\nThe north side: marked as a road, 6.0 m (your answer)\nPLOT AND INPUTS\nNew plot\nClear\n3D view\nGo to demo area\n\nThe yellow shape is your plot. Drag its corners to reshape it, or click another side to change which one faces the road.\n\nZone ย.10: FAR 8, open space 4% of floor area.\n\nRoad frontage: edge 1\n\nRoad right-of-way width\nm\nThe full width between the property lines on both sides, not the paved width. Nothing is computed until it is entered: the setback, the height line and the building class all depend on it.\nOther public roads at this plot\nThe height line uses the lowest over all the roads.\nEdge 3\nm\nRemove\nMark another road edge\nUse\nCondominium\nOffice\nAverage flat size\nm²\nEach design counts its own flats: its flat floor area divided by this size, rounded up. Parking is the larger of 1 space per flat of 60 m² or more (smaller flats add none; an assumed reading) and, over 2,000 m² in all, 1 space per 120 m² of floor area that is not parking. Leave it empty and parking and the EIA flag stay \"needs review\".\nFloor-to-floor\nm\nLift overrun\nm\nShow the allowed space (translucent blue): the most the rules allow for design A's size class\n\nEngine: computing, request 6. Draw in the top view; right-drag (or Ctrl-drag) rotates and tilts the camera.\n\nMETHOD AND LIMITS\n\nA teaching model of the Bangkok building rules for zone ย.10, not a permit check. No design shown fails a rule the tool models; rules it cannot evaluate are marked \"needs review\", a design with any of them is not called a pass, and each says what a person must check.\n\nModelled: floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)), building class and the road it needs, boundary clearances, roof deck (MR 33), open-space shares, parking, the EIA flag.\n\nNot modelled: the fire road round the building, the 12 m access strip, the road running on unbroken to the network, the fire-engine pa"
+}

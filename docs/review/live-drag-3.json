@@ -1,0 +1,54 @@
+{
+ "when": "2026-12-03T16:42:40.132Z",
+ "errs": [],
+ "ringBefore": [
+  [
+   100.5745,
+   13.737
+  ],
+  [
+   100.574869857,
+   13.737
+  ],
+  [
+   100.574869857,
+   13.737542314
+  ],
+  [
+   100.5745,
+   13.737542314
+  ],
+  [
+   100.5745,
+   13.737
+  ]
+ ],
+ "before": "Your answers this result relies on:\nThe north side: marked as a road, 6.0 m (your answer)\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (2,400 m²), drawn to 24.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 1.2 m from the front boundary on this 12.0",
+ "widthBefore": "12",
+ "ringAfter": [
+  [
+   100.574863949,
+   13.737
+  ],
+  [
+   100.575233806,
+   13.737
+  ],
+  [
+   100.575233806,
+   13.737542314
+  ],
+  [
+   100.574863949,
+   13.737542314
+  ],
+  [
+   100.574863949,
+   13.737
+  ]
+ ],
+ "movedM": 39.361084350435505,
+ "after": null,
+ "widthAfter": "12",
+ "panelAfter": "This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m² of floor area; Design A has 19,200 m².\n\nDesign A\nmost floor area\n19,200 m²\n20 floors · 63.0 m · high-rise and extra-large\n✓\n13\npass\n!\n6\nneeds review\n✕\n0\nfail\nNo rule fails; 6 items need a person to confirm. To confirm: Fronting road runs on unbroken to a public road of the same width class; 12 m wide strip of land from the road to the building; Fire road round the building; Fire-engine pad and ambulance bay; Parking; EIA likely required (informational). What is not modelled.\nDesign B\nan alternative\n9,998 m²\n6 floors · 21.0 m · under 23 m and under 10,000 m²\n✓\n11\npass\n!\n2\nneeds review\n✕\n0\nfail\nNo rule fails; 2 items need a person to confirm. To confirm: Parking; EIA likely required (informational). What is not modelled.\nShown because it differs from A by 14 fewer floors, and 34% more planted ground, and a 74% larger floor plate.\n\nFAR alone would allow 19,200 m²; Design A uses 100% of it.\n\nHOW THE RULES SHAPE THIS SITE\nReplay\n\nAll four applied: the blue space is what the rules allow.\n\nWithout them: the whole plot (2,400 m²), drawn to 144.0 m, where the height line reaches at the back of the plot. Untick a rule to see the space without it.\n\nRoad setback: 1.2 m from the front boundary on this 12.0 m road (MR 55 clause 41 (ข้อ 41)).\nBoundary clearance: 6.0 m from every boundary, the road side included, for a large building (MR 33 clause 4 (ข้อ 4)).\nHeight line: at most 2 x the distance to the far side of the road, 36.0 m at the front face (MR 55 clause 44 (ข้อ 44)).\nClass cap: none here. This road allows large buildings (MR 33 clause 2 (ข้อ 2) (as amended by ฉบับ 50, 2540)).\nCHECKS\ndesign A\n\n19 checks: 13 pass, 6 need review. Open a row for its working and source.\n\nShape\nwhere the building may stand and how tall\n✓\npass\nClearance from every boundary, road side and basement included\n6.0 ≥ 6.0 m\n›\n✓\npass\nClear 10 x 10 m roof deck on a high-rise\nassumes a 50 m² lift core\n28.0 ≥ 10.0 m\n›\n✓\npass\nRoad setback\n19.5 ≥ 1.2 m\n›\n✓\npass\nHeight against road width\n63.0 ≤ 63.0 m\n›\n✓\npass\nBangkok: clear space all round above 15 m\n6.0 ≥ 2.0 m\n›\nAmount\nhow much floor area and open ground\n✓\npass\nFloor area ratio\n19,200.92 ≤ 19,200.97 m²\n›\n✓\npass\nOpen space ratio\n1,440.07 ≥ 768.03 m²\n›\n✓\npass\nPlanted (permeable) share of the OSR open space\n548.63 ≥ 384.01 m²\n›\n✓\npass\nOpen space, share of the plot\n1,440.07 ≥ 720.03 m²\n›\n✓\npass\nOpen space, share of the largest floor\n1,440.07 ≥ 288.01 m²\n›\n✓\npass\nBangkok: res"
+}
