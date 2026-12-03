@@ -1,4 +1,5 @@
 // Design search: A is the most floor area, B the most planted ground near it.
+import { parameterDefaults } from '../../rules/schema'
 import { describe, expect, it } from 'vitest'
 import { computeLocal } from '../engine'
 import type { Ring, Road } from '../types'
@@ -28,7 +29,16 @@ describe('design search', () => {
       const [A, B] = run(w).designs
       expect(B).toBeDefined()
       expect(Math.abs(B.gfa - A.gfa) > 1 || B.floors.length !== A.floors.length).toBe(true)
-      expect(B.goal).toMatch(/Shown because it differs from A by (\d+ (more|fewer) floors|\d+% (more|less) planted ground|a \d+% (larger|smaller) floor plate)/)
+      // Restored (review 2, (1) 26f0faa): the difference is checked on the designs' own values, against
+      // the rules.json thresholds, never on the sentence. Planted ground is measured against the larger of
+      // A's planted ground and the planted ground A must have (S13).
+      const P = (k: string) => parameterDefaults[k] as number
+      const plate = (d: typeof A) => Math.max(...d.floors.map((f) => Math.abs(f.ring.reduce((s, p, i, r) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0)) / 2))
+      const need = A.gfa * 0.04 * 0.5
+      const floorsOk = Math.abs(B.floors.length - A.floors.length) >= P('bMinFloorsDiff')
+      const plantedOk = Math.abs(B.plantedGround - A.plantedGround) / Math.max(A.plantedGround, need) >= P('bMinPlantedDiff') - 1e-9
+      const plateOk = Math.abs(plate(B) - plate(A)) / plate(A) >= P('bMinPlateDiff') - 1e-9
+      expect(floorsOk || plantedOk || plateOk, `w ${w}: B ${B.floors.length} floors, planted ${B.plantedGround}, plate ${plate(B)} vs A ${A.floors.length}, ${A.plantedGround}, ${plate(A)}`).toBe(true)
     }
     expect(run(12).designs.map((d) => d.regime).sort()).toEqual(['large', 'small'])
   })
