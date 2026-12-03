@@ -30,13 +30,24 @@ describe('F1 parking that cannot fit in the building is reported as pass', () =>
       if (d.parking.area > d.gfa) expect(row.status).not.toBe('pass')
     }
   })
-  it('the flats left after parking can hold the flats entered (every flat counted at 60 m2 or more)', () => {
-    // 50 x 40 plot, 150 flats: 150 x 28 = 4,200 m2 parking, leaving 4,200 m2 of flats for
-    // 150 flats of 60 m2+ (9,000 m2). The engine offers it with PARK-BMA pass.
-    const o = computeLocal(rect(50, 40), [road(8)], { use: 'condo', units: 150, nearestStationM: null, overrun: 3 })
-    expect(o.designs.length).toBeGreaterThan(0)
-    for (const d of o.designs) expect(d.gfa - d.parking.area).toBeGreaterThanOrEqual(150 * 60)
+  // Ruling 4 (3 Dec), option (b): the count follows the flat area, so the search shrinks the
+  // flats until parking fits (hand check in docs/REVIEW-FIXES.md). Assert, for an average flat
+  // size: parking provided equals parking required for every offered design; parking is
+  // counted inside total floor area; total floor area stays within FAR and the class line.
+  it('with an average flat size, parking provided equals required, sits inside the floor area, and the total stays within FAR and the class line', () => {
+    for (const a of [20, 28, 40, 60, 80, 120, 300]) {
+      const o = computeLocal(rect(50, 40), [road(8)], { use: 'condo', units: null, avgFlatSize: a, nearestStationM: null, overrun: 3 })
+      expect(o.designs.length).toBeGreaterThan(0)
+      for (const d of o.designs) {
+        expect(d.parking.provided).toBe(d.parking.required)
+        expect(d.flats.area + d.parking.area).toBeLessThanOrEqual(d.gfa + 1e-6)
+        expect(d.gfa).toBeLessThanOrEqual(8 * 2000 + 1e-6) // FAR 8 on a 2,000 m2 plot
+        expect(d.gfa).toBeLessThan(10000) // 8 m road: small class only
+        expect(d.checks.find((c) => c.ruleId === 'PARK-BMA')!.status).toBe('pass')
+      }
+    }
   })
+
 })
 
 describe('F5 (latent) roof-deck square test passes a U-shaped top plate', () => {
