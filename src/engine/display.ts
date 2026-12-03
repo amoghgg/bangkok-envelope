@@ -72,3 +72,45 @@ export function capacitySentence(c: { byEnvelope: number; byFar: number; byClass
   const head = c.binding === 'class' ? `Capacity: just under ${text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)} m2` : `Capacity: about ${areaText(lim)} m2`;
   return `${head}, set by ${what}. FAR alone would allow ${areaText(c.byFar)} m2; the allowed space could hold about ${areaText(c.byEnvelope)} m2.`;
 }
+
+/**
+ * Moment 3: one plain sentence per plot naming what limits it. null when the result
+ * is an error the panel already explains in its own words.
+ * `far` defaults to the ย.10 figure in rules.json.
+ */
+export function siteSentence(
+  out: { error: string | null; capacity: { byEnvelope: number; byFar: number; byClass: number | null; binding: 'FAR' | 'envelope' | 'class' | 'road' | 'use' } },
+  roadWidth: number,
+  far = paramsOf('Z10-FAR').far as number,
+): string | null {
+  if (out.error === 'no-footprint') return 'Nothing can be built on this plot: the road setback and the boundary distances leave no ground.';
+  if (out.error === 'no-legal-design') return 'Nothing can be built on this plot: no design passes every rule.';
+  if (out.error) return null;
+  const c = out.capacity;
+  const hi = text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1);
+  const xl = text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0);
+  const r = paramsOf('R-33-road'), o = paramsOf('Z10-USE-OFFICE');
+  switch (c.binding) {
+    case 'class':
+      return `This plot is limited by its ${text(roadWidth, 1)} m road: on a road under ${text(r.minRoad as number, 1)} m a building must stay under ${hi} m and under ${xl} m2.`;
+    case 'FAR':
+      return `This plot is limited by its floor area ratio: FAR ${text(far, 2)} allows at most ${areaText(c.byFar)} m2 of floor area.`;
+    case 'envelope':
+      return `This plot is limited by its setbacks and height line: they leave room for about ${areaText(c.byEnvelope)} m2, less than the ${areaText(c.byFar)} m2 FAR allows.`;
+    case 'road':
+      return `This plot is limited by its ${text(roadWidth, 1)} m road: above ${text(r.largeAreaOver as number, 0)} m2 a building needs an ${text(r.minRoadOverLargeArea as number, 1)} m road.`;
+    case 'use':
+      return `This plot is limited by the office rule: an office over ${text(o.areaOver as number, 0)} m2 needs a ${text(o.minRoad as number, 1)} m road or a station within ${text(o.stationWithin as number, 0)} m, and this plot has neither.`;
+  }
+}
+
+/** Moment 3: one sentence per design giving floors, height, floor area and class. */
+export function designSentence(d: { id: string; floors: unknown[]; height: number; gfa: number; cls: { highRise: boolean; extraLarge: boolean } }): string {
+  const hiLine = paramsOf('R-CLASS-HIGH').highRiseMinHeight as number;
+  const cls = d.cls.highRise && d.cls.extraLarge ? 'high-rise and extra-large'
+    : d.cls.highRise ? 'high-rise, not extra-large'
+      : d.cls.extraLarge ? 'extra-large, not high-rise'
+        : `neither high-rise nor extra-large (under ${text(hiLine, 1)} m and under ${text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)} m2)`;
+  const n = d.floors.length;
+  return `Design ${d.id}: ${n} floor${n === 1 ? '' : 's'}, ${heightText(d.height, d.cls.highRise, hiLine)} m high, ${areaText(d.gfa)} m2 of floor area, ${cls}.`;
+}

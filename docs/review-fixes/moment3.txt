@@ -1,0 +1,14 @@
+# Moment 3, tests written first
+     × a narrow road: the class line
+     × a wide road: FAR
+     × the office rule
+     × a plot with no ground to build on says so
+     × ordinary and high-rise designs
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: siteSentence is not a function
+TypeError: siteSentence is not a function
+TypeError: siteSentence is not a function
+TypeError: siteSentence is not a function
+TypeError: designSentence is not a function
+      Tests  5 failed (5)
+# After: 5 passed; full suite 378 passed, 2 skipped.

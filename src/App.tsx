@@ -5,7 +5,7 @@ import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
 import { connectEngine, useStore, unmarkedRoadEdges, type AppState } from './state/store'
 import { useShallow } from 'zustand/react/shallow'
-import { capacitySentence } from './engine/display'
+import { capacitySentence, siteSentence, designSentence } from './engine/display'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings } from './ui/RoadWarnings'
 import { parameterDefaults } from './rules/schema'
@@ -231,6 +231,12 @@ export default function App() {
           </p>
         )}
         {output && errorSentence(output) && <p role="alert" style={{ color: '#b00020', fontWeight: 600 }}>{errorSentence(output)}</p>}
+        {output && frontWidth !== null && (siteSentence(output, frontWidth) || output.designs.length > 0) && (
+          <div aria-label="In short" style={{ margin: '8px 0' }}>
+            {siteSentence(output, frontWidth) && <p style={{ fontSize: 14, fontWeight: 600, margin: '0 0 4px' }}>{siteSentence(output, frontWidth)}</p>}
+            {output.designs.map((d) => <p key={d.id} style={{ fontSize: 14, margin: '0 0 2px' }}>{designSentence(d)}</p>)}
+          </div>
+        )}
         {output && (
           <p style={{ fontSize: 13 }}>
             {capacitySentence(output.capacity)}
