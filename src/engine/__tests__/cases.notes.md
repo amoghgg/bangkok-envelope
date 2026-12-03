@@ -50,7 +50,16 @@ T 9,996 -> F 8,092, 68 sp, 1,904; T 9,044 -> F 7,320, 61 sp, 1,708.
 - osr.required.at9999 = 0.04 x 9,999 = 399.96; planted 0.5 x 399.96 = 199.98
 
 ## Case C
-- C-height: 8 floors, 25.5 m >= 23 -> highRise, regime large; road 8 < 10 -> R-33-road fail; not offered
+- C-height: 8 floors, 27 m (8 x 3 + 3) >= 23 -> highRise, regime large; road 8 < 10 -> R-33-road fail; not offered
+  Plate (ruling 1, 3 Dec; the design had none, so the block filled the 28 x 48 footprint, the
+  6 m fire road took all 1,056 m2 of open ground and planted ground was 0): 25 x 45 m from the
+  6 m front line (x -12.5..12.5, y -24..21), every floor the same.
+  - floor area 8 x 25 x 45 = 8 x 1,125 = 9,000 m2 (< 10,000: not extra-large)
+  - clearances: front 6, sides (40 - 25) / 2 = 7.5, rear 60 - 6 - 45 = 9 (all >= 6)
+  - height line at the front face: 2 x (8 + 6) = 28 >= 27
+  - open ground 2,400 - 1,125 = 1,275; fire road 6 m round the plate (37 x 57 fits in 40 x 60):
+    37 x 57 - 1,125 = 2,109 - 1,125 = 984; planted 1,275 - 984 = 291 >= 50% x 4% x 9,000 = 180
+  - so the only fail is R-33-road (8 m < 10 m).
 - C-area: 10,000 >= 10,000 -> extraLarge, 19.5 m < 23 -> not highRise; R-33-road fail
 
 ## Case D (road 10 m, office 12,000 m2)
