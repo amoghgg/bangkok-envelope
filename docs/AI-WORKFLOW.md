@@ -12,6 +12,21 @@ is [AI-MISSES.md](AI-MISSES.md); numbers in brackets below are its entries.
   75a758d (3 Dec 17:54 IST).
 - The raw transcripts of the first sessions are not in this repo.
 
+## Sessions and roles
+
+As stated by Amogh on 3 Dec 2026. The transcripts are not in this repo.
+
+| Session | Role |
+|---|---|
+| Planning conversation (separate from the repo sessions) | Amogh worked out the approach there and drafted many of the prompts he then sent to the sessions below. |
+| Builder session | Wrote the code, the tests and the records of the build (NIGHT-REPORT.md, REVIEW-FIXES.md, STATUS.md). |
+| Independent reviewer session | A fresh session with no memory of the build. It wrote failing tests for each finding and changed nothing in `src/` or rules.json (docs/review/findings.md). |
+| Docs session | Wrote README.md and the current documents in docs/ from the repo's own records. It changes no code. |
+
+**Amogh** made the rulings (DECISIONS.md, "Who decided") and approved the rule ledger
+(`src/rules/rules.json`) and the test cases (`src/engine/__tests__/cases.json`). AI
+sessions may not edit either file without his permission (CLAUDE.md).
+
 ## How the work was split
 
 1. **Research and planning sessions** (2 Dec evening) produced
