@@ -19,7 +19,8 @@ import type { LngLat } from '../state/localFrame'
 
 export interface DrawCallbacks {
   /** A valid, normalised plot ring (open, counter-clockwise), or null when cleared. */
-  onPlot(ring: LngLat[] | null): void
+  /** kind: 'new' for a finished drawing, an example or a clear; 'edit' for a drag (S2). */
+  onPlot(ring: LngLat[] | null, kind: 'new' | 'edit'): void
   /** Called once when a new polygon is closed. */
   onFinished?(): void
   /** A sentence explaining why the drawn or edited plot was refused; null clears it. */
@@ -83,17 +84,17 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
   })
   draw.start()
 
-  const publish = (id: string | number) => {
+  const publish = (id: string | number, kind: 'new' | 'edit') => {
     const ring = ringOf(draw.getSnapshotFeature(id))
     if (!ring) return
     const v = validatePlotRing(ring)
     if (!v.ok) {
       cb.onReject(v.message)
-      cb.onPlot(null)
+      cb.onPlot(null, kind)
       return
     }
     cb.onReject(null)
-    cb.onPlot(ring)
+    cb.onPlot(ring, kind)
   }
 
   draw.on('finish', (id, ctx) => {
@@ -107,32 +108,32 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
       draw.selectFeature(id)
       cb.onFinished?.()
     }
-    if (id === plotId) publish(id)
+    if (id === plotId) publish(id, ctx.mode === 'polygon' ? 'new' : 'edit')
   })
 
   draw.on('change', (ids, type) => {
     if (plotId === null || !ids.includes(plotId)) return
     if (type === 'delete') {
       plotId = null
-      cb.onPlot(null)
+      cb.onPlot(null, 'new')
       return
     }
     // Live updates while dragging a vertex; the store throttles compute to one per frame.
-    if (draw.getMode() === 'select' && type === 'update') publish(plotId)
+    if (draw.getMode() === 'select' && type === 'update') publish(plotId, 'edit')
   })
 
   return {
     startDrawing() {
       draw.clear()
       plotId = null
-      cb.onPlot(null)
+      cb.onPlot(null, 'new')
       cb.onReject(null)
       draw.setMode('polygon')
     },
     clear() {
       draw.clear()
       plotId = null
-      cb.onPlot(null)
+      cb.onPlot(null, 'new')
       cb.onReject(null)
       draw.setMode('select')
     },
@@ -149,7 +150,7 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
       plotId = r.id
       draw.selectFeature(r.id)
       cb.onReject(null)
-      publish(r.id)
+      publish(r.id, 'new')
     },
     lastFinishAt: () => finishedAt,
     stop() {

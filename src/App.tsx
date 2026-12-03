@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
-import { connectEngine, useStore, unmarkedRoadEdges, buildInput, type AppState } from './state/store'
+import { connectEngine, useStore, unmarkedRoadEdges, buildInput, type AppState, confirmationsInForce } from './state/store'
 import { ShapeSteps } from './ui/ShapeSteps'
 import { useShallow } from 'zustand/react/shallow'
 import { farUseSentence, siteSentence } from './engine/display'
@@ -45,6 +45,7 @@ export default function App() {
   // useShallow: the selector builds a new array; without it zustand re-renders forever (React #185).
   const roadThroughNote = useStore((s) => s.roadThroughNote)
   const designsHidden = useStore((s) => s.designsHidden)
+  const confirmations = useStore(useShallow((s: AppState) => confirmationsInForce(s)))
   const roadCheckPending = useStore((s) => s.roadCheckPending)
   const flagged = useStore(useShallow((s: AppState) => unmarkedRoadEdges(s).filter((e) => !s.sideRoads.some((r) => r.edge === e))))
   const [isTop, setIsTop] = useState(true)
@@ -63,14 +64,20 @@ export default function App() {
 
   // Block 7: presets. The camera moves first, so the map-road check reads the new tiles.
   const [presetId, setPresetId] = useState<string | null>(null)
+  // S2 / B4: a new plot that is not an example starts clean: no tab, no example text, no width.
+  const plotSeq = useStore((s) => s.plotSeq)
+  const presetSeq = useRef(-1)
+  useEffect(() => {
+    if (plotSeq !== presetSeq.current) { setWidthText(''); setPresetId(null) }
+  }, [plotSeq])
   const loadPreset = (p: Preset) => {
     if (!drawRef.current) return
     camera.frame(p.ring)
-    const st = useStore.getState()
-    st.setUse(p.use)
-    drawRef.current.load(p.ring)
+    drawRef.current.load(p.ring) // S2: a new plot; everything from the previous one is reset
     const ring = useStore.getState().plotRing
     if (!ring) return
+    presetSeq.current = useStore.getState().plotSeq
+    useStore.getState().setUse(p.use)
     useStore.getState().setFrontEdge(edgeNearest(ring, p.frontNear))
     applyWidth(String(p.width))
     setPresetId(p.id)
@@ -158,9 +165,15 @@ export default function App() {
             <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} drops={output.assumptionDrops} loneNote={loneNote ?? undefined} hidden={designsHidden} />
           )}
           {output && output.designs.length > 0 && Number.isFinite(output.capacity.byFar) && <p className="small muted" style={{ marginTop: 8 }}>{pretty(farUseSentence(output.capacity.byFar, output.designs[0].gfa))}</p>}
+          {output && confirmations.length > 0 && (
+            <div className="small" aria-label="Your answers this result relies on" style={{ marginTop: 8 }}>
+              <strong>Your answers this result relies on:</strong>
+              <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{confirmations.map((c) => <li key={c}>{pretty(c)}</li>)}</ul>
+            </div>
+          )}
 
           {output && output.designs.length > 0 && stepInput && (
-            <ShapeSteps input={stepInput} regime={output.designs[0].regime} />
+            <ShapeSteps key={plotSeq} input={stepInput} regime={output.designs[0].regime} />
           )}
 
           {design && (

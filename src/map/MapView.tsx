@@ -234,9 +234,9 @@ function sideRoadsGeoJSON(s: AppState): GeoJSON.FeatureCollection {
 }
 
 /** Decision 1: plot edges with a mapped road (OpenMapTiles transportation layer) running along them. */
-function detectMapRoads(map: MlMap, ring: [number, number][]): { edges: number[]; through: string | null } {
+function detectMapRoads(map: MlMap, ring: [number, number][]): { edges: number[]; names: Record<number, string>; through: string | null } {
   const src = Object.entries(map.getStyle().sources).find(([, s]) => s.type === 'vector')?.[0]
-  if (!src) return { edges: [], through: null }
+  if (!src) return { edges: [], names: {}, through: null }
   const lines: [number, number][][] = []
   const throughCandidates: { line: [number, number][]; cls: string }[] = []
   for (const f of map.querySourceFeatures(src, { sourceLayer: 'transportation' })) {
@@ -245,7 +245,7 @@ function detectMapRoads(map: MlMap, ring: [number, number][]): { edges: number[]
     const parts: [number, number][][] = g.type === 'LineString' ? [g.coordinates as [number, number][]] : g.type === 'MultiLineString' ? (g.coordinates as [number, number][][]) : []
     for (const c of parts) { lines.push(c); throughCandidates.push({ line: c, cls: String(f.properties?.class ?? '') }) }
   }
-  if (!lines.length) return { edges: [], through: null }
+  if (!lines.length) return { edges: [], names: {}, through: null }
   const plot = toLocal(ring)
   const local = (l: [number, number][]) => toLocal(l, plot.origin).ring as [number, number][]
   // Pillar 1c: a road through the plot. Service ways are left out: driveways inside private plots are common.
@@ -254,7 +254,14 @@ function detectMapRoads(map: MlMap, ring: [number, number][]): { edges: number[]
     if (c.cls === 'service') continue
     if (lineThroughPlot(plot.ring as [number, number][], local(c.line))) { through = nameNear(map, src, c.line) ?? ''; break }
   }
-  return { edges: edgesNearLines(plot.ring as [number, number][], lines.map(local)), through }
+  const edges = edgesNearLines(plot.ring as [number, number][], lines.map(local))
+  // S3: the mapped road along each flagged side, so an answer stays tied to that road.
+  const names: Record<number, string> = {}
+  for (const c of lines) {
+    if (edges.every((e) => names[e] !== undefined)) break
+    for (const e of edgesNearLines(plot.ring as [number, number][], [local(c)])) if (names[e] === undefined) names[e] = nameNear(map, src, c) ?? ''
+  }
+  return { edges, names, through }
 }
 
 /** The name of the mapped road at a line's midpoint, from the transportation_name layer. */
@@ -335,7 +342,7 @@ export default function MapView({ onReady }: MapViewProps) {
         addContextBuildings(m)
         addOwnLayers(m)
         draw = createDraw(m, {
-          onPlot: (ring) => useStore.getState().setPlot(ring),
+          onPlot: (ring, kind) => useStore.getState().setPlot(ring, kind),
           onReject: (msg) => useStore.getState().setMessage(msg),
           onFinished: () => camera.top(),
         })
@@ -362,7 +369,7 @@ export default function MapView({ onReady }: MapViewProps) {
               }
               const r = detectMapRoads(m, ring)
               st.setRoadCheckPending(false)
-              st.setMapRoadEdges(r.edges)
+              st.setMapRoadEdges(r.edges, r.names)
               st.setRoadThrough(r.through)
             }
             // Always on the next idle: right after the camera jumps, areTilesLoaded() can still report the

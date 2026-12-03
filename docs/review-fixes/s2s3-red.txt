@@ -1,0 +1,14 @@
+     × a plot drawn over the old one
+     × a plot after Clear
+     × a side moved more than 1 m loses its answers; the confirmation for the road through the plot is cleared
+     × "not a public road" applies to the road it was said of: a different mapped road on that side clears it
+     × the through-road confirmation applies to that road only
+     × the result lists the confirmations in force
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 2 to be null
+AssertionError: expected 12 to be null
+AssertionError: expected [ { edge: +0, width: 6 } ] to deeply equal []
+AssertionError: expected [ 1 ] to deeply equal []
+AssertionError: expected true to be false // Object.is equality
+TypeError: confirmationsInForce is not a function
+      Tests  6 failed | 1 passed (7)

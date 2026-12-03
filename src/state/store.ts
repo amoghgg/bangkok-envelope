@@ -7,6 +7,7 @@ import { frontGroup, groupVertices } from './frontage'
 import { nearestStationDistance } from '../data/stations'
 import { parameterDefaults } from '../rules/schema'
 import { paramsOf } from '../engine/formulas'
+import { sideName } from './sides'
 
 /** Metres from the plot to the nearest bundled station (CP2556 ข้อ 37), or null if unknown. */
 function stationFor(ring: LngLat[] | null): number | null {
@@ -55,12 +56,19 @@ export interface AppState {
   frontEdges: number[]
   /** User-confirmed right-of-way width of the fronting road; null until confirmed. */
   frontWidth: number | null
-  /** Decision 1: other plot edges the user marked as public roads; width null until confirmed. */
-  sideRoads: { edge: number; width: number | null }[]
+  /** Decision 1: other plot edges the user marked as public roads; width null until confirmed.
+   *  S3: `at` is the side's two corners when marked; the mark is dropped if the side moves over 1 m. */
+  sideRoads: { edge: number; width: number | null; at?: [LngLat, LngLat] }[]
   /** Decision 1: edges the map tiles show a road near (set by the map). */
   mapRoadEdges: number[]
+  /** S3: the mapped road's name along each flagged edge ('' when unnamed). */
+  mapRoadNames: Record<number, string>
   /** Edges the user confirmed have no public road, despite the map. */
   clearedEdges: number[]
+  /** S3: what each "not a public road" answer was said of: the mapped road and the side's corners. */
+  clearedFor: Record<number, { road: string | null; at: [LngLat, LngLat] }>
+  /** S3: the road the through-the-plot confirmation was given for. */
+  roadThroughConfirmedFor: string | null
   roads: Road[]
   zone: Zone | null
   /** Why the plot cannot be assessed (outside the demo area, two zones, wrong zone). */
@@ -80,13 +88,16 @@ export interface AppState {
   /** One sentence shown when the drawn plot is rejected or the engine errors. */
   message: string | null
 
-  setPlot(ring: LngLat[] | null): void
+  /** S2: bumped on every new plot, so plot-bound UI state (the width box, the rule switches) resets too. */
+  plotSeq: number
+  /** S2: 'new' (drawn, cleared, an example) starts clean; 'edit' (a drag) keeps answers whose side moved 1 m or less. */
+  setPlot(ring: LngLat[] | null, kind?: 'new' | 'edit'): void
   setFrontEdge(i: number | null): void
   setFrontWidth(w: number | null): void
   addRoadEdge(i: number): void
   setRoadWidth(i: number, w: number | null): void
   removeRoadEdge(i: number): void
-  setMapRoadEdges(edges: number[]): void
+  setMapRoadEdges(edges: number[], names?: Record<number, string>): void
   clearRoadEdge(i: number): void
   /** What the next edge click does: choose the front, or mark another road edge. */
   pickMode: 'front' | 'road'
@@ -120,6 +131,57 @@ export interface AppState {
   setShownDesign(d: 'A' | 'B' | 'none'): void
   setMessage(m: string | null): void
 }
+
+const throughNote = (name: string) =>
+  `${name || 'A mapped road'} runs through this plot. A building plot cannot include a public road: draw the plot on one side of it. If it is not a public road (a private driveway, say), confirm that to compute.`
+
+/**
+ * S2: every piece of state that belongs to one plot, at its starting value. A new plot (drawn, cleared
+ * or an example) takes all of these; nothing from the previous plot carries over. Kept across plots:
+ * showEnvelope (a view setting) and replaySeq (a counter). Zone and station distance are recomputed.
+ */
+const PLOT_STATE = () => ({
+  frontEdge: null, frontEdges: [] as number[], frontWidth: null,
+  sideRoads: [] as AppState['sideRoads'], mapRoadEdges: [] as number[], mapRoadNames: {}, clearedEdges: [] as number[], clearedFor: {},
+  roads: [] as Road[],
+  roadThrough: null, roadThroughConfirmed: false, roadThroughConfirmedFor: null, roadThroughNote: null, roadCheckPending: false,
+  use: 'condo' as Use, avgFlatSize: null, units: null,
+  floorHeight: parameterDefaults.floorHeight as number, overrun: parameterDefaults.overrun as number,
+  active: {},
+  output: null, shownDesign: 'none' as const, status: 'idle' as const, message: null,
+  pickMode: 'front' as const, stepMesh: null, designsHidden: null,
+})
+
+const cornersOf = (ring: LngLat[] | null, i: number): [LngLat, LngLat] =>
+  ring ? [ring[i], ring[(i + 1) % ring.length]] : [[0, 0], [0, 0]]
+
+/** S3: edges with a corner that moved more than 1 m (same vertex count). */
+function edgesMoved(prev: LngLat[], next: LngLat[]): Set<number> {
+  const both = toLocal([...prev, ...next])
+  const m = both.ring as [number, number][]
+  const n = prev.length
+  const movedV = prev.map((_, k) => Math.hypot(m[k][0] - m[n + k][0], m[k][1] - m[n + k][1]) > 1)
+  const out = new Set<number>()
+  for (let i = 0; i < n; i++) if (movedV[i] || movedV[(i + 1) % n]) out.add(i)
+  return out
+}
+
+/** S3: the answers the result relies on, in words, with the side named by direction and the road by name. */
+export function confirmationsInForce(s: AppState): string[] {
+  if (!s.plotRing) return []
+  const out: string[] = []
+  for (const e of s.clearedEdges) {
+    if (!s.mapRoadEdges.includes(e)) continue
+    const road = s.clearedFor[e]?.road
+    out.push(`${cap(sideName(s.plotRing, e))}: ${road ? `${road} (on the map)` : 'the mapped road'} is not a public road (your answer)`)
+  }
+  for (const r of s.sideRoads) {
+    out.push(`${cap(sideName(s.plotRing, r.edge))}: marked as a road, ${r.width === null ? 'width not given yet' : `${r.width.toFixed(1)} m`} (your answer)`)
+  }
+  if (s.roadThrough !== null && s.roadThroughConfirmed) out.push(`${s.roadThrough || 'The mapped road'} through the plot is not a public road (your answer)`)
+  return out
+}
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
 
 function groupFor(ring: LngLat[] | null, edge: number | null): number[] {
   if (!ring || edge === null) return []
@@ -161,7 +223,11 @@ export const useStore = create<AppState>()((set, get) => ({
   frontWidth: null,
   sideRoads: [],
   mapRoadEdges: [],
+  mapRoadNames: {},
   clearedEdges: [],
+  clearedFor: {},
+  roadThroughConfirmedFor: null,
+  plotSeq: 0,
   roads: [],
   zone: ZONE_Y10,
   zoneNote: null,
@@ -178,31 +244,46 @@ export const useStore = create<AppState>()((set, get) => ({
   status: 'idle',
   message: null,
 
-  setPlot(ring) {
+  setPlot(ring, kind = 'edit') {
     const prev = get().plotRing
-    // Keep the chosen front edge only if the vertex count is unchanged (a drag).
-    const keepEdge = ring && prev && prev.length === ring.length ? get().frontEdge : null
     const z = zoneFor(ring)
-    const newPlot = !ring || !prev || prev.length !== ring.length
+    // S2: only a drag of the same plot is an edit; anything else is a new plot and starts clean.
+    const isNew = kind === 'new' || !ring || !prev || prev.length !== ring.length
+    if (isNew) {
+      set({
+        ...PLOT_STATE(),
+        plotSeq: get().plotSeq + 1,
+        nearestStationM: stationFor(ring),
+        zone: z.zone,
+        zoneNote: z.note,
+        plotRing: ring,
+        plot: ring ? { type: 'Polygon', coordinates: [[...ring, ring[0]]] } : null,
+      })
+      return
+    }
+    // S3: an edit keeps an answer only if its side moved 1 m or less; any side moving more clears the
+    // confirmation for a road through the plot (the plot was redrawn).
+    const movedEdges = edgesMoved(prev!, ring!)
+    const s = get()
+    const keep = (e: number) => !movedEdges.has(e)
+    const sideRoads = s.sideRoads.filter((r) => keep(r.edge))
+    const clearedEdges = s.clearedEdges.filter(keep)
+    const clearedFor = Object.fromEntries(Object.entries(s.clearedFor).filter(([e]) => keep(Number(e))))
+    const through = movedEdges.size === 0 ? {} : { roadThroughConfirmed: false, roadThroughConfirmedFor: null, roadThroughNote: s.roadThrough === null ? null : throughNote(s.roadThrough) }
     set({
       stepMesh: null,
-      ...(newPlot ? { roadThrough: null, roadThroughConfirmed: false, roadThroughNote: null, roadCheckPending: false } : {}),
       nearestStationM: stationFor(ring),
       zone: z.zone,
       zoneNote: z.note,
       plotRing: ring,
-      plot: ring ? { type: 'Polygon', coordinates: [[...ring, ring[0]]] } : null,
-      frontEdge: keepEdge,
-      frontEdges: groupFor(ring, keepEdge),
-      // A drag keeps the marked roads; a new plot starts clean.
-      sideRoads: newPlot ? [] : get().sideRoads,
-      mapRoadEdges: newPlot ? [] : get().mapRoadEdges,
-      clearedEdges: newPlot ? [] : get().clearedEdges,
-      roads: deriveRoads(ring, keepEdge, get().frontWidth, newPlot ? [] : get().sideRoads),
-      // A new plot (not a drag) clears the old result: the red box stays until
-      // the engine returns one for this plot.
-      output: ring && z.zone && !newPlot ? get().output : null,
-      shownDesign: ring ? get().shownDesign : 'none',
+      plot: { type: 'Polygon', coordinates: [[...ring!, ring![0]]] },
+      frontEdges: groupFor(ring, s.frontEdge),
+      sideRoads,
+      clearedEdges,
+      clearedFor,
+      ...through,
+      roads: deriveRoads(ring, s.frontEdge, s.frontWidth, sideRoads),
+      output: z.zone ? s.output : null,
     })
   },
   setFrontEdge(i) {
@@ -216,8 +297,9 @@ export const useStore = create<AppState>()((set, get) => ({
   addRoadEdge(i) {
     const s = get()
     if (s.frontEdges.includes(i) || s.sideRoads.some((r) => r.edge === i)) return
-    const side = [...s.sideRoads, { edge: i, width: null }]
-    set({ sideRoads: side, clearedEdges: s.clearedEdges.filter((e) => e !== i), roads: deriveRoads(s.plotRing, s.frontEdge, s.frontWidth, side) })
+    const side = [...s.sideRoads, { edge: i, width: null, at: cornersOf(s.plotRing, i) }]
+    const { [i]: _drop, ...clearedFor } = s.clearedFor; void _drop
+    set({ sideRoads: side, clearedEdges: s.clearedEdges.filter((e) => e !== i), clearedFor, roads: deriveRoads(s.plotRing, s.frontEdge, s.frontWidth, side) })
   },
   setRoadWidth(i, w) {
     const s = get()
@@ -229,12 +311,25 @@ export const useStore = create<AppState>()((set, get) => ({
     const side = s.sideRoads.filter((r) => r.edge !== i)
     set({ sideRoads: side, roads: deriveRoads(s.plotRing, s.frontEdge, s.frontWidth, side) })
   },
-  setMapRoadEdges: (mapRoadEdges) => set({ mapRoadEdges }),
+  setMapRoadEdges(mapRoadEdges, names = {}) {
+    // S3: a "not a public road" answer holds for the road it was said of; another mapped road there clears it.
+    const s = get()
+    const stale = s.clearedEdges.filter((e) => {
+      const said = s.clearedFor[e]?.road
+      return said != null && names[e] !== undefined && names[e] !== said
+    })
+    const clearedEdges = s.clearedEdges.filter((e) => !stale.includes(e))
+    const clearedFor = Object.fromEntries(Object.entries(s.clearedFor).filter(([e]) => !stale.includes(Number(e))))
+    set({ mapRoadEdges, mapRoadNames: names, ...(stale.length ? { clearedEdges, clearedFor } : {}) })
+  },
   pickMode: 'front',
   setPickMode: (pickMode) => set({ pickMode }),
   clearRoadEdge(i) {
     const s = get()
-    if (!s.clearedEdges.includes(i)) set({ clearedEdges: [...s.clearedEdges, i] })
+    if (!s.clearedEdges.includes(i)) set({
+      clearedEdges: [...s.clearedEdges, i],
+      clearedFor: { ...s.clearedFor, [i]: { road: s.mapRoadNames[i] ?? null, at: cornersOf(s.plotRing, i) } },
+    })
   },
   setUse: (use) => set({ use }),
   setAvgFlatSize: (m2) => set({ avgFlatSize: m2 !== null && Number.isFinite(m2) && m2 > 0 ? m2 : null }),
@@ -247,12 +342,18 @@ export const useStore = create<AppState>()((set, get) => ({
   roadThrough: null,
   roadThroughConfirmed: false,
   roadThroughNote: null,
-  setRoadThrough: (name) => set({
-    roadThrough: name,
-    roadThroughNote: name === null || get().roadThroughConfirmed ? null
-      : `${name || 'A mapped road'} runs through this plot. A building plot cannot include a public road: draw the plot on one side of it. If it is not a public road (a private driveway, say), confirm that to compute.`,
-  }),
-  confirmRoadThroughNotPublic: () => set({ roadThroughConfirmed: true, roadThroughNote: null }),
+  setRoadThrough(name) {
+    // S3: the confirmation holds for the road it was given for only.
+    const s = get()
+    const confirmed = s.roadThroughConfirmed && name !== null && name === s.roadThroughConfirmedFor
+    set({
+      roadThrough: name,
+      roadThroughConfirmed: confirmed,
+      roadThroughConfirmedFor: confirmed ? s.roadThroughConfirmedFor : null,
+      roadThroughNote: name === null || confirmed ? null : throughNote(name),
+    })
+  },
+  confirmRoadThroughNotPublic: () => set({ roadThroughConfirmed: true, roadThroughConfirmedFor: get().roadThrough, roadThroughNote: null }),
   roadCheckPending: false,
   setRoadCheckPending: (roadCheckPending) => set({ roadCheckPending }),
   replaySeq: 0,
