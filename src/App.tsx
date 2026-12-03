@@ -7,6 +7,7 @@ import { connectEngine, useStore, unmarkedRoadEdges } from './state/store'
 import { capacitySentence } from './engine/display'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings } from './ui/RoadWarnings'
+import { parameterDefaults } from './rules/schema'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
 import type { Use } from './state/engineClient'
 
@@ -148,7 +149,7 @@ export default function App() {
           <p>
             <label>
               Average flat size (m2){' '}
-              <input type="number" min={1} step={1} placeholder="not given" value={avgFlatSize ?? ''} style={{ width: 80 }}
+              <input type="number" min={parameterDefaults.minAvgFlatSize as number} step={1} placeholder="not given" value={avgFlatSize ?? ''} style={{ width: 80 }}
                 onChange={(e) => useStore.getState().setAvgFlatSize(e.target.value === '' ? null : Number(e.target.value))} />
             </label>
             <br />

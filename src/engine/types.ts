@@ -128,7 +128,8 @@ export interface Design {
   height: number;                      // includes the overrun when overrunCounts
   openGround: number;                  // uncovered ground, incl. open-air parking
   plantedGround: number;               // permeable planted ground only
-  parking: { spaces: number; area: number };
+  /** spaces = provided; required ADDED (review F1, ruling 4). */
+  parking: { spaces: number; area: number; provided: number; required: number };
   /** ADDED (block 3). Non-parking floor area and the flat count it gives (null = size not given). */
   flats: { area: number; count: number | null };
   checks: Check[];
@@ -172,4 +173,6 @@ export type EngineError =
   /** ADDED (review F1). An input no building could satisfy or no number can mean (negative flats, zero width...). */
   | 'invalid-input'
   /** ADDED (decision 7). Hotels are out of scope for this tool. */
-  | 'use-out-of-scope';
+  | 'use-out-of-scope'
+  /** ADDED (ruling 3 Dec). Average flat size under parameters.minAvgFlatSize. */
+  | 'flat-size-too-small';

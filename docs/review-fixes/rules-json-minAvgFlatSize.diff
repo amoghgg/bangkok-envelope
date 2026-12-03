@@ -1,0 +1,19 @@
+diff --git a/src/rules/rules.json b/src/rules/rules.json
+index 0fddfcb..7243f46 100644
+--- a/src/rules/rules.json
++++ b/src/rules/rules.json
+@@ -149,6 +149,14 @@
+       "unit": "ratio",
+       "source": "Amogh, decision 5 (3 Dec): stops pencil towers. Not in any regulation.",
+       "status": "DESIGN ASSUMPTION, NOT LAW"
++    },
++    {
++      "id": "minAvgFlatSize",
++      "name": "Smallest average flat size the tool accepts",
++      "value": 20,
++      "unit": "m2",
++      "source": "Amogh, ruling of 3 Dec: an input bound. Not in any regulation.",
++      "status": "DESIGN ASSUMPTION, NOT LAW"
+     }
+   ],
+   "rules": [

@@ -149,6 +149,14 @@
       "unit": "ratio",
       "source": "Amogh, decision 5 (3 Dec): stops pencil towers. Not in any regulation.",
       "status": "DESIGN ASSUMPTION, NOT LAW"
+    },
+    {
+      "id": "minAvgFlatSize",
+      "name": "Smallest average flat size the tool accepts",
+      "value": 20,
+      "unit": "m2",
+      "source": "Amogh, ruling of 3 Dec: an input bound. Not in any regulation.",
+      "status": "DESIGN ASSUMPTION, NOT LAW"
     }
   ],
   "rules": [

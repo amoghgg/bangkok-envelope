@@ -1,0 +1,6 @@
+# minAvgFlatSize bound, tests written first
+     × rules.json: 20 m2, DESIGN ASSUMPTION, NOT LAW
+     × 19.99 m2 is refused: flat-size-too-small, no designs, a plain sentence naming 20 m2
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 1 passed (3)
+# After: flatsize-bound.test 3 passed (19.99 refused, 20 accepted).

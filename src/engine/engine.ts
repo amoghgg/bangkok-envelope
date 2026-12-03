@@ -882,7 +882,7 @@ function toDesign(c: Candidate, id: 'A' | 'B', goal: string, toWorld: (p: Pt) =>
   return {
     id, goal, floors: c.floors.map((f) => ({ ...f, ring: f.ring.map(toWorld) })), regime: c.regime, cls: c.m.cls, gfa: c.m.gfa, height: c.m.height,
     openGround: c.m.openGround, plantedGround: c.m.planted,
-    parking: { spaces: c.m.parking.spaces, area: c.m.parking.area },
+    parking: { spaces: c.m.parking.spaces, area: c.m.parking.area, provided: c.m.parking.provided, required: c.m.parking.required },
     flats: { area: c.m.parking.flats, count: c.m.parking.units }, checks: c.checks,
   };
 }
@@ -1073,6 +1073,9 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     || (o.overrun != null && !(o.overrun >= 0))
     || roads.some((r) => !(r.width > 0));
   if (bad) return empty('invalid-input');
+  // Ruling 3 Dec: an average flat size under minAvgFlatSize (design assumption) is refused.
+  const minFlat = typeof parameterDefaults.minAvgFlatSize === 'number' ? (parameterDefaults.minAvgFlatSize as number) : null;
+  if (o.avgFlatSize != null && minFlat !== null && o.avgFlatSize < minFlat) return empty('flat-size-too-small');
   // Decision 7: hotels are out of scope (rules.json Z10-USE-HOTEL note).
   if (o.use === 'hotel') return empty('use-out-of-scope');
   let s: Site;

@@ -1,5 +1,6 @@
 // Plain result panel: the reason when nothing is offered, the checks of the
 // shown design, and the rules that apply. Agent 9 restyles this in src/ui/.
+import { parameterDefaults } from '../rules/schema'
 import type { AppliedRule, Check, EngineOutput } from '../state/engineClient'
 import { designAssumptions, plateStats } from '../engine/engine'
 import { areaText, floorTo, rowValues } from './format'
@@ -12,6 +13,7 @@ const ERRORS: Record<string, string> = {
   'no-legal-design': 'No design passes every rule on this plot. The rule notes below say what rules the candidates out.',
   'unsupported-corner-plot': 'Corner plots with two road frontages are not supported yet. Pick one road edge.',
   'road-not-found': 'Choose the road edge and enter the road width.',
+  'flat-size-too-small': `The average flat size is below ${String(parameterDefaults.minAvgFlatSize)} m2, the smallest this tool accepts (a design assumption, not law). Enter a larger size.`,
   'use-out-of-scope': 'Hotels are out of scope for this tool: nothing is computed for a hotel. Choose condo or office.',
   'invalid-input': 'One of the inputs is impossible (for example a negative or fractional flat count, or a zero road width). Correct it to compute.',
   'clipping-failed': 'The geometry calculation failed on this plot shape. This is a calculation error, not a planning result: nudge a corner slightly and it will recompute.',
