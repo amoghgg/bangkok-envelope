@@ -21,12 +21,14 @@ describe('design search', () => {
     const A = run(12).designs[0]
     expect(A.gfa).toBeGreaterThanOrEqual(0.98 * 19200)
   })
-  it('B differs from A; in the same class it is within 10% of A\'s area; otherwise it is the other class', () => {
+  // ruling (3 Dec, A/B minimum difference): B must differ meaningfully (2 floors, 10% planted, 10% plate);
+  // a same-class B is no longer held within 10% of A's area when no candidate that close qualifies.
+  it('B differs meaningfully from A and says how; across classes at 12 m', () => {
     for (const w of [8, 12]) {
       const [A, B] = run(w).designs
       expect(B).toBeDefined()
       expect(Math.abs(B.gfa - A.gfa) > 1 || B.floors.length !== A.floors.length).toBe(true)
-      if (B.regime === A.regime) expect(B.gfa).toBeGreaterThanOrEqual(0.9 * A.gfa)
+      expect(B.goal).toMatch(/Shown because it differs from A by (\d+ (more|fewer) floors|\d+% (more|less) planted ground|a \d+% (larger|smaller) floor plate)/)
     }
     expect(run(12).designs.map((d) => d.regime).sort()).toEqual(['large', 'small'])
   })
