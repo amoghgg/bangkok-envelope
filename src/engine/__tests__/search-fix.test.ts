@@ -39,4 +39,14 @@ describe('search fix: podium heights and plates that just fit', () => {
     expect(r.designs[0].gfa).toBeGreaterThanOrEqual(0.99 * 7639.27)
     expect(noFail(r)).toEqual([])
   }, 60_000)
+  // Gate b (4 Dec): plates whose full step crosses 10,000 m2 by a hair and so leaves the size class
+  // (900039, 900042): bisected on the area rules. The finer search's figures within 1%.
+  // (900061, 8.7% short, is not closed: its 16-floor full-depth plate is never among the plates checked.)
+  for (const [seed, fine] of [[900039, 9899.2], [900042, 9984.8]] as const) {
+    it(`${seed}: the plate that just fits, within 1% of the finer search (${fine} m2)`, () => {
+      const r = run(seed)
+      expect(r.designs[0].gfa).toBeGreaterThanOrEqual(0.99 * fine)
+      expect(noFail(r)).toEqual([])
+    }, 120_000)
+  }
 })

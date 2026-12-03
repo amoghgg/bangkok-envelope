@@ -941,6 +941,9 @@ export function search(s: Site, regime: Regime, res: SearchResolution = searchDe
   const disqualified: Disqualified[] = [];
   const drops: AssumptionDrops = { minFloorPlate: 0, maxSlenderness: 0 };
   const done = new Map<Raw, Candidate | null>();
+  // Refine (ruling 4 Dec): for every candidate measured, its floor area and whether it meets the area rules
+  // (no AREA_RULES failure, and not pushed into the extra-large class by its area alone).
+  const areaFit = new Map<Raw, { gfa: number; ok: boolean }>();
   const evaluate = (c: Raw): Candidate | null => {
     if (done.has(c)) return done.get(c)!;
     done.set(c, null);
@@ -949,7 +952,10 @@ export function search(s: Site, regime: Regime, res: SearchResolution = searchDe
       floors = c.build();
       if (!floors) return null;
       m = measureFloors(s, floors);
-      if (m.regime !== regime) return null; // class must match the regime it was built for
+      if (m.regime !== regime) {
+        if (regime === 'small' && m.cls.extraLarge && !m.cls.highRise) areaFit.set(c, { gfa: m.gfa, ok: false });
+        return null; // class must match the regime it was built for
+      }
       // Block 2: the exact area must meet the target the candidate was built for.
       // Exact clipping can land a little over the estimate: trim the top floor.
       const target = capped.includes(c) ? uncapped : cap;
@@ -960,6 +966,7 @@ export function search(s: Site, regime: Regime, res: SearchResolution = searchDe
         if (m.regime !== regime || !withinTarget(m.gfa, target)) return null;
       }
       checks = runChecks(s, m);
+      areaFit.set(c, { gfa: m.gfa, ok: !checks.some((k) => k.status === 'fail' && AREA_RULES.has(k.ruleId)) });
     } catch (err) {
       // Decision 7: a calculation that throws disqualifies the candidate; never a silent 'manual'.
       disqualified.push({ regime, floors: c.n, gfa: c.estG, reason: `calculation threw: ${err instanceof Error ? err.message : String(err)}` });
@@ -1037,18 +1044,23 @@ export function search(s: Site, regime: Regime, res: SearchResolution = searchDe
    * largest such plates are refined, each along each of its scales.
    */
   function refine() {
-    const passes = (x: Candidate | null) => x !== null && !x.checks.some((k) => k.status === 'fail');
     const best = () => Math.max(0, ...survivors.map((c) => c.m.gfa));
-    const near = [...done].filter(([c, x]) => c.refine?.length && x && !passes(x) && x.m.gfa > best()
-      && x.checks.every((k) => k.status !== 'fail' || AREA_RULES.has(k.ruleId)))
-      .sort((a, b) => b[1]!.m.gfa - a[1]!.m.gfa).slice(0, 3);
-    for (const [c, x] of near) for (const rf of c.refine!) {
-      if (x!.m.gfa <= best()) break;
-      if (!passes(evaluate(rf.at(rf.lo)))) continue;
+    // Fails the area rules only: every failing check is an area rule, or its area alone made it extra-large.
+    const areaOnly = (c: Raw) => {
+      const x = done.get(c);
+      return x ? x.checks.every((k) => k.status !== 'fail' || AREA_RULES.has(k.ruleId)) : true;
+    };
+    const fitsArea = (r: Raw) => { evaluate(r); return areaFit.get(r)?.ok === true; };
+    const near = [...areaFit].filter(([c, f]) => c.refine?.length && !f.ok && f.gfa > best() && areaOnly(c))
+      .sort((a, b) => b[1].gfa - a[1].gfa).slice(0, 3);
+    for (const [c, f] of near) for (const rf of c.refine!) {
+      if (f.gfa <= best()) break;
+      // The next smaller step must meet the area rules; the plate that just fits lies between the two.
+      if (!fitsArea(rf.at(rf.lo))) continue;
       let lo = rf.lo, hi = rf.hi;
       for (let i = 0; i < REFINE_STEPS; i++) {
         const mid = (lo + hi) / 2;
-        if (passes(evaluate(rf.at(mid)))) lo = mid;
+        if (fitsArea(rf.at(mid))) lo = mid;
         else hi = mid;
       }
     }
