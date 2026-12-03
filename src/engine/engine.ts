@@ -333,16 +333,19 @@ function capacityOf(s: Site): Output['capacity'] {
   for (const r of s.regimes) {
     const rs = s.regime[r];
     if (!rs) continue;
-    const prof = areaProfile(s.front, rs.footprint, -1e4, 1e4);
     // Most ground the open-ground rules leave (they cap every floor plate too).
     const maxCover = s.plotArea - openRequired(s, r, 0, 0).open;
     let total = 0;
+    // S5 / S10 (review 2): each floor's plate is the footprint clipped exactly (not sampled) by the
+    // height line of EVERY road given (decision 1), so a second road lowers this figure too.
     for (let k = 1; k < 400; k++) {
       const h = s.heightOf(k);
       if (r === 'small' && h >= PRM.highRiseMin()) break;
-      const v = Math.max(rs.bounds.v0, s.faceForHeight(s.lineHeightOf(k)));
-      if (v >= rs.bounds.v1) break;
-      total += Math.min(prof.between(v, rs.bounds.v1), maxCover);
+      const lh = s.lineHeightOf(k);
+      const plate = intersect(rs.footprint, ...s.heightFrames.map((fr) => halfPlaneV(fr, lh / (paramsOf('R-55-cl44').ratio as number) - fr.width)));
+      const a = plate ? area(plate) : 0;
+      if (a <= 1e-6) break;
+      total += Math.min(a, maxCover);
     }
     byEnvelope = Math.max(byEnvelope, total);
   }
@@ -1266,6 +1269,26 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   const picked = pick(survivors);
   // Group A: what stops Design A from being larger (two larger variants, checked).
   const limit = picked.length ? limitsOf(s, picked[0]) : null;
+  // S5 (review 2): what binds is what stops Design A (limitsOf), not the minimum of three estimates.
+  if (limit) {
+    const ids = limit.ruleIds as string[];
+    s.capacity = { ...s.capacity, binding: ids.includes('Z10-FAR') ? 'FAR'
+      : ids.includes('Z10-USE-OFFICE') ? 'use'
+      : ids.includes('R-33-road') || ids.includes('R-CLASS-HIGH') || ids.includes('R-CLASS-XL') ? (s.regimes.includes('large') ? 'road' : 'class')
+      : 'envelope' };
+  }
+  // S5 / S10 (review 2): "the allowed space" is the largest design the shape and open-ground rules allow
+  // with the amount caps (FAR, the office use rule) switched off: a real search, not an estimate, so it
+  // counts every road's height line, the fire ring, planted ground and the plate assumptions, and it is
+  // never below Design A. Only when FAR or the office rule is on and could bind.
+  if (picked.length && (s.on('Z10-FAR') || s.on('Z10-USE-OFFICE'))) {
+    const s2 = analyse(ring, roads, { ...o, active: { ...(o.active ?? {}), 'Z10-FAR': false, 'Z10-USE-OFFICE': false } });
+    let best = picked[0].m.gfa;
+    if (s2.regime.small) for (const r of s2.regimes) for (const c of search(s2, r).survivors) best = Math.max(best, c.m.gfa);
+    s.capacity = { ...s.capacity, byEnvelope: best };
+  } else if (picked.length) {
+    s.capacity = { ...s.capacity, byEnvelope: Math.max(s.capacity.byEnvelope, picked[0].m.gfa) };
+  }
   const bestRejected = [...rejected].filter((c) => c.m.gfa > (picked[0]?.m.gfa ?? 0)).sort((a, b) => b.m.gfa - a.m.gfa)[0] ?? null;
   // Review M10: dropped candidates are named in the result, not only logged.
   const nd = disqualified.length;

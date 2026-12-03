@@ -62,7 +62,8 @@ export function heightText(h: number, highRise: boolean, line = 23): string {
 
 /** Review M2: the capacity sentence, naming what binds. */
 export function capacitySentence(c: { byEnvelope: number; byFar: number; byClass: number | null; binding: 'FAR' | 'envelope' | 'class' | 'road' | 'use' }): string {
-  const lim = Math.min(c.byEnvelope, c.byFar, c.byClass ?? Infinity);
+  // S5: the figure is the binding one's own, never the smallest of three estimates.
+  const lim = c.binding === 'FAR' ? c.byFar : c.binding === 'envelope' ? c.byEnvelope : (c.byClass ?? Math.min(c.byEnvelope, c.byFar));
   const what = {
     FAR: 'the floor area ratio (FAR)',
     envelope: 'the allowed space (setbacks and the height line)',

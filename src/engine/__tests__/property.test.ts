@@ -33,10 +33,13 @@ describe(`property tests over ${N} random plots`, () => {
         expect(ALLOWED.has(o.error), `${why}: error ${o.error}`).toBe(true)
         seen.errors[String(o.error)] = (seen.errors[String(o.error)] ?? 0) + 1
         if (o.designs.length) seen.plotsWithDesign++
-        // 2. capacity names the smallest of its own limits
-        const lim = Math.min(o.capacity.byEnvelope, o.capacity.byFar, o.capacity.byClass ?? Infinity)
-        if (o.capacity.binding === 'FAR') expect(o.capacity.byFar, why).toBeCloseTo(lim, 6)
-        if (o.capacity.binding === 'envelope') expect(o.capacity.byEnvelope, why).toBeCloseTo(lim, 6)
+        // 2. S5 (review 2): capacity names what stops Design A. FAR binds only when A is within 1% of
+        //    it, and the allowed space (a real search with the amount caps off) is never below A.
+        if (o.designs.length) {
+          const A = o.designs[0]
+          if (o.capacity.binding === 'FAR') expect(A.gfa, why).toBeGreaterThanOrEqual(0.99 * o.capacity.byFar)
+          expect(A.gfa, why).toBeLessThanOrEqual(o.capacity.byEnvelope + 0.01)
+        }
         // Ruling (3 Dec): A is the true maximum floor area (ties within 1 m2 go to the lower building).
         if (o.designs.length === 1) expect(o.designs[0].goal, why).toMatch(/Only one design is shown/)
         if (o.designs.length === 2) expect(o.designs[0].gfa, why).toBeGreaterThanOrEqual(o.designs[1].gfa - 1 - 1e-6)
