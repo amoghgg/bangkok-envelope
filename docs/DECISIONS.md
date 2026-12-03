@@ -80,3 +80,16 @@ credit the source.
 
 ## D13 Deploy
 assignment.amoghbajpai.com on the existing Vercel project.
+
+## D15 CI runs the slow tests in parallel jobs (4 Dec)
+The run on 5e7e8a7 took over 50 minutes in one job. The slow tests now run in
+parallel jobs, every one required for green; the same plots and the same
+per-plot assertions, nothing dropped, sampled or skipped.
+- property.test.ts: 5 jobs of 100 seeds (1-100 ... 401-500). Original summary
+  over 500: more than 125 plots with a design (at least 126) and more than one
+  kind of outcome. Per job: more than 25 (at least 26, a fifth of 126 rounded
+  up) and more than one kind of outcome.
+- limit.test.ts: 3 jobs of 100 plots (0-99, 100-199, 200-299). Original over
+  300: more than 100 named (at least 101). Per job: at least 34 (a third of
+  101 rounded up).
+- Everything else runs in the check job with typecheck, build and smoke.

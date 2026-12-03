@@ -4,6 +4,11 @@ on:
     branches: [main, night-work, cases-overrun-3m, '**']
   pull_request:
   workflow_dispatch:
+# The run is green only when every job below passes. The slow tests run in parallel jobs (4 Dec):
+# the same plots and the same assertions as one `npm run test`, nothing dropped, sampled or skipped.
+#   property (5 jobs): property.test.ts seeds 1..100, 101..200, ... 401..500 (together the default 500)
+#   limit (3 jobs):    limit.test.ts plots 0..99, 100..199, 200..299 (together the 300)
+#   check:             every other test file, typecheck, build, smoke
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -15,7 +20,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run test
+      - name: test (every file except the two run in their own jobs)
+        run: npx vitest run --exclude src/engine/__tests__/property.test.ts --exclude src/engine/__tests__/limit.test.ts
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Browser smoke test on the local build
@@ -23,3 +29,39 @@ jobs:
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:4173/ && break; sleep 1; done
           npm run smoke -- http://localhost:4173
+  property:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [0, 100, 200, 300, 400]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25.6.0
+          cache: npm
+      - run: npm ci
+      - name: test property.test.ts, 100 seeds after ${{ matrix.base }}
+        run: npx vitest run src/engine/__tests__/property.test.ts
+        env:
+          PROPERTY_N: '100'
+          PROPERTY_SEED_BASE: ${{ matrix.base }}
+  limit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [0, 100, 200]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25.6.0
+          cache: npm
+      - run: npm ci
+      - name: test limit.test.ts, 100 plots from ${{ matrix.from }}
+        run: npx vitest run src/engine/__tests__/limit.test.ts
+        env:
+          LIMIT_FROM: ${{ matrix.from }}
+          LIMIT_N: '100'

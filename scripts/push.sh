@@ -14,7 +14,7 @@ for i in $(seq 1 30); do
   [ -n "$ID" ] && break; sleep 2
 done
 [ -n "${ID:-}" ] || { echo "CI run for $HASH did not start"; exit 1; }
-gh run watch "$ID" -R "$REPO" --exit-status >/dev/null 2>&1 && R=success || R=failure
-gh api "repos/$REPO/actions/runs/$ID/jobs" -q '.jobs[0].steps[] | select(.name|test("typecheck|test|build")) | "  \(.conclusion)\t\(.name)"'
+gh run watch "$ID" -R "$REPO" --interval 30 --exit-status >/dev/null 2>&1 && R=success || R=failure
+gh api "repos/$REPO/actions/runs/$ID/jobs" -q '.jobs[] | "  \(.conclusion)\t\(.name) (\(((.completed_at|fromdate) - (.started_at|fromdate))/60|floor) min)"'
 echo "CI $R for $HASH on $BRANCH: https://github.com/$REPO/actions/runs/$ID"
 [ "$R" = success ]
