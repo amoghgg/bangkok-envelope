@@ -1,0 +1,4 @@
+     × no side is flagged before the frontage is chosen; afterwards only the other mapped sides are 11ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ +0, 2 ] to deeply equal []
+      Tests  1 failed (1)

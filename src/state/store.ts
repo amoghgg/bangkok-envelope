@@ -408,6 +408,8 @@ export function buildInput(s: AppState): EngineInput | null {
  * near that are neither the frontage, nor marked, nor cleared by the user.
  */
 export function unmarkedRoadEdges(s: AppState): number[] {
+  // B5: nothing is flagged until the frontage is chosen; then only the other sides.
+  if (s.frontEdge === null) return []
   const pending = s.sideRoads.filter((r) => r.width === null).map((r) => r.edge)
   const fromMap = s.mapRoadEdges.filter((e) => !s.frontEdges.includes(e) && !s.sideRoads.some((r) => r.edge === e) && !s.clearedEdges.includes(e))
   return [...new Set([...pending, ...fromMap])]
