@@ -72,3 +72,18 @@ Design B (3,957 m2, 6 floors) is shown because it differs from A by 85% more pla
 
 Note: lots 8 to 12 m wide on the same soi end in "no legal design" instead. The footprint
 is under the 400 m2 minimum floor plate, which is a design assumption, not law.
+
+## Search fix (4 Dec): what changed in the presets
+
+Every podium height and plates that just fit an area rule (docs/DECISIONS.md D14). Old and new search
+compared in one process (docs/review-fixes/search-fix.md, search-fix-presets.jsonl):
+
+| Preset | Design A | Design B | Allowed space (search with FAR and the office rule off) |
+|---|---|---|---|
+| Soi 35, 8 m | unchanged: 9,998.95 m2, 6 floors (5 x 1,669.3 + top floor 1,652.3), 21 m, planted 731.0 m2 | unchanged: 6,672.26 m2, 6 x 1,112.0, 21 m, planted 1,288.3 m2 | unchanged, 9,998.95 |
+| Soi 35, 12 m | unchanged: 19,202.74 m2, 20 x 960.1, 63 m | unchanged: 9,998.94 m2, 6 x 1,666.5 | 19,409 -> 25,375 m2 (the search finds a larger design with FAR off) |
+| Soi 39 | unchanged: 6,258.81 m2, 6 floors (5 x 1,044.2 + 1,037.6), planted 453.1 m2 | unchanged: 3,957.84 m2, 6 x 659.6, planted 837.7 m2 | unchanged, 6,258.81 |
+| 6 m lot | no design (unchanged) | - | - |
+
+Each B still meets its difference thresholds against A (it is the same B): Soi 35 8 m, 76% more planted
+ground and a 33% smaller plate; Soi 39, 85% more planted ground and a 37% smaller plate.
