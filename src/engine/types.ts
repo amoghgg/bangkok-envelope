@@ -170,6 +170,9 @@ export interface Output {
   origin: [number, number];
   /** ADDED. Set when compute short-circuits (LLD section 11). */
   error: EngineError | null;
+  /** ADDED (group A, 3 Dec). What stops Design A from being larger: the rules two larger variants of
+   *  A fail (every plate 5% larger; one more floor), and design assumptions they break. */
+  limit?: { ruleIds: RuleId[]; labels: string[]; assumptions: string[]; variants: { name: string; gfa: number; fails: RuleId[] }[] } | null;
   /** ADDED (pillar 1c). Why the buildable ground is what it is: split into pieces, or used
    *  up by the setbacks (naming which). null when there is nothing to say. */
   footprintNote?: string | null;

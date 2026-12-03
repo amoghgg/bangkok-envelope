@@ -901,6 +901,61 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
   return { survivors, rejected, disqualified, drops };
 }
 
+/**
+ * Group A (3 Dec): what stops Design A from being larger. Two larger variants of A are measured and
+ * checked exactly as candidates are: every floor plate 5% larger (scaled about its centre), and one
+ * more floor on top. The rules they fail are the limit; design assumptions they break are named too.
+ */
+export interface LimitFinding { ruleIds: RuleId[]; labels: string[]; assumptions: string[]; variants: { name: string; gfa: number; fails: RuleId[] }[] }
+export function limitsOf(s: Site, A: Candidate): LimitFinding {
+  const scale = (r: Ring, k: number): Ring => {
+    const c: Pt = [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
+    return r.map((p) => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k] as Pt);
+  };
+  const fp = s.regime[A.regime]?.footprint ?? null;
+  // A larger plate grows sideways and away from the road only, inside the buildable ground: it can
+  // neither cross a setback nor move nearer the road (so the height line is no worse).
+  const grow = (r: Ring): Ring => {
+    const big = scale(r, Math.sqrt(1.05));
+    if (!fp) return big;
+    const back = rectUV(s.front, -1e5, 1e5, boundsUV(s.front, r).v0, 1e5);
+    return intersect(big, fp, back) ?? r;
+  };
+  const top = A.floors[A.floors.length - 1];
+  const grown = A.floors.map((f) => ({ ...f, ring: grow(f.ring) }));
+  const room = grown.reduce((a, f) => a + area(f.ring), 0) / A.floors.reduce((a, f) => a + area(f.ring), 0) - 1;
+  const variants: { name: string; floors: Design['floors'] }[] = [
+    room >= 0.01
+      ? { name: 'every floor plate larger (up to 5%), inside the setbacks and no nearer the road', floors: grown }
+      // No room to grow inside the buildable ground: the setbacks and height line are the limit; the
+      // unclipped 5% plate shows which of them it breaks.
+      : { name: 'every floor plate 5% larger', floors: A.floors.map((f) => ({ ...f, ring: scale(f.ring, Math.sqrt(1.05)) })) },
+    { name: 'one more floor', floors: [...A.floors, { ring: top.ring, z0: top.z1, z1: top.z1 + (top.z1 - top.z0) }] },
+  ];
+  const nearFar = s.on('Z10-FAR') && A.m.gfa >= 0.99 * s.zone.far * s.plotArea;
+  const ids = new Set<RuleId>(), labels = new Map<RuleId, string>(), assumptions = new Set<string>();
+  const out: LimitFinding['variants'] = [];
+  for (const v of variants) {
+    try {
+      const m = measureFloors(s, v.floors);
+      let fails = runChecks(s, m).filter((k) => k.status === 'fail');
+      // A variant that tips into a class this road does not allow fails because of the class line;
+      // the large-building rules it then also fails follow from that, so only the class is named.
+      if (m.regime !== A.regime && fails.some((k) => k.ruleId === 'R-33-road')) fails = fails.filter((k) => k.ruleId === 'R-33-road');
+      // Ruling: FAR is never named unless A reaches it within 1%.
+      if (!nearFar) fails = fails.filter((k) => k.ruleId !== 'Z10-FAR');
+      for (const k of fails) { ids.add(k.ruleId); if (!labels.has(k.ruleId)) labels.set(k.ruleId, k.label); }
+      const br = breaksAssumptions(v.floors, m.height);
+      if (br.minFloorPlate) assumptions.add('minFloorPlate');
+      if (br.maxSlenderness) assumptions.add('maxSlenderness');
+      out.push({ name: v.name, gfa: m.gfa, fails: fails.map((k) => k.ruleId) });
+    } catch {
+      out.push({ name: v.name, gfa: NaN, fails: [] });
+    }
+  }
+  return { ruleIds: [...ids], labels: [...ids].map((i) => labels.get(i)!), assumptions: [...assumptions], variants: out };
+}
+
 /** A: most floor area. B: most planted ground within 10% of A, preferring the other regime. */
 /** Ruling (3 Dec): how B differs meaningfully from A, in words; [] when it does not. Thresholds are
  *  the rules.json parameters bMinFloorsDiff, bMinPlantedDiff, bMinPlateDiff (design assumptions). */
@@ -1209,6 +1264,8 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     console.warn(`engine: ${disqualified.length} candidate(s) disqualified:`, [...new Set(disqualified.map((d) => d.reason))].join(' | '));
   }
   const picked = pick(survivors);
+  // Group A: what stops Design A from being larger (two larger variants, checked).
+  const limit = picked.length ? limitsOf(s, picked[0]) : null;
   const bestRejected = [...rejected].filter((c) => c.m.gfa > (picked[0]?.m.gfa ?? 0)).sort((a, b) => b.m.gfa - a.m.gfa)[0] ?? null;
   // Review M10: dropped candidates are named in the result, not only logged.
   const nd = disqualified.length;
@@ -1242,6 +1299,7 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     disqualified,
     assumptionDrops,
     footprintNote,
+    limit,
   };
 }
 

@@ -14,16 +14,18 @@ describe('the plot sentence names what limits it', () => {
   it('a narrow road: the class line', () => {
     const s = siteSentence(run(40, 60, 8), 8)!
     one(s)
-    expect(s).toBe('This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m2.')
+    // Group A (3 Dec): the sentence also gives Design A's own figure (one source).
+    expect(s).toBe('This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m2, and Design A, 9,998 m2, is the largest design that does.')
   })
   it('a wide road: FAR', () => {
     const s = siteSentence(run(40, 60, 12), 12)!
     one(s)
-    expect(s).toBe('This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m2 of floor area.')
+    expect(s).toBe('This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m2 of floor area; Design A has 19,199 m2.')
   })
   it('the office rule', () => {
     const s = siteSentence(run(40, 60, 10, 'office', 1100), 10)!
-    expect(s).toBe('This plot is limited by the office rule: an office over 10,000 m2 needs a 12 m road or a station within 500 m, and this plot has neither.')
+    // Group A: a larger office breaks the office rule, and one more floor the height line.
+    expect(s).toBe('This plot is limited by the office rule (an office over 10,000 m2 needs a 12 m road or a station within 500 m, and this plot has neither) and the height line (at most twice the distance to the far side of the road): Design A, 9,999 m2, is the largest design that keeps to them.')
   })
   it('a plot with no ground to build on says so', () => {
     expect(siteSentence(run(6, 30, 8), 8)).toBe('Nothing can be built on this plot: the road setback and the boundary distances leave no ground.')

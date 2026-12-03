@@ -1,0 +1,20 @@
+     × 12 m road, A well under FAR: the sentence does not say FAR
+     × 8 m road, A at 6 floors and 70% coverage: names the under-23 m class and the 30% open-ground rule
+     × 300 random plots
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'This plot is limited by its floor are…' not to match /floor area ratio|FAR/
+AssertionError: expected 'This plot is limited by its setbacks …' not to match /setbacks and height line/
+AssertionError: plot 104: FAR named below 99%: expected 17669.7856 to be greater than or equal to 18269.1121536
+      Tests  3 failed | 1 passed (4)
+     × soi35-8
+     × soi35-12
+     × soi39-alongside
+     × the FAR line: what FAR allows and the share Design A uses
+     × a wide road: FAR
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'This plot is limited by its floor are…' to be 'This plot is limited by its floor are…' // Object.is equality
+TypeError: farUseSentence is not a function
+     × say the designs are hidden and which rule is off
+     × show no counts and no figures
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed (2)

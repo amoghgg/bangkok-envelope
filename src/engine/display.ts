@@ -5,6 +5,7 @@
 //    side of the limit; a failing value gets decimals until it shows on the
 //    wrong side.
 import type { Check } from './types';
+import { parameterDefaults } from '../rules/schema';
 import { paramsOf } from './formulas';
 
 const P = (dp: number) => 10 ** dp;
@@ -78,14 +79,74 @@ export function capacitySentence(c: { byEnvelope: number; byFar: number; byClass
  * is an error the panel already explains in its own words.
  * `far` defaults to the ย.10 figure in rules.json.
  */
+/** Group A2 (3 Dec): FAR's own figure and the share of it Design A uses; no estimates. */
+export function farUseSentence(byFar: number, gfaA: number): string {
+  return `FAR alone would allow ${areaText(byFar)} m2; Design A uses ${Math.round((gfaA / byFar) * 100)}% of it.`
+}
+
+/** Group A (3 Dec): a rule a larger variant of Design A breaks, in plain words. */
+export function limitPhrase(id: string, label: string, roadWidth: number, far: number, byFar: number): string {
+  const pct = /(\d+(?:\.\d+)?)\s*%/.exec(label)?.[1]
+  const metres = /(\d+(?:\.\d+)?)\s*m\b/.exec(label)?.[1]
+  const hi = text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1)
+  const xl = text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)
+  switch (id) {
+    case 'R-33-road': return roadWidth < (paramsOf('R-33-road').minRoad as number)
+      ? `the class this ${text(roadWidth, 1)} m road allows (under ${hi} m and under ${xl} m2)`
+      : `the road width this size of building needs`
+    case 'R-CLASS-HIGH': return `the high-rise line (under ${hi} m)`
+    case 'R-CLASS-XL': return `the extra-large line (under ${xl} m2)`
+    case 'Z10-FAR': return `the floor area ratio (FAR ${text(far, 2)} allows at most ${areaText(byFar)} m2)`
+    case 'R-55-cl44': return 'the height line (at most twice the distance to the far side of the road)'
+    case 'R-55-cl41': return 'the road setback'
+    case 'R-33-cl4': return `the ${metres ?? '6'} m a large building must keep from every boundary`
+    case 'R-SMALL-SIDE': return `the ${metres ?? '3'} m distance from the side and rear boundaries`
+    case 'BMA-55': return 'the clear space all round above 15 m'
+    case 'BMA-52-1': case 'R-33-cl6': return `the rule to keep ${pct ?? 'a share'}% of the plot open`
+    case 'R-55-cl33': return `the open space required beside the largest floor (${pct ?? ''}% of it)`
+    case 'Z10-OSR': return `the open space ratio (${pct ?? '4'}% of floor area)`
+    case 'Z10-PLANTED': return 'the planted ground the open space must include'
+    case 'PARK-BMA': return 'the parking a larger building needs'
+    case 'R-33-roof': return 'the clear roof deck a high-rise needs'
+    case 'Z10-USE-OFFICE': { const o = paramsOf('Z10-USE-OFFICE'); return `the office rule (an office over ${text(o.areaOver as number, 0)} m2 needs a ${text(o.minRoad as number, 1)} m road or a station within ${text(o.stationWithin as number, 0)} m, and this plot has neither)` }
+    default: return label.charAt(0).toLowerCase() + label.slice(1)
+  }
+}
+
+const ASSUMPTION_PHRASE: Record<string, () => string> = {
+  minFloorPlate: () => `the ${text(parameterDefaults.minFloorPlate as number, 0)} m2 smallest floor plate (a design assumption, not law)`,
+  maxSlenderness: () => `the slenderness limit of ${text(parameterDefaults.maxSlenderness as number, 1)} x the plate width (a design assumption, not law)`,
+}
+
+const join = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+
 export function siteSentence(
-  out: { error: string | null; capacity: { byEnvelope: number; byFar: number; byClass: number | null; binding: 'FAR' | 'envelope' | 'class' | 'road' | 'use' } },
+  out: { error: string | null; capacity: { byEnvelope: number; byFar: number; byClass: number | null; binding: 'FAR' | 'envelope' | 'class' | 'road' | 'use' };
+    designs?: { gfa: number }[]; limit?: { ruleIds: string[]; labels: string[]; assumptions: string[] } | null },
   roadWidth: number,
   far = paramsOf('Z10-FAR').far as number,
 ): string | null {
   if (out.error === 'no-footprint') return 'Nothing can be built on this plot: the road setback and the boundary distances leave no ground.';
   if (out.error === 'no-legal-design') return 'Nothing can be built on this plot: no design passes every rule.';
   if (out.error) return null;
+  // Group A: name what stops Design A from being larger (the rules a larger variant breaks).
+  const A = out.designs?.[0]
+  if (A && out.limit && out.limit.ruleIds.length + out.limit.assumptions.length > 0) {
+    const order = ['R-33-road', 'R-CLASS-HIGH', 'R-CLASS-XL', 'Z10-FAR']
+    const ids = [...out.limit.ruleIds].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99))
+    const phrases = [...new Set(ids.map((id) => limitPhrase(id, out.limit!.labels[out.limit!.ruleIds.indexOf(id)], roadWidth, far, out.capacity.byFar)))]
+    for (const a of out.limit.assumptions) phrases.push(ASSUMPTION_PHRASE[a]?.() ?? a)
+    // FAR reached (the engine names it only within 1%): it is the cap, whatever else a larger variant breaks.
+    if (ids.includes('Z10-FAR')) {
+      return `This plot is limited by its floor area ratio: FAR ${text(far, 2)} allows at most ${areaText(out.capacity.byFar)} m2 of floor area; Design A has ${areaText(A.gfa)} m2.`
+    }
+    const r = paramsOf('R-33-road')
+    if (ids.length === 1 && ids[0] === 'R-33-road' && !out.limit.assumptions.length && roadWidth < (r.minRoad as number)) {
+      const hi = text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1), xl = text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)
+      return `This plot is limited by its ${text(roadWidth, 1)} m road: on a road under ${text(r.minRoad as number, 1)} m a building must stay under ${hi} m and under ${xl} m2, and Design A, ${areaText(A.gfa)} m2, is the largest design that does.`
+    }
+    return `This plot is limited by ${join(phrases)}: Design A, ${areaText(A.gfa)} m2, is the largest design that keeps to ${phrases.length === 1 ? 'it' : 'them'}.`
+  }
   const c = out.capacity;
   const hi = text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1);
   const xl = text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0);
