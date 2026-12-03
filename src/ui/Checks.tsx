@@ -3,7 +3,7 @@
 // colour, so the four states never rely on colour alone.
 import type { Check, DesignClass, RuleId } from '../state/engineClient'
 import type { EngineOutput } from '../state/engineClient'
-import { ledger } from '../rules/schema'
+import { ledger, parameterDefaults } from '../rules/schema'
 import { areaText, rowValues } from './format'
 import { heightText } from '../engine/display'
 
@@ -37,11 +37,11 @@ const muted = '#5f6368'
 const hair = '1px solid #e3e3e3'
 const num: React.CSSProperties = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', textAlign: 'right' }
 
-function StatusMark({ s }: { s: Check['status'] }) {
+function StatusMark({ s, assumes }: { s: Check['status']; assumes?: string }) {
   const t = STATUS[s]
   return (
-    <span style={{ color: t.color, fontWeight: 600, whiteSpace: 'nowrap' }}>
-      <span aria-hidden style={{ display: 'inline-block', width: 14, textAlign: 'center' }}>{t.icon}</span> {t.word}
+    <span style={{ color: t.color, fontWeight: 600 }}>
+      <span aria-hidden style={{ display: 'inline-block', width: 14, textAlign: 'center' }}>{t.icon}</span> {assumes ? `${t.word} (assumes ${assumes})` : t.word}
     </span>
   )
 }
@@ -75,7 +75,7 @@ export function ChecksList({ checks }: { checks: Check[] }) {
           const off = k.status === 'off'
           return (
             <div role="row" key={i} style={{ display: 'grid', gridTemplateColumns: '96px 1fr auto', gap: 8, padding: '6px 0', borderBottom: hair, color: off ? muted : ink }}>
-              <span role="cell"><StatusMark s={k.status} /></span>
+              <span role="cell"><StatusMark s={k.status} assumes={k.assumes} /></span>
               <span role="cell">
                 {k.label}
                 <span style={{ display: 'block', color: muted, fontSize: 11.5, marginTop: 1 }}>
@@ -98,7 +98,15 @@ export function ChecksList({ checks }: { checks: Check[] }) {
 }
 
 /** Design A and B, each with its derived class; click to show one. */
-export function DesignPicker({ designs, shown, onShow }: { designs: Design[]; shown: string; onShow: (id: 'A' | 'B') => void }) {
+/** Ruling 3: the plate assumptions, named when they changed which designs are offered. */
+export function plateAssumptionText(drops?: { minFloorPlate: number; maxSlenderness: number }): string | null {
+  if (!drops || drops.minFloorPlate + drops.maxSlenderness === 0) return null
+  const p = parameterDefaults
+  return `assumes floor plates of ${p.minFloorPlate} m2 or more and height at most ${p.maxSlenderness} x the narrowest plate width (design assumptions, not law)`
+}
+
+export function DesignPicker({ designs, shown, onShow, drops }: { designs: Design[]; shown: string; onShow: (id: 'A' | 'B') => void; drops?: { minFloorPlate: number; maxSlenderness: number } }) {
+  const plates = plateAssumptionText(drops)
   return (
     <div role="radiogroup" aria-label="Designs" style={{ borderTop: hair, margin: '8px 0' }}>
       {designs.map((d) => {
@@ -116,6 +124,7 @@ export function DesignPicker({ designs, shown, onShow }: { designs: Design[]; sh
             <span style={{ display: 'block', paddingLeft: 16, fontSize: 12, color: muted }}>
               Class: {classText(d.cls)}{fails ? ` · ${fails} fail` : ''}
               {off > 0 && <> · <strong>{off} rule{off === 1 ? '' : 's'} switched off</strong></>}
+              {plates && <> · {plates}</>}
               {d.flats.count !== null && <> · {d.flats.count} flats</>}
             </span>
           </button>

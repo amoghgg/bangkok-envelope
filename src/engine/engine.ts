@@ -542,7 +542,10 @@ export function runChecks(s: Site, m: Measure): Check[] {
           // Decision 2: the deck must fit beside a lift core (a DESIGN ASSUMPTION, not law).
           if (m.topSquare < min - 1e-6) test(id, deckText, m.topSquare, min, 'm', '>=');
           else if (m.deckCore === 'not-set') row(id, `${deckText}; needs review: the lift core is not checked until the DESIGN ASSUMPTION liftCoreArea is added to rules.json`, 'manual', m.topSquare, min, 'm', '>=');
-          else if (m.deckCore === 'fits') row(id, `${deckText}, beside a lift core of ${coreText} (design assumption, not law)`, 'pass', m.topSquare, min, 'm', '>=');
+          else if (m.deckCore === 'fits') {
+            row(id, `${deckText}, beside a lift core of ${coreText} (design assumption, not law)`, 'pass', m.topSquare, min, 'm', '>=');
+            out[out.length - 1].assumes = `a ${coreText} lift core`;
+          }
           else if (m.deckCore === 'no-room') row(id, `${deckText}; no room for it beside a lift core of ${coreText} (design assumption, not law)`, 'fail', m.topSquare, min, 'm', '>=');
           else row(id, `${deckText}; needs review: no placement beside a lift core of ${coreText} (design assumption) was found`, 'manual', m.topSquare, min, 'm', '>=');
         }

@@ -1,0 +1,8 @@
+# Ruling 3, tests written first
+     × a passing roof-deck row carries assumes "a 50 m2 lift core" and renders "pass (assumes a 50 m2 lift core)"
+     × when the floor-plate or slenderness assumptions dropped candidates, every design card says so
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected undefined to be 'a 50 m2 lift core' // Object.is equality
+AssertionError: expected '<div role="radiogroup" aria-label="De…' to match /assumes floor plates of 400 m2 or mor…/
+      Tests  2 failed | 1 passed (3)
+# After: assumes.test 3 passed.

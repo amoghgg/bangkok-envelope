@@ -116,6 +116,8 @@ export interface Check {
    *  (class caps: under 23 m, under 10,000 m2). */
   compare: '<=' | '>=' | '<';
   source: string;
+  /** ADDED (ruling 3 Dec). The design assumption this result rests on, e.g. "a 50 m2 lift core". */
+  assumes?: string;
 }
 
 export interface Design {

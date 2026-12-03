@@ -177,7 +177,7 @@ export default function App() {
           {output ? `, request ${output.requestId}` : ''}
         </p>
         {output && output.designs.length > 0 && (
-          <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} />
+          <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} drops={output.assumptionDrops} />
         )}
         {design && <p style={{ fontSize: 13, margin: '4px 0' }}>Design {design.id}: {design.goal}</p>}
         {plotRing && !output && (
