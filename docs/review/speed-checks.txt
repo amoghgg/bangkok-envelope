@@ -1,0 +1,13 @@
+== 782874f Speed (a1), ruling 4 Dec: the roof deck's pass or fail is one fit test of a (minSi
+  fourth-pass:       Tests  13 passed (13)
+  off-switch:       Tests  6 passed (6)
+== 666d8b5 Speed (a2), ruling 4 Dec: a per-plot cache for the fire-road ground, the roof-deck
+  fourth-pass:       Tests  13 passed (13)
+  off-switch:       Tests  6 passed (6)
+== 8b225c8 Speed (a2) fix: the plate cache is emptied at the start of every computation (comp
+  fourth-pass:       Tests  13 passed (13)
+  off-switch:       Tests  6 passed (6)
+== b35877e Speed (a2): one cache per whole request (ruling 4 Dec). computeLocal (result, allo
+  fourth-pass:       Tests  13 passed (13)
+  off-switch:       Tests  6 passed (6)
+DONE 03:01

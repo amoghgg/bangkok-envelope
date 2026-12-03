@@ -1,0 +1,30 @@
+night-work da23f2c: off-switch.test.ts against R1-R4 and R6
+== baseline (no change)
+        Tests  6 passed (6)
+== R1 search ignores the R-33-cl4 off switch
+       × R-33-cl4: off gives the same Design A and allowed space as the rule neutralised by its parameters
+  ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+  AssertionError: expected [ …(8) ] to deeply equal []
+        Tests  1 failed | 5 passed (6)
+== R2 search ignores the BMA-52-1 off switch
+       × BMA-52-1: off gives the same Design A and allowed space as the rule neutralised by its parameters
+  ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+  AssertionError: expected [ …(6) ] to deeply equal []
+        Tests  1 failed | 5 passed (6)
+== R3 search ignores the R-55-cl41 off switch
+       × R-55-cl41: off gives the same Design A and allowed space as the rule neutralised by its parameters
+  ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+  AssertionError: expected [ …(2) ] to deeply equal []
+        Tests  1 failed | 5 passed (6)
+== R4 the allowed-space search drops the user's switches
+       × R-33-cl4: off gives the same Design A and allowed space as the rule neutralised by its parameters
+       × R-55-cl44: off gives the same Design A and allowed space as the rule neutralised by its parameters
+  ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+  AssertionError: expected [ …(3) ] to deeply equal []
+  AssertionError: expected [ …(4) ] to deeply equal []
+        Tests  2 failed | 4 passed (6)
+== R6 control: V5 reverted in faceFor
+       × R-55-cl44: off gives the same Design A and allowed space as the rule neutralised by its parameters
+  ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+  AssertionError: expected [ …(7) ] to deeply equal []
+        Tests  1 failed | 5 passed (6)

@@ -1,0 +1,20 @@
+night-work 76083d7
+== baseline (no change)
+  S3 file:       Tests  2 passed | 4 skipped (6)
+  V2 file:       Tests  1 passed | 7 skipped (8)
+== S3 defect: a drag never drops a 'not a public road' answer
+  S3 file:      × an edge cleared as "not a public road" is asked again after the plot moves
+  S3 file: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+  S3 file:       Tests  1 failed | 1 passed | 4 skipped (6)
+  V2 file:       Tests  1 passed | 7 skipped (8)
+== V2 defect: moving the front side never asks to confirm the width
+  S3 file:       Tests  2 passed | 4 skipped (6)
+  V2 file:      × front side moved 30 m in one drag update: the width typed for the old road is not used
+  V2 file: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+  V2 file:       Tests  1 failed | 7 skipped (8)
+== V2 defect, second form: the confirmation is asked but the input is built anyway
+  S3 file:       Tests  2 passed | 4 skipped (6)
+  V2 file:      × front side moved 30 m in one drag update: the width typed for the old road is not used
+  V2 file: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+  V2 file:       Tests  1 failed | 7 skipped (8)
+DONE
