@@ -136,7 +136,7 @@
         "roads": [{ "line": [[-100, -35], [100, -35]], "width": 10, "fronting": true }],
         "use": "office", "units": null, "nearestStationM": 1100
       },
-      "design": { "floors": 10, "gfa": 12000, "height": 33 },
+      "design": { "floors": 9, "plate": [[-14, -24], [14, -24], [14, 18], [-14, 18]], "gfa": 10584, "height": 30 },
       "expected": {
         "cls.extraLarge": true,
         "cls.highRise": true,
@@ -156,7 +156,7 @@
         "roads": [{ "line": [[-100, -35], [100, -35]], "width": 10, "fronting": true }],
         "use": "office", "units": null, "nearestStationM": 400
       },
-      "design": { "floors": 10, "gfa": 12000, "height": 33 },
+      "design": { "floors": 9, "plate": [[-14, -24], [14, -24], [14, 18], [-14, 18]], "gfa": 10584, "height": 30 },
       "expected": {
         "check.R-33-road": "pass",
         "check.Z10-USE-OFFICE": "pass"

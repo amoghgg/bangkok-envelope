@@ -133,6 +133,8 @@ export interface Site {
   limitAt(p: [number, number]): number;
   /** Canonical frame -> the caller's frame (review M1). */
   toWorld(p: Pt): Pt;
+  /** The caller's frame -> canonical (1 mm grid). */
+  toCanon(p: Pt): Pt;
 }
 
 /** Review P1: ย.10 FAR, OSR and planted share read from rules.json at each call. */
@@ -166,6 +168,7 @@ function canonical(ringIn: Ring, roadsIn: Road[]) {
   const toC = (p: Pt): Pt => [snap(p[0] * t[0] + p[1] * t[1]), snap(p[0] * n[0] + p[1] * n[1])];
   const toWorld = (p: Pt): Pt => [p[0] * t[0] + p[1] * n[0], p[0] * t[1] + p[1] * n[1]];
   return {
+    toC,
     ring: ccw(w.map(toC)),
     roads: roadsIn.map((r0) => clipRoadToPlot(r0, w)).map((r) => ({
       ...r,
@@ -241,7 +244,7 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
     use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, unmarkedRoadNear: o.unmarkedRoadNear ?? false, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
     regimes, largeSkippedBy, regime,
     capacity: { byEnvelope: 0, byFar: 0, byClass: null, binding: 'FAR' },
-    heightAtV, heightOf, floorsAtV, faceForFloors, faceForHeight, lineHeightOf, limitAt, toWorld: cf.toWorld,
+    heightAtV, heightOf, floorsAtV, faceForFloors, faceForHeight, lineHeightOf, limitAt, toWorld: cf.toWorld, toCanon: cf.toC,
   };
   site.capacity = capacityOf(site);
   return site;
@@ -422,11 +425,13 @@ function deckCoreOf(f: Frame, top: Ring, square: number): Measure['deckCore'] {
 }
 
 /** For the golden cases: a block on the regime footprint with stated totals. */
-export function measureBlock(s: Site, d: { floors: number; gfa: number; height: number; topPlate?: number[] }): Measure {
+export function measureBlock(s: Site, d: { floors: number; gfa: number; height: number; topPlate?: number[]; plate?: Ring }): Measure {
   const cls = classify(d.height, d.gfa);
   const regime = regimeOf(cls);
   const rs = (s.regime[regime] ?? s.regime.small)!;
-  const floors = Array.from({ length: d.floors }, (_, k) => ({ ring: rs.footprint, z0: k * s.fh, z1: (k + 1) * s.fh }));
+  // A stated plate (case coordinates) is used as given; otherwise the block fills the footprint.
+  const ring = d.plate ? ccw(d.plate.map(s.toCanon)) : rs.footprint;
+  const floors = Array.from({ length: d.floors }, (_, k) => ({ ring, z0: k * s.fh, z1: (k + 1) * s.fh }));
   const m = measureFloors(s, floors);
   return {
     ...m, cls, regime, gfa: d.gfa, height: d.height, classArea: d.gfa,

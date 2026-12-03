@@ -55,9 +55,23 @@ T 9,996 -> F 8,092, 68 sp, 1,904; T 9,044 -> F 7,320, 61 sp, 1,708.
 
 ## Case D (road 10 m, office 12,000 m2)
 - R-33-road: 10 >= 10, frontage 40 >= 12, 12,000 <= 30,000 -> pass
-- design 10 floors: 10 x 3 + 3 = 33 -> highRise; 12,000 -> extraLarge.
-  NOTE: 33 m is over heightAt.large.frontFace (32), so this stated design would fail R-55-cl44
-  at the 6 m line. Case D only asserts R-33-road and Z10-USE-OFFICE, so no expected value changes.
+- design (ruling 2b, 3 Dec; was 10 floors, 12,000 m2, 33 m, which breached its own 32 m line
+  and left no planted ground): 9 floors on a 28 x 42 m plate from the 6 m front line
+  (x -14..14, y -24..18), every floor the same.
+  - floor area 9 x 28 x 42 = 9 x 1,176 = 10,584 m2 (> 10,000: extra-large, triggers the office condition)
+  - height 9 x 3 + 3 = 30 m (>= 23: high-rise); FAR 8 x 2,400 = 19,200 >= 10,584
+  - R-55-cl44 at the front face (6 m back): 2 x (10 + 6) = 32 >= 30 (overrun over the whole top floor)
+  - R-55-cl41 tall band, road 10 m: 10% x 10 = 1.0 m <= 6; BMA-55 2 m <= 6;
+    R-33-cl4 6 m: front 6, sides (40 - 28) / 2 = 6, rear 60 - 6 - 42 = 12
+  - R-33-road: 10 >= 10, frontage 40 >= 12, 10,584 <= 30,000
+  - open ground 2,400 - 1,176 = 1,224: OSR 4% x 10,584 = 423.36; R-33-cl6 office 10% x 2,400 = 240
+  - fire road 6 m round the plate: (28 + 12) x (42 + 12) - 1,176 = 2,160 - 1,176 = 984;
+    planted 1,224 - 984 = 240 >= 50% x 4% x 10,584 = 211.68
+  - roof: top plate 28 x 42, square 28 >= 10, beside a 50 m2 core
+  - parking (office, 1 per 120 m2 of non-parking area): F + 28 x ceil(F / 120) <= 10,584 ->
+    F 8,568, 72 spaces, 2,016 m2 (8,568 + 2,016 = 10,584)
+  - so the only fail is Z10-USE-OFFICE (station 1,100 m); with the station at 400 m, nothing fails.
+    Needs review, not fail: EIA (10,584 >= 4,000), onward road, access strip, fire road, fire pad.
 - heightAt.large.frontFace = 2 x (10 + 6) = 32 (cl41: 10/10 = 1.0 < 6)
 - R-33-cl6 office = 0.10 x 2,400 = 240
 - Z10-USE-OFFICE: 12,000 > 10,000; road 10 < 12; station 1,100 > 500 -> fail.
