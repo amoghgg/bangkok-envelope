@@ -1,0 +1,4 @@
+     × with an average flat size, parking provided equals required, sits inside the floor area, and the total stays within FAR and the class line
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'Parking inside the building: 63 space…' to match /1 spare space/
+      Tests  1 failed | 6 passed (7)

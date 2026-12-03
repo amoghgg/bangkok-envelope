@@ -59,12 +59,18 @@ describe('F1 parking that cannot fit in the building is reported as pass', () =>
   // flats until parking fits (hand check in docs/REVIEW-FIXES.md). Assert, for an average flat
   // size: parking provided equals parking required for every offered design; parking is
   // counted inside total floor area; total floor area stays within FAR and the class line.
-  it('with an average flat size, parking provided equals required, sits inside the floor area, and the total stays within FAR and the class line', () => {
+  it('with an average flat size, parking provided is at least required and at most one more (stated on the row), sits inside the floor area, and the total stays within FAR and the class line', () => {
     for (const a of [20, 28, 40, 60, 80, 120, 300]) {
       const o = computeLocal(rect(50, 40), [road(8)], { use: 'condo', units: null, avgFlatSize: a, nearestStationM: null, overrun: 3 })
       expect(o.designs.length).toBeGreaterThan(0)
       for (const d of o.designs) {
-        expect(d.parking.provided).toBe(d.parking.required)
+        // Ruling (3 Dec, after S8): every square metre that is not parking counts, so an exact split is not
+        // always possible; the building provides at least the requirement and at most one spare space,
+        // and a spare space is stated on the parking row.
+        expect(d.parking.provided).toBeGreaterThanOrEqual(d.parking.required)
+        expect(d.parking.provided).toBeLessThanOrEqual(d.parking.required + 1)
+        const row = d.checks.find((c) => c.ruleId === 'PARK-BMA')!
+        if (d.parking.provided > d.parking.required) expect(row.label).toMatch(/1 spare space/)
         expect(d.flats.area + d.parking.area).toBeLessThanOrEqual(d.gfa + 1e-6)
         expect(d.gfa).toBeLessThanOrEqual(8 * 2000 + 1e-6) // FAR 8 on a 2,000 m2 plot
         expect(d.gfa).toBeLessThan(10000) // 8 m road: small class only
