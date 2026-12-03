@@ -1,0 +1,28 @@
+# Pillar 1c/1d, tests written first
+     × a dumbbell plot whose neck the side distances close: the result says it uses the largest piece
+     × a plain rectangle has no such note
+     × a 6 m lot: the sentence names the side distances and the width they need
+     × a shallow lot: the road setback and rear distance leave nothing
+     × when no second design differs, A says why there is no B
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: .toMatch() expects to receive a string, but got undefined
+AssertionError: expected undefined to be null
+TypeError: .toMatch() expects to receive a string, but got undefined
+TypeError: .toMatch() expects to receive a string, but got undefined
+AssertionError: expected [] to have a length of 2 but got +0
+      Tests  5 failed | 3 passed (8)
+     × a plot spanning over 500 m is refused with a sentence
+     × a road running through the plot is found; one along an edge outside is not
+     × blocked: no input, a sentence naming the road
+     × after "Not a public road" it computes and says so on the result
+     × when the map was too far out to see small roads, the height check needs review and says to zoom in
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'This plot spans 521 m; the tool suppo…' to match /spans 520 m; the tool supports up to …/
+TypeError: lineThroughPlot is not a function
+TypeError: useStore.getState(...).setRoadThrough is not a function
+TypeError: useStore.getState(...).setRoadThrough is not a function
+TypeError: useStore.getState(...).setRoadCheckPending is not a function
+      Tests  5 failed | 5 passed (10)
+Error: Cannot find module '../deadEnds' imported from /Users/amoghbajpai/Projects/gm-assignment/src/ui/__tests__/dead-ends.test.ts
+      Tests  no tests
+# After: edge-engine 7, edge-input 10, dead-ends 24 passed; full suite green.

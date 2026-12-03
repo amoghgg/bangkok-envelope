@@ -111,12 +111,12 @@ export function validatePlotRing(ring: LngLat[]): PlotValidation {
   }
   const area = Math.abs(signedArea(m))
   if (area < 100) {
-    return { ok: false, code: 'plot-too-small', message: `This plot is ${area.toFixed(0)} m2; the tool needs at least 100 m2.` }
+    return { ok: false, code: 'plot-too-small', message: `This plot is ${area.toFixed(0)} m2; the tool needs at least 100 m2. Redraw it larger.` }
   }
   let span = 0
   for (const p of m) for (const q of m) span = Math.max(span, Math.hypot(p[0] - q[0], p[1] - q[1]))
   if (span > 500) {
-    return { ok: false, code: 'plot-too-large', message: `This plot spans ${span.toFixed(0)} m; the tool supports up to 500 m.` }
+    return { ok: false, code: 'plot-too-large', message: `This plot spans ${span.toFixed(0)} m; the tool supports up to 500 m. Redraw it smaller, or split it into separate plots.` }
   }
   return { ok: true }
 }

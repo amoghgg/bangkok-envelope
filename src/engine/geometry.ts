@@ -230,6 +230,35 @@ export function buildableFootprint(ring: Ring, d: number[]): Ring | null {
   return fp && area(fp) >= 36 ? fp : null;
 }
 
+/** Pillar 1c: how many pieces of at least 36 m2 the setbacks leave, and their total area. */
+export function footprintPieces(ring: Ring, d: number[]): { count: number; total: number } {
+  const r = ccw(ring);
+  const fp = buildableFootprint(r, d);
+  if (!fp) return { count: 0, total: 0 };
+  // The same cut as buildableFootprint, all pieces kept.
+  const n = r.length;
+  const cut: Ring[] = [];
+  for (let i = 0; i < n; i++) {
+    if (d[i] <= 0) continue;
+    const a = r[i], b = r[(i + 1) % n];
+    const e = unit(sub(b, a));
+    const inward: Pt = [-e[1], e[0]];
+    const ext = mul(e, 0.001);
+    const out = mul(inward, -Math.min(0.5, d[i]));
+    cut.push([add(sub(a, ext), out), add(add(b, ext), out), add(add(b, ext), mul(inward, d[i])), add(sub(a, ext), mul(inward, d[i]))]);
+  }
+  for (let i = 0; i < n; i++) {
+    const p = r[(i - 1 + n) % n], c = r[i], q = r[(i + 1) % n];
+    const cross = (c[0] - p[0]) * (q[1] - c[1]) - (c[1] - p[1]) * (q[0] - c[0]);
+    const dd = Math.max(d[(i - 1 + n) % n], d[i]);
+    if (cross < 0 && dd > 0) cut.push(disc(c, dd));
+  }
+  let m: MultiPolygon;
+  try { m = cut.length ? polygonClipping.difference(pc(r), ...cut.map(pc)) : [[closed(r)]]; } catch (e) { throw new ClipError(e); }
+  const areas = m.map((poly) => area(poly[0].slice(0, -1) as Ring) - poly.slice(1).reduce((s, h) => s + area(h.slice(0, -1) as Ring), 0)).filter((a) => a >= 36);
+  return { count: areas.length, total: areas.reduce((s, a) => s + a, 0) };
+}
+
 function multiArea(m: MultiPolygon): number {
   let a = 0;
   for (const poly of m) poly.forEach((r, k) => (a += (k === 0 ? 1 : -1) * area(r.slice(0, -1) as Ring)));

@@ -40,7 +40,7 @@ import {
   minDistToEdges,
   rectUV,
   vOf,
-  type Frame,
+  type Frame, footprintPieces,
 } from './geometry';
 import { toLocal, type LngLat } from './project';
 import { frontageLength } from './frontage';
@@ -80,6 +80,8 @@ export interface Options {
   unmarkedRoadNear?: boolean;
   /** Ruling 3: edges the user confirmed are not public roads. */
   clearedEdges?: number[];
+  roadThroughConfirmed?: boolean;
+  roadCheckPending?: boolean;
   /** Moment 1: return only the allowed space for `meshRegime` (no design search). In this
    *  mode the height line (R-55-cl44) and the class cap (R-33-road) can be switched off. */
   meshOnly?: boolean;
@@ -102,6 +104,8 @@ export interface RegimeSite {
 
 /** Everything about the site that does not depend on a design. */
 export interface Site {
+  /** Pillar 1c: the front and other-boundary distances per class. */
+  dist: Record<Regime, { f: number; o: number }>;
   ring: Ring;
   plotArea: number;
   roads: Road[];
@@ -118,6 +122,8 @@ export interface Site {
   avgFlatSize: number | null;
   unmarkedRoadNear: boolean;
   clearedEdges: number[];
+  roadThroughConfirmed: boolean;
+  roadCheckPending: boolean;
   nearestStationM: number | null;
   zone: Input['zone'];
   fh: number;
@@ -247,8 +253,8 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
   const lineHeightOf = (n: number) => (parameterDefaults.overrunPosition === 'wholeTopFloor' ? heightOf(n) : n * fh);
 
   const site: Site = {
-    ring, plotArea, roads, frames, heightFrames, front, frontRoad, frontEdges, otherEdges, frontage,
-    use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, unmarkedRoadNear: o.unmarkedRoadNear ?? false, clearedEdges: o.clearedEdges ?? [], nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
+    dist, ring, plotArea, roads, frames, heightFrames, front, frontRoad, frontEdges, otherEdges, frontage,
+    use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, unmarkedRoadNear: o.unmarkedRoadNear ?? false, clearedEdges: o.clearedEdges ?? [], roadThroughConfirmed: o.roadThroughConfirmed ?? false, roadCheckPending: o.roadCheckPending ?? false, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
     regimes, largeSkippedBy, regime,
     capacity: { byEnvelope: 0, byFar: 0, byClass: null, binding: 'FAR' },
     heightAtV, heightOf, floorsAtV, faceForFloors, faceForHeight, lineHeightOf, limitAt, toWorld: cf.toWorld, toCanon: cf.toC,
@@ -570,14 +576,16 @@ export function runChecks(s: Site, m: Measure): Check[] {
         const why = [
           s.roads.length > 1 && 'needs review: clauses 45 and 46 may allow more (corner or two-road plot, computed conservatively)',
           s.unmarkedRoadNear && 'needs review: the map shows a road near an unmarked edge; mark it or confirm there is none',
+          s.roadCheckPending && 'needs review: nearby roads not checked: zoom in to street level so the map can show small sois',
         ].filter(Boolean).join('; ');
         // Ruling 3: a map road the user said is not public is recorded on the row.
         const confirmed = s.clearedEdges.length
           ? `; ${s.clearedEdges.length === 1 ? 'edge' : 'edges'} ${s.clearedEdges.map((e) => e + 1).join(', ')} confirmed by user as not a public road`
           : '';
-        if (PRM.overrunPosition() !== 'wholeTopFloor') row(id, `${base} (overrun position not modelled: top slab checked)${confirmed}`, 'manual', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
-        else if (why && cmp(m.heightLine.measured, m.heightLine.limit, '<=') === 'pass') row(id, `${base}; ${why}${confirmed}`, 'manual', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
-        else test(id, (why ? `${base}; ${why}` : base) + confirmed, m.heightLine.measured, m.heightLine.limit, 'm', '<=');
+        const throughText = s.roadThroughConfirmed ? '; the road through the plot confirmed by user as not a public road' : '';
+        if (PRM.overrunPosition() !== 'wholeTopFloor') row(id, `${base} (overrun position not modelled: top slab checked)${confirmed}${throughText}`, 'manual', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
+        else if (why && cmp(m.heightLine.measured, m.heightLine.limit, '<=') === 'pass') row(id, `${base}; ${why}${confirmed}${throughText}`, 'manual', m.heightLine.measured, m.heightLine.limit, 'm', '<=');
+        else test(id, (why ? `${base}; ${why}` : base) + confirmed + throughText, m.heightLine.measured, m.heightLine.limit, 'm', '<=');
         break;
       }
       case 'R-55-cl33': {
@@ -1142,7 +1150,7 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
       },
     };
   }
-  if (!s.regime.small) return empty('no-footprint', s);
+  if (!s.regime.small) return { ...empty('no-footprint', s), footprintNote: noFootprintReason(s) };
   const survivors: Candidate[] = [];
   const rejected: Candidate[] = [];
   const disqualified: Disqualified[] = [];
@@ -1165,7 +1173,18 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   const droppedText = nd
     ? ` ${nd} candidate design${nd === 1 ? ' was' : 's were'} dropped because a calculation failed (${[...new Set(disqualified.map((d) => d.reason))].join('; ')}); a better design may exist.`
     : '';
-  const designs = picked.map((c, i) => toDesign(c, i === 0 ? 'A' : 'B', goalOf(c, i === 0 ? 'A' : 'B', picked[0]) + droppedText, s.toWorld));
+  // Pillar 1c: a lone design says why there is no B.
+  const loneText = picked.length === 1
+    ? (survivors.length === 1
+      ? ' Only one design is shown: no other candidate passes every rule.'
+      : ' Only one design is shown: every other legal candidate is within 1 m2 of its floor area.')
+    : '';
+  const designs = picked.map((c, i) => toDesign(c, i === 0 ? 'A' : 'B', goalOf(c, i === 0 ? 'A' : 'B', picked[0]) + (i === 0 ? loneText : '') + droppedText, s.toWorld));
+  const usedRegime = picked[0]?.regime ?? 'small';
+  const pieces = footprintPieces(s.ring, s.ring.map((_, i) => (s.frontEdges.includes(i) ? s.dist[usedRegime].f : s.dist[usedRegime].o)));
+  const footprintNote = pieces.count > 1
+    ? `The setbacks split the buildable ground into ${pieces.count} pieces (${areaText(pieces.total)} m2 in all); designs use the largest (${areaText(s.regime[usedRegime]!.area)} m2).`
+    : null;
   return {
     rules: appliedRules(s, bestRejected),
     footprint: s.regime.small.footprint.map(s.toWorld),
@@ -1179,7 +1198,22 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     rejected: bestRejected ? { regime: bestRejected.regime, gfa: bestRejected.m.gfa, height: bestRejected.m.height, parking: { provided: bestRejected.m.parking.provided, required: bestRejected.m.parking.required }, checks: bestRejected.checks } : null,
     disqualified,
     assumptionDrops,
+    footprintNote,
   };
+}
+
+/** Pillar 1c: which setback leaves nothing buildable, in words, with the width or depth needed. */
+function noFootprintReason(s: Site): string {
+  const { f, o } = s.dist.small;
+  const only = (front: number, other: number) => buildableFootprint(s.ring, s.ring.map((_, i) => (s.frontEdges.includes(i) ? front : other)));
+  const n = (x: number) => x.toLocaleString('en-GB', { maximumFractionDigits: 1 });
+  if (o > 0 && !only(0, o)) {
+    return `Nothing can be built: keeping ${n(o)} m from each side boundary leaves no ground. The plot needs to be at least ${n(2 * o)} m wide, plus room for the building: draw a wider plot.`;
+  }
+  if (f > 0 && !only(f, 0)) {
+    return `Nothing can be built: the road setback of ${n(f)} m leaves no ground. Draw a deeper plot.`;
+  }
+  return `Nothing can be built: the road setback of ${n(f)} m and ${n(o)} m from the other boundaries together leave less than 36 m2. Draw a deeper or wider plot.`;
 }
 
 /** LLD compute(input): the drawn plot in lng/lat, roads already in the same local frame. */
@@ -1187,7 +1221,7 @@ export function compute(input: Input): EngineResult {
   const open = input.plot.coordinates[0].slice(0, -1) as LngLat[];
   const { ring, origin } = toLocal(open);
   const out = computeLocal(ring, input.roads, {
-    use: input.use, units: input.units, avgFlatSize: input.avgFlatSize ?? null, unmarkedRoadNear: input.unmarkedRoadNear ?? false, clearedEdges: input.clearedEdges ?? [], nearestStationM: input.nearestStationM, zone: input.zone,
+    use: input.use, units: input.units, avgFlatSize: input.avgFlatSize ?? null, unmarkedRoadNear: input.unmarkedRoadNear ?? false, clearedEdges: input.clearedEdges ?? [], roadThroughConfirmed: input.roadThroughConfirmed ?? false, roadCheckPending: input.roadCheckPending ?? false, nearestStationM: input.nearestStationM, zone: input.zone,
     floorHeight: input.floorHeight, overrun: input.overrun, active: input.active,
     meshOnly: input.meshOnly, meshRegime: input.meshRegime,
   });

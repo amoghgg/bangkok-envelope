@@ -57,3 +57,27 @@ export function canBePublicRoad(props: Record<string, unknown> | null | undefine
   if (access === 'no' || access === 'private') return false
   return (PUBLIC_ROAD_CLASSES as readonly string[]).includes(cls)
 }
+
+/** Pillar 1c: true when the line runs at least `minLen` metres inside the plot (a road through it). */
+export function lineThroughPlot(ring: P[], line: P[], minLen = 5): boolean {
+  const inside = (p: P) => {
+    let c = false
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[i], b = ring[j]
+      if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c
+    }
+    return c
+  }
+  const step = 0.5
+  let run = 0
+  for (let k = 0; k + 1 < line.length; k++) {
+    const a = line[k], b = line[k + 1]
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const n = Math.max(1, Math.ceil(L / step))
+    for (let s = 0; s <= n; s++) {
+      const p: P = [a[0] + ((b[0] - a[0]) * s) / n, a[1] + ((b[1] - a[1]) * s) / n]
+      if (inside(p)) { run += L / n; if (run >= minLen) return true } else run = 0
+    }
+  }
+  return false
+}

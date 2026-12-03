@@ -41,7 +41,7 @@ export function zoneFor(ring: LngLat[] | null): { zone: Zone | null; note: strin
   if (zones.length > 1)
     return { zone: null, note: `This plot crosses a zone boundary (${zones.join(' and ')}). Draw it inside one zone.` }
   if (zones[0] !== ZONE_Y10.id)
-    return { zone: null, note: `This plot is in zone ${zones[0]}. The tool assesses zone ย.10 only; its FAR and use rules differ.` }
+    return { zone: null, note: `This plot is in zone ${zones[0]}. The tool assesses zone ย.10 only; its FAR and use rules differ. Move the plot into ย.10 (the sois east of Asok, for example Soi 39), or use "Go to demo area".` }
   return { zone: ZONE_Y10, note: null }
 }
 
@@ -96,6 +96,16 @@ export interface AppState {
   /** Draw the allowed-space solid. */
   showEnvelope: boolean
   setShowEnvelope(v: boolean): void
+  /** Pillar 1c: the name of a mapped public road running through the plot ('' when unnamed). */
+  roadThrough: string | null
+  roadThroughConfirmed: boolean
+  /** The sentence shown while a road through the plot blocks the result; null otherwise. */
+  roadThroughNote: string | null
+  setRoadThrough(name: string | null): void
+  confirmRoadThroughNotPublic(): void
+  /** Pillar 1c: the map was too far out to see small roads when the plot was checked. */
+  roadCheckPending: boolean
+  setRoadCheckPending(v: boolean): void
   /** Moment 1: the allowed space of one shape step, shown instead of the result's while set. */
   stepMesh: { positions: Float32Array; indices: Uint32Array } | null
   setStepMesh(m: { positions: Float32Array; indices: Uint32Array } | null): void
@@ -173,6 +183,7 @@ export const useStore = create<AppState>()((set, get) => ({
     const newPlot = !ring || !prev || prev.length !== ring.length
     set({
       stepMesh: null,
+      ...(newPlot ? { roadThrough: null, roadThroughConfirmed: false, roadThroughNote: null, roadCheckPending: false } : {}),
       nearestStationM: stationFor(ring),
       zone: z.zone,
       zoneNote: z.note,
@@ -228,6 +239,17 @@ export const useStore = create<AppState>()((set, get) => ({
   setShowEnvelope: (showEnvelope) => set({ showEnvelope }),
   stepMesh: null,
   setStepMesh: (stepMesh) => set({ stepMesh }),
+  roadThrough: null,
+  roadThroughConfirmed: false,
+  roadThroughNote: null,
+  setRoadThrough: (name) => set({
+    roadThrough: name,
+    roadThroughNote: name === null || get().roadThroughConfirmed ? null
+      : `${name || 'A mapped road'} runs through this plot. A building plot cannot include a public road: draw the plot on one side of it. If it is not a public road (a private driveway, say), confirm that to compute.`,
+  }),
+  confirmRoadThroughNotPublic: () => set({ roadThroughConfirmed: true, roadThroughNote: null }),
+  roadCheckPending: false,
+  setRoadCheckPending: (roadCheckPending) => set({ roadCheckPending }),
   replaySeq: 0,
   requestReplay: () => set({ replaySeq: get().replaySeq + 1 }),
   setFloorHeight: (floorHeight) => set({ floorHeight }),
@@ -239,6 +261,8 @@ export const useStore = create<AppState>()((set, get) => ({
 /** Builds the engine input, or null while something required is missing. */
 export function buildInput(s: AppState): EngineInput | null {
   if (!s.plot || !s.zone || s.roads.length === 0) return null
+  // Pillar 1c: a public road through the plot blocks the result until the user says it is not public.
+  if (s.roadThrough !== null && !s.roadThroughConfirmed) return null
   return {
     plot: s.plot,
     roads: s.roads.map(({ line, width, fronting, edges }) => ({ line, width, fronting, ...(edges ? { edges } : {}) })),
@@ -253,6 +277,8 @@ export function buildInput(s: AppState): EngineInput | null {
     avgFlatSize: s.use === 'condo' ? s.avgFlatSize : null,
     unmarkedRoadNear: unmarkedRoadEdges(s).length > 0,
     // Ruling 3: edges the map shows a road along that the user confirmed are not public roads.
+    roadThroughConfirmed: s.roadThrough !== null && s.roadThroughConfirmed,
+    roadCheckPending: s.roadCheckPending,
     clearedEdges: s.clearedEdges.filter((e) => s.mapRoadEdges.includes(e) && !s.frontEdges.includes(e) && !s.sideRoads.some((r) => r.edge === e)),
   }
 }

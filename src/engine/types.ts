@@ -91,6 +91,10 @@ export interface Input {
   /** ADDED (ruling 3). Edge indices the map shows a road along that the user
    *  confirmed are not public roads. Recorded on the result. */
   clearedEdges?: number[];
+  /** ADDED (pillar 1c). The user confirmed a mapped road through the plot is not public. */
+  roadThroughConfirmed?: boolean;
+  /** ADDED (pillar 1c). The map was too far out to check for nearby roads. */
+  roadCheckPending?: boolean;
   /** ADDED (moment 1). Only the allowed space for meshRegime, shape rules switchable. */
   meshOnly?: boolean;
   meshRegime?: Regime;
@@ -166,6 +170,9 @@ export interface Output {
   origin: [number, number];
   /** ADDED. Set when compute short-circuits (LLD section 11). */
   error: EngineError | null;
+  /** ADDED (pillar 1c). Why the buildable ground is what it is: split into pieces, or used
+   *  up by the setbacks (naming which). null when there is nothing to say. */
+  footprintNote?: string | null;
   /** ADDED (moment 1). The figures of one shape step, when computed with meshOnly. */
   shape?: {
     regime: Regime;

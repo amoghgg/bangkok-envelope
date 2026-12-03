@@ -38,6 +38,7 @@ describe(`property tests over ${N} random plots`, () => {
         if (o.capacity.binding === 'FAR') expect(o.capacity.byFar, why).toBeCloseTo(lim, 6)
         if (o.capacity.binding === 'envelope') expect(o.capacity.byEnvelope, why).toBeCloseTo(lim, 6)
         // Ruling (3 Dec): A is the true maximum floor area (ties within 1 m2 go to the lower building).
+        if (o.designs.length === 1) expect(o.designs[0].goal, why).toMatch(/Only one design is shown/)
         if (o.designs.length === 2) expect(o.designs[0].gfa, why).toBeGreaterThanOrEqual(o.designs[1].gfa - 1 - 1e-6)
         for (const d of o.designs) {
           seen.designs++
