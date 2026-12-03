@@ -46,7 +46,10 @@ edge at both ends.
 | 2 | FAR cap | 8 x 1,497.3 = 11,978 m2 | 11,978.7 m2 |
 | 3 | Road setback, 8 m soi (MR55 ข้อ 41) | 6 - 8 / 2 = 2 m | 2 m |
 | 4 | Footprint after 2 m front, 3 m sides and rear | length 59.5 - 2 - 3 = 54.5 m; mean depth (23.9 + 26.3) / 2 - 3 - 3 = 19.1 m; 54.5 x 19.1 = 1,041 m2 | 1,044.2 m2 |
-| 5 | Height line at the front face; what binds | 2 x (8 + 2) = 20 m at the face; 6 floors x 1,044 = 6,265 m2 at 21 m, under the class line (9,999) and FAR (11,978), so the allowed space binds | capacity 6,256 m2, binding envelope; Design A 6 floors, 21.0 m, 6,258 m2 |
+| 5 | What stops Design A being larger (corrected 3 Dec, review 2 S10) | One more floor: 7 x 3 + 3 = 24 m >= 23, a high-rise, which a road under 10 m does not allow (MR33). A larger plate: it already fills the footprint, so it crosses the 3 m side and rear distance, and the ground it may cover is 70% x 1,497.3 = 1,048.1 m2, while 5% more than 1,044 is 1,096. FAR (11,978) is far off: A uses 52% of it | binding class; limit named: the 8 m road's class, 30% open ground, 3 m side and rear distance; allowed space (search with FAR off) 6,258 m2 = Design A, 6 floors, 21.0 m, 6,258 m2 |
+
+The old row said "capacity 6,256 m2, binding envelope": an estimate that sampled each floor plate and
+came out 3 m2 under Design A itself. It is no longer used; the allowed space is now a real search.
 
 Design B (3,957 m2, 6 floors) is shown because it differs from A by 85% more planted ground and a
 37% smaller floor plate (A/B ruling, 3 Dec).
