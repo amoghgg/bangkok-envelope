@@ -23,7 +23,7 @@ describe('the site sentence names the real limit', () => {
     const s = siteSentence(o as never, 8)!
     expect(s).not.toMatch(/setbacks and height line/)
     expect(s).toMatch(/under 23 m/)
-    expect(s).toMatch(/30% of the plot open/)
+    expect(s).toMatch(/open ground the rules require/) // rulings V3/V4: one phrase per relaxed group
   })
   it('FAR is named only when A reaches FAR within 1%', () => {
     const o = run(40, 60, 12) // the Soi 35 example: A = 19,202 = FAR
@@ -32,7 +32,8 @@ describe('the site sentence names the real limit', () => {
   })
 })
 
-describe('property: the named limit is a rule a larger variant of A breaks', () => {
+// Rulings V3/V4 (3 Dec): the limit is defined by test, not by larger variants (the earlier property here).
+describe('property: every named limit, relaxed alone, lets A grow by over 1%; nothing left out does', () => {
   it('300 random plots', () => {
     let named = 0
     for (let i = 0; i < 300; i++) {
@@ -41,15 +42,16 @@ describe('property: the named limit is a rule a larger variant of A breaks', () 
       if (!o.designs.length || !o.limit) continue
       const A = o.designs[0]
       const lim = o.limit
-      expect(lim.ruleIds.length + lim.assumptions.length, `plot ${i}: nothing named`).toBeGreaterThan(0)
-      for (const id of lim.ruleIds) {
-        expect(lim.variants.some((v) => v.fails.includes(id)), `plot ${i}: ${id} named but no variant breaks it`).toBe(true)
-        expect(A.checks.find((k) => k.ruleId === id)?.status, `plot ${i}: ${id} named but A fails it`).not.toBe('fail')
-        expect(lim.variants.every((v) => v.gfa > A.gfa || !Number.isFinite(v.gfa) || v.fails.length > 0), `plot ${i}`).toBe(true)
-      }
-      if (lim.ruleIds.includes('Z10-FAR' as never)) expect(A.gfa, `plot ${i}: FAR named below 99%`).toBeGreaterThanOrEqual(0.99 * o.capacity.byFar)
+      expect(lim.keys.length, `plot ${i}: nothing named`).toBeGreaterThan(0)
+      const gain = (k: string) => lim.effects.find((e) => e.key === k)!.gain
+      if (!lim.together) {
+        for (const k of lim.keys) expect(gain(k), `plot ${i}: ${k} named, gain ${gain(k)}`).toBeGreaterThan(0.01)
+        const roadNamed = lim.keys.some((k) => k.startsWith('road-'))
+        for (const e of lim.effects) if (!lim.keys.includes(e.key) && !(e.key === 'class' && roadNamed)) expect(e.gain, `plot ${i}: ${e.key} left out`).toBeLessThanOrEqual(0.01)
+      } else for (const e of lim.effects) expect(e.gain, `plot ${i}: together but ${e.key}`).toBeLessThanOrEqual(0.01)
+      if (lim.keys.includes('far')) expect(A.gfa, `plot ${i}: FAR named below 99%`).toBeGreaterThanOrEqual(0.99 * o.capacity.byFar)
       named++
     }
     expect(named).toBeGreaterThan(100)
-  }, 600000)
+  }, 3600000)
 })

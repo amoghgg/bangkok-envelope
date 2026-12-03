@@ -74,7 +74,7 @@ describe(`property tests over ${N} random plots`, () => {
           expect(again.designs.map((d) => d.gfa), why).toEqual(o.designs.map((d) => d.gfa))
         }
       }
-    }, 120000)
+    }, 1800000) // V3/V4: each plot now also runs the limit test (about 13 extra searches)
   }
   it('summary (the sample exercised designs and refusals)', () => {
     const line = `property: seeds ${BASE + 1}..${BASE + N}: ${seen.designs} designs on ${seen.plotsWithDesign} plots; outcomes ${JSON.stringify(seen.errors)}`

@@ -100,6 +100,8 @@ export interface Input {
   /** ADDED (moment 1). Only the allowed space for meshRegime, shape rules switchable. */
   meshOnly?: boolean;
   meshRegime?: Regime;
+  /** Ruling V3/V4: 'later' leaves the limit out; the worker sends it after the result. */
+  limits?: 'now' | 'later';
 }
 
 export interface AppliedRule {
@@ -174,7 +176,9 @@ export interface Output {
   error: EngineError | null;
   /** ADDED (group A, 3 Dec). What stops Design A from being larger: the rules two larger variants of
    *  A fail (every plate 5% larger; one more floor), and design assumptions they break. */
-  limit?: { ruleIds: RuleId[]; labels: string[]; assumptions: string[]; variants: { name: string; gfa: number; fails: RuleId[] }[] } | null;
+  limit?: LimitResult | null;
+  /** ADDED (ruling V3/V4). The worker sends the result first and the limit after it; true until then. */
+  limitPending?: boolean;
   /** ADDED (pillar 1c). Why the buildable ground is what it is: split into pieces, or used
    *  up by the setbacks (naming which). null when there is nothing to say. */
   footprintNote?: string | null;
@@ -206,3 +210,20 @@ export type EngineError =
   | 'use-out-of-scope'
   /** ADDED (ruling 3 Dec). Average flat size under parameters.minAvgFlatSize. */
   | 'flat-size-too-small';
+
+/** Ruling V3/V4 (3 Dec): one relaxation tried, and how much Design A grew with it. */
+export interface LimitEffect { key: string; ruleIds: RuleId[]; label: string; gain: number; gfa: number }
+/**
+ * Ruling V3/V4 (3 Dec): what limits the plot, by test. A rule limits it if relaxing that rule alone lets
+ * Design A grow by more than 1%. ruleIds/labels list them, most effect first; when none does,
+ * `together` is true and they hold the pair with the largest effect.
+ */
+export interface LimitResult {
+  ruleIds: RuleId[]; labels: string[]; assumptions: string[]; together: boolean;
+  /** The relaxations named, in order (most effect first): one phrase each in the sentence. */
+  keys: string[];
+  /** Every relaxation tried, most effect first (gain as a fraction of Design A). */
+  effects: LimitEffect[];
+  /** Back-compat for the earlier variant finding; empty now. */
+  variants: { name: string; gfa: number; fails: RuleId[] }[];
+}

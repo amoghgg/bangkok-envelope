@@ -1,0 +1,10 @@
+     × V3 office on an 8 m road, no station: no single rule; the road class and the office rule together
+     × V4: the 8 m road is not named, since a 10 m road allows nothing larger
+     × the 30 m road case is limited by FAR alone
+     × 20 random plots: every named rule grows A by over 1% alone, in order; none left out does
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: L.keys is not iterable
+TypeError: L.keys is not iterable
+TypeError: L.keys is not iterable
+TypeError: L.keys is not iterable
+      Tests  4 failed (4)

@@ -54,6 +54,8 @@ import type {
   DesignClass,
   EngineError,
   Input,
+  LimitEffect,
+  LimitResult,
   Output,
   Pt,
   Regime,
@@ -94,6 +96,10 @@ export interface Options {
   floorHeight?: number;
   overrun?: number;
   active?: Partial<Record<RuleId, boolean>>;
+  /** Ruling V3/V4: design assumptions switched off for a relaxation run. */
+  assumptionsOff?: string[];
+  /** Ruling V3/V4: 'later' leaves the limit out (the worker sends it after the result). Default 'now'. */
+  limits?: 'now' | 'later';
 }
 
 export interface RegimeSite {
@@ -130,6 +136,7 @@ export interface Site {
   roadJustInside: boolean;
   nearestStationM: number | null;
   zone: Input['zone'];
+  assumptionsOff: string[];
   fh: number;
   ov: number;
   ovCounts: boolean;
@@ -261,7 +268,7 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
 
   const site: Site = {
     dist, ring, plotArea, roads, frames, heightFrames, front, frontRoad, frontEdges, otherEdges, frontage,
-    use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, unmarkedRoadNear: o.unmarkedRoadNear ?? false, clearedEdges: o.clearedEdges ?? [], roadThroughConfirmed: o.roadThroughConfirmed ?? false, roadCheckPending: o.roadCheckPending ?? false, roadJustInside: o.roadJustInside ?? false, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
+    use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, unmarkedRoadNear: o.unmarkedRoadNear ?? false, clearedEdges: o.clearedEdges ?? [], roadThroughConfirmed: o.roadThroughConfirmed ?? false, roadCheckPending: o.roadCheckPending ?? false, roadJustInside: o.roadJustInside ?? false, nearestStationM: o.nearestStationM, zone, assumptionsOff: o.assumptionsOff ?? [], fh, ov, ovCounts, active, on,
     regimes, largeSkippedBy, regime,
     capacity: { byEnvelope: 0, byFar: 0, byClass: null, binding: 'FAR' },
     heightAtV, heightOf, floorsAtV, faceForFloors, faceForHeight, lineHeightOf, limitAt, toWorld: cf.toWorld, toCanon: cf.toC,
@@ -730,8 +737,9 @@ export function plateStats(floors: Design['floors']): { smallest: number; narrow
 }
 
 /** Which design assumptions a candidate breaks (both can be true). */
-function breaksAssumptions(floors: Design['floors'], height: number): { minFloorPlate: boolean; maxSlenderness: boolean } {
-  const a = designAssumptions();
+function breaksAssumptions(floors: Design['floors'], height: number, off: string[] = []): { minFloorPlate: boolean; maxSlenderness: boolean } {
+  const d = designAssumptions();
+  const a = { minFloorPlate: off.includes('minFloorPlate') ? null : d.minFloorPlate, maxSlenderness: off.includes('maxSlenderness') ? null : d.maxSlenderness };
   if (a.minFloorPlate === null && a.maxSlenderness === null) return { minFloorPlate: false, maxSlenderness: false };
   const p = plateStats(floors);
   return {
@@ -891,7 +899,7 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
       return;
     }
     // Design assumptions (not law): such a design is simply not generated.
-    const br = breaksAssumptions(floors, m.height);
+    const br = breaksAssumptions(floors, m.height, s.assumptionsOff);
     if (br.minFloorPlate) drops.minFloorPlate++;
     if (br.maxSlenderness) drops.maxSlenderness++;
     if (br.minFloorPlate || br.maxSlenderness) return;
@@ -973,6 +981,143 @@ export function limitsOf(s: Site, A: Candidate): LimitFinding {
     }
   }
   return { ruleIds: [...ids], labels: [...ids].map((i) => labels.get(i)!), assumptions: [...assumptions], variants: out };
+}
+
+/** Ruling V3/V4: Design A's floor area for these inputs (analysis and search only: no B, mesh or limit). */
+function largestA(ring: Ring, roads: Road[], o: Options): number {
+  try {
+    const s = analyse(ring, roads, o);
+    if (!s.regime.small) return 0;
+    const surv: Candidate[] = [];
+    for (const r of s.regimes) surv.push(...search(s, r).survivors);
+    return pick(surv)[0]?.m.gfa ?? 0;
+  } catch {
+    return NaN;
+  }
+}
+
+/** The fronting road widened to `w2`, its near edge kept where it is (the centreline moves outward). */
+function widened(ring: Ring, r: Road, w2: number): Road {
+  const [a, b] = r.line as [Pt, Pt];
+  const c: Pt = [ring.reduce((x, p) => x + p[0], 0) / ring.length, ring.reduce((y, p) => y + p[1], 0) / ring.length];
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  let n: Pt = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
+  if ((a[0] - c[0]) * n[0] + (a[1] - c[1]) * n[1] < 0) n = [-n[0], -n[1]];
+  const d = (w2 - r.width) / 2;
+  return { ...r, width: w2, line: [[a[0] + n[0] * d, a[1] + n[1] * d], [b[0] + n[0] * d, b[1] + n[1] * d]] as never };
+}
+
+/**
+ * Ruling V3/V4 (3 Dec): what limits the plot, by test. Each candidate is relaxed alone (the fronting road
+ * widened to the next legal threshold; each other road removed; the use rule; the class line; open
+ * ground; planted ground and the fire ring; the height line; FAR; the road setback; the boundary
+ * distances; the roof deck; each design assumption) and the search run again. A rule limits the plot if
+ * Design A then grows by more than 1%. Named most effect first. When none does, the pair with the
+ * largest joint effect among the leading candidates is named as "several rules together".
+ */
+export function limitByRelaxation(ring: Ring, roads: Road[], o: Options, s: Site, A: Candidate): LimitResult {
+  const base = A.m.gfa;
+  const on = (ids: RuleId[]) => ids.filter((id) => s.on(id));
+  const off = (ids: RuleId[]): Options => ({ ...o, limits: 'now', active: { ...(o.active ?? {}), ...Object.fromEntries(ids.map((id) => [id, false])) } });
+  type Try = { key: string; ruleIds: RuleId[]; label: string; run: () => number; opts?: Options; roads?: Road[] };
+  const tries: Try[] = [];
+  const front = roads.find((r) => r.fronting) ?? roads[0];
+  const fw = front.width;
+  const rr = paramsOf('R-33-road'), uo = paramsOf('Z10-USE-OFFICE');
+  const thresholds: { w: number; id: RuleId }[] = [
+    ...(s.on('R-33-road') ? [{ w: rr.minRoad as number, id: 'R-33-road' as RuleId }, { w: rr.minRoadOverLargeArea as number, id: 'R-33-road' as RuleId }] : []),
+    ...(s.use === 'office' && s.on('Z10-USE-OFFICE') ? [{ w: uo.minRoad as number, id: 'Z10-USE-OFFICE' as RuleId }] : []),
+  ].filter((t) => t.w > fw + 1e-9).sort((a, b) => a.w - b.w);
+  if (thresholds.length) {
+    const t = thresholds[0];
+    const rs = roads.map((r) => (r === front ? widened(ring, r, t.w) : r));
+    tries.push({ key: `road-${t.w}`, ruleIds: [t.id], label: `The ${fw} m road (a ${t.w} m road would allow more)`, run: () => largestA(ring, rs, { ...o, limits: 'now' }) });
+  }
+  roads.forEach((r, i) => {
+    if (r === front) return;
+    const rs = roads.filter((_, j) => j !== i);
+    tries.push({ key: `other-road-${i}`, ruleIds: ['ROAD-OTHER' as RuleId], label: `The height line of the ${r.width} m road along another side`, run: () => largestA(ring, rs, { ...o, limits: 'now' }) });
+  });
+  const group = (key: string, ids: RuleId[]) => { const x = on(ids); if (x.length) tries.push({ key, ruleIds: x, label: '', run: () => largestA(ring, roads, off(x)) }); };
+  group('use', ['Z10-USE-OFFICE']);
+  group('class', ['R-33-road']);
+  group('open', ['Z10-OSR', 'R-33-cl6', 'R-55-cl33', 'BMA-52-1']);
+  group('planted', ['Z10-PLANTED', 'R-33-cl3']);
+  group('height', ['R-55-cl44']);
+  group('far', ['Z10-FAR']);
+  group('road-setback', ['R-55-cl41']);
+  group('boundary', ['R-33-cl4', 'R-SMALL-SIDE', 'BMA-55']);
+  group('roof', ['R-33-roof']);
+  const da = designAssumptions();
+  for (const k of ['minFloorPlate', 'maxSlenderness'] as const) {
+    if (da[k] !== null) tries.push({ key: `assume-${k}`, ruleIds: [], label: k, run: () => largestA(ring, roads, { ...o, limits: 'now', assumptionsOff: [...(o.assumptionsOff ?? []), k] }) });
+  }
+  const effects: LimitEffect[] = tries.map((t) => {
+    const g = t.run();
+    return { key: t.key, ruleIds: t.ruleIds, label: t.label, gfa: g, gain: Number.isFinite(g) && base > 0 ? g / base - 1 : 0 };
+  }).sort((a, b) => b.gain - a.gain);
+  const labelOf = (id: RuleId, e: LimitEffect) => e.label || (A.checks.find((k) => k.ruleId === id)?.label ?? id);
+  const collect = (list: LimitEffect[]) => {
+    const ids: RuleId[] = [], labels: string[] = [], assumptions: string[] = [];
+    for (const e of list) {
+      if (e.key.startsWith('assume-')) { assumptions.push(e.label); continue; }
+      // The class line and the road widened are one limit (the road): name it once.
+      for (const id of e.ruleIds) if (!ids.includes(id)) { ids.push(id); labels.push(labelOf(id, e)); }
+    }
+    return { ids, labels, assumptions };
+  };
+  // The road widened and the class line are one limit (the road): named once, as the road.
+  const named = (list: LimitEffect[]) => {
+    const k = list.map((e) => e.key)
+    return k.some((x) => x.startsWith('road-')) ? k.filter((x) => x !== 'class') : k
+  };
+  const found = effects.filter((e) => e.gain > 0.01);
+  if (found.length) {
+    const c = collect(found);
+    return { ruleIds: c.ids, labels: c.labels, assumptions: c.assumptions, together: false, keys: named(found), effects, variants: [] };
+  }
+  // Several rules together: the pair, among the leading candidates, whose joint relaxation helps most.
+  const lead = effects.filter((e) => !e.key.startsWith('other-road') && !e.key.startsWith('road-') && !e.key.startsWith('assume-')).slice(0, 6);
+  let best: { pair: [LimitEffect, LimitEffect]; g: number } | null = null;
+  for (let i = 0; i < lead.length; i++) for (let j = i + 1; j < lead.length; j++) {
+    const g = largestA(ring, roads, off([...lead[i].ruleIds, ...lead[j].ruleIds]));
+    if (Number.isFinite(g) && (!best || g > best.g + 1e-6)) best = { pair: [lead[i], lead[j]], g };
+  }
+  const two = best && best.g > base * 1.01 ? best.pair : (effects.slice(0, 2) as [LimitEffect, LimitEffect]);
+  const c = collect(two);
+  return { ruleIds: c.ids, labels: c.labels, assumptions: c.assumptions, together: true, keys: named(two), effects, variants: [] };
+}
+
+/** The capacity with its binding read from the limit when first asked for. */
+function lazyBinding(s: Site, getLimit: () => LimitResult | null): Output['capacity'] {
+  const base = s.capacity;
+  const c = { byEnvelope: base.byEnvelope, byFar: base.byFar, byClass: base.byClass } as Output['capacity'];
+  Object.defineProperty(c, 'binding', { get: () => { const L = getLimit(); return L ? bindingOf(s, L) : base.binding; }, enumerable: true, configurable: true });
+  return c;
+}
+
+/** S5 / V3: what binds, for the capacity line, from the limit found by test. */
+function bindingOf(s: Site, limit: LimitResult): Output['capacity']['binding'] {
+  const ids = limit.ruleIds as string[];
+  if (ids[0] === 'Z10-FAR') return 'FAR';
+  if (ids[0] === 'Z10-USE-OFFICE') return 'use';
+  if (ids[0] === 'R-33-road') return s.regimes.includes('large') ? 'road' : 'class';
+  return 'envelope';
+}
+
+/** Ruling V3/V4: the limit for a result the worker already sent (same inputs, same frame). */
+export function computeLimit(input: Input): { limit: LimitResult | null; binding: Output['capacity']['binding'] | null } {
+  const open = input.plot.coordinates[0].slice(0, -1) as LngLat[];
+  const { ring } = toLocal(open);
+  const o: Options = optionsOf(input, 'now');
+  const s = analyse(ring, input.roads, o);
+  if (!s.regime.small) return { limit: null, binding: null };
+  const surv: Candidate[] = [];
+  for (const r of s.regimes) surv.push(...search(s, r).survivors);
+  const A = pick(surv)[0];
+  if (!A) return { limit: null, binding: null };
+  const limit = limitByRelaxation(ring, input.roads, o, s, A);
+  return { limit, binding: bindingOf(s, limit) };
 }
 
 /** A: most floor area. B: most planted ground within 10% of A, preferring the other regime. */
@@ -1290,16 +1435,16 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     console.warn(`engine: ${disqualified.length} candidate(s) disqualified:`, [...new Set(disqualified.map((d) => d.reason))].join(' | '));
   }
   const picked = pick(survivors);
-  // Group A: what stops Design A from being larger (two larger variants, checked).
-  const limit = picked.length ? limitsOf(s, picked[0]) : null;
-  // S5 (review 2): what binds is what stops Design A (limitsOf), not the minimum of three estimates.
-  if (limit) {
-    const ids = limit.ruleIds as string[];
-    s.capacity = { ...s.capacity, binding: ids.includes('Z10-FAR') ? 'FAR'
-      : ids.includes('Z10-USE-OFFICE') ? 'use'
-      : ids.includes('R-33-road') || ids.includes('R-CLASS-HIGH') || ids.includes('R-CLASS-XL') ? (s.regimes.includes('large') ? 'road' : 'class')
-      : 'envelope' };
-  }
+  // Ruling V3/V4: what limits the plot, by test (each rule relaxed alone). The worker asks for it
+  // 'later' and sends it after the result, so the screen is never blocked.
+  const later = o.limits === 'later';
+  // Computed on first read (the sentence, the capacity line): the extra searches are paid only by a
+  // caller that uses them. The result is the same whenever it is read.
+  let limitMemo: LimitResult | null | undefined;
+  const getLimit = (): LimitResult | null => {
+    if (limitMemo === undefined) limitMemo = picked.length && !later ? limitByRelaxation(ring, roads, o, s, picked[0]) : null;
+    return limitMemo;
+  };
   // S5 / S10 (review 2): "the allowed space" is the largest design the shape and open-ground rules allow
   // with the amount caps (FAR, the office use rule) switched off: a real search, not an estimate, so it
   // counts every road's height line, the fire ring, planted ground and the plate assumptions, and it is
@@ -1331,12 +1476,12 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   const footprintNote = pieces.count > 1
     ? `The setbacks split the buildable ground into ${pieces.count} pieces (${areaText(pieces.total)} m2 in all); designs use the largest (${areaText(s.regime[usedRegime]!.area)} m2).`
     : null;
-  return {
+  const result: EngineResult = {
     rules: appliedRules(s, bestRejected),
     footprint: s.regime.small.footprint.map(s.toWorld),
     // The allowed space of design A's class (the small class when nothing is offered).
     mesh: envelopeMesh(s, picked[0]?.regime ?? 'small'),
-    capacity: s.capacity,
+    capacity: lazyBinding(s, getLimit),
     designs,
     requestId: 0,
     origin: [0, 0],
@@ -1345,8 +1490,11 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     disqualified,
     assumptionDrops,
     footprintNote,
-    limit,
+    limit: null as LimitResult | null,
+    limitPending: later && picked.length > 0,
   };
+  Object.defineProperty(result, 'limit', { get: getLimit, enumerable: true, configurable: true });
+  return result;
 }
 
 /** Pillar 1c: which setback leaves nothing buildable, in words, with the width or depth needed. */
@@ -1369,14 +1517,20 @@ function noFootprintReason(s: Site): string {
   return `Nothing can be built: the road setback of ${n(f)} m and ${n(o)} m from the other boundaries together leave less than 36 m2. Draw a deeper or wider plot.`;
 }
 
+/** The engine options for an input (shared by compute and computeLimit, so both see the same plot). */
+function optionsOf(input: Input, limits: 'now' | 'later'): Options {
+  return {
+    use: input.use, units: input.units, avgFlatSize: input.avgFlatSize ?? null, unmarkedRoadNear: input.unmarkedRoadNear ?? false, clearedEdges: input.clearedEdges ?? [], roadThroughConfirmed: input.roadThroughConfirmed ?? false, roadCheckPending: input.roadCheckPending ?? false, roadJustInside: input.roadJustInside ?? false, nearestStationM: input.nearestStationM, zone: input.zone,
+    floorHeight: input.floorHeight, overrun: input.overrun, active: input.active,
+    meshOnly: input.meshOnly, meshRegime: input.meshRegime, limits,
+  };
+}
+
 /** LLD compute(input): the drawn plot in lng/lat, roads already in the same local frame. */
 export function compute(input: Input): EngineResult {
   const open = input.plot.coordinates[0].slice(0, -1) as LngLat[];
   const { ring, origin } = toLocal(open);
-  const out = computeLocal(ring, input.roads, {
-    use: input.use, units: input.units, avgFlatSize: input.avgFlatSize ?? null, unmarkedRoadNear: input.unmarkedRoadNear ?? false, clearedEdges: input.clearedEdges ?? [], roadThroughConfirmed: input.roadThroughConfirmed ?? false, roadCheckPending: input.roadCheckPending ?? false, roadJustInside: input.roadJustInside ?? false, nearestStationM: input.nearestStationM, zone: input.zone,
-    floorHeight: input.floorHeight, overrun: input.overrun, active: input.active,
-    meshOnly: input.meshOnly, meshRegime: input.meshRegime,
-  });
-  return { ...out, origin };
+  const out = computeLocal(ring, input.roads, optionsOf(input, input.limits ?? 'now'));
+  // Object.assign keeps the lazy limit (a spread would compute it here).
+  return Object.assign(out, { origin });
 }

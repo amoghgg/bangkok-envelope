@@ -24,8 +24,9 @@ describe('the plot sentence names what limits it', () => {
   })
   it('the office rule', () => {
     const s = siteSentence(run(40, 60, 10, 'office', 1100), 10)!
-    // Group A: a larger office breaks the office rule, and one more floor the height line.
-    expect(s).toBe('This plot is limited by the office rule (an office over 10,000 m2 needs a 12 m road or a station within 500 m, and this plot has neither) and the height line (at most twice the distance to the far side of the road): Design A, 9,999 m2, is the largest design that keeps to them.')
+    // Rulings V3/V4: relaxing the office rule alone (or its 12 m road) lets A grow; the height line alone
+    // does not (the office rule still caps it), so it is not named.
+    expect(s).toBe('This plot is limited by the office rule (an office over 10,000 m2 needs a 12 m road or a station within 500 m, and this plot has neither): Design A, 9,999 m2, is the largest design that keeps to it.')
   })
   it('a plot with no ground to build on says so', () => {
     const o = run(6, 30, 8) // C11: one message, the engine's reason with the real minimum width

@@ -136,7 +136,7 @@ const join = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1
 
 export function siteSentence(
   out: { error: string | null; capacity: { byEnvelope: number; byFar: number; byClass: number | null; binding: 'FAR' | 'envelope' | 'class' | 'road' | 'use' };
-    designs?: { gfa: number }[]; limit?: { ruleIds: string[]; labels: string[]; assumptions: string[] } | null },
+    designs?: { gfa: number }[]; limit?: { ruleIds: string[]; labels: string[]; assumptions: string[]; together?: boolean; keys?: string[]; effects?: { key: string; label: string; gain: number; ruleIds?: string[] }[] } | null; limitPending?: boolean },
   roadWidth: number,
   far = paramsOf('Z10-FAR').far as number,
 ): string | null {
@@ -144,22 +144,59 @@ export function siteSentence(
   if (out.error === 'no-footprint') return (out as { footprintNote?: string }).footprintNote ?? 'Nothing can be built on this plot: the road setback and the boundary distances leave no ground.';
   if (out.error === 'no-legal-design') return assumptionEmptySentence(out as never) ?? 'Nothing can be built on this plot: no design passes every rule.';
   if (out.error) return null;
-  // Group A: name what stops Design A from being larger (the rules a larger variant breaks).
+  // Ruling V3/V4: the limit is found by test (each rule relaxed alone) and comes after the result.
   const A = out.designs?.[0]
+  if (A && out.limitPending && !out.limit) return `Design A has ${areaText(A.gfa)} m2 of floor area. Working out which rules limit this plot…`
   if (A && out.limit && out.limit.ruleIds.length + out.limit.assumptions.length > 0) {
-    const order = ['R-33-road', 'R-CLASS-HIGH', 'R-CLASS-XL', 'Z10-FAR']
-    const ids = [...out.limit.ruleIds].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99))
-    // The boundary-distance rules read as one limit.
-    const SETBACK = ['R-55-cl41', 'R-33-cl4', 'R-SMALL-SIDE', 'BMA-55']
-    const sb = ids.filter((id) => SETBACK.includes(id))
-    const phrases = [...new Set(ids.map((id) => (SETBACK.includes(id) && sb.length > 1 ? 'the distances the building must keep from the boundaries' : limitPhrase(id, out.limit!.labels[out.limit!.ruleIds.indexOf(id)], roadWidth, far, out.capacity.byFar))))]
-    for (const a of out.limit.assumptions) phrases.push(ASSUMPTION_PHRASE[a]?.() ?? a)
+    // Ruling V3/V4: one phrase per relaxation that made a difference, most effect first.
+    const L = out.limit
+    const ids = [...L.ruleIds]
+    const effectOf = (k: string) => L.effects?.find((e) => e.key === k)
+    const phraseOf = (k: string): string => {
+      if (k.startsWith('road-')) {
+        const e = effectOf(k)!, w2 = Number(k.slice(5))
+        // The office rule's road (12 m) is the office rule.
+        if (e.ruleIds?.[0] === 'Z10-USE-OFFICE') return limitPhrase('Z10-USE-OFFICE', '', roadWidth, far, out.capacity.byFar)
+        const an = /^(8|11|18)(\D|$)/.test(String(w2)) ? 'an' : 'a'
+        const more = `${an} ${text(w2, 1)} m road would allow ${Math.round(e.gain * 100)}% more`
+        const r = paramsOf('R-33-road')
+        return roadWidth < (r.minRoad as number)
+          ? `its ${text(roadWidth, 1)} m road (on a road under ${text(r.minRoad as number, 1)} m a building must stay under ${text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1)} m and under ${text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)} m2; ${more})`
+          : `the ${text(roadWidth, 1)} m road's width (${more})`
+      }
+      if (k.startsWith('other-road-')) { const l = effectOf(k)?.label ?? 'another road'; return l.charAt(0).toLowerCase() + l.slice(1) }
+      if (k.startsWith('assume-')) return ASSUMPTION_PHRASE[k.slice(7)]?.() ?? k
+      const P: Record<string, () => string> = {
+        use: () => limitPhrase('Z10-USE-OFFICE', '', roadWidth, far, out.capacity.byFar),
+        class: () => limitPhrase('R-33-road', '', roadWidth, far, out.capacity.byFar),
+        open: () => 'the open ground the rules require',
+        planted: () => 'the planted ground the open space must include (with the fire-road ring kept clear of it)',
+        height: () => limitPhrase('R-55-cl44', '', roadWidth, far, out.capacity.byFar),
+        far: () => limitPhrase('Z10-FAR', '', roadWidth, far, out.capacity.byFar),
+        'road-setback': () => 'the road setback',
+        boundary: () => 'the distances the building must keep from the boundaries',
+        roof: () => 'the clear roof deck a high-rise needs',
+      }
+      return P[k]?.() ?? k
+    }
+    const phrases = L.keys ? [...new Set(L.keys.map(phraseOf))] : (() => {
+      // Results made before the ruling (no keys): one phrase per rule.
+      const SETBACK = ['R-55-cl41', 'R-33-cl4', 'R-SMALL-SIDE', 'BMA-55']
+      const sb = ids.filter((id) => SETBACK.includes(id))
+      const ps = [...new Set(ids.map((id) => (SETBACK.includes(id) && sb.length > 1 ? 'the distances the building must keep from the boundaries' : limitPhrase(id, L.labels[L.ruleIds.indexOf(id)], roadWidth, far, out.capacity.byFar))))]
+      for (const a of L.assumptions) ps.push(ASSUMPTION_PHRASE[a]?.() ?? a)
+      return ps
+    })()
+    if (out.limit.together) {
+      return `This plot is limited by several rules together: relaxing any one of them alone lets Design A grow by 1% or less. The two with the largest effect are ${join(phrases)}. Design A, ${areaText(A.gfa)} m2, is the largest design that keeps to all of them.`
+    }
     // FAR reached (the engine names it only within 1%): it is the cap, whatever else a larger variant breaks.
-    if (ids.includes('Z10-FAR')) {
+    if (ids[0] === 'Z10-FAR') {
       return `This plot is limited by its floor area ratio: FAR ${text(far, 2)} allows at most ${areaText(out.capacity.byFar)} m2 of floor area; Design A has ${areaText(A.gfa)} m2.`
     }
     const r = paramsOf('R-33-road')
-    if (ids.length === 1 && ids[0] === 'R-33-road' && !out.limit.assumptions.length && roadWidth < (r.minRoad as number)) {
+    const roadOnly = L.keys && L.keys.length === 1 && (L.keys[0] === 'class' || (L.keys[0].startsWith('road-') && effectOf(L.keys[0])?.ruleIds?.[0] === 'R-33-road'))
+    if (!L.together && roadOnly && roadWidth < (r.minRoad as number)) {
       const hi = text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1), xl = text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)
       return `This plot is limited by its ${text(roadWidth, 1)} m road: on a road under ${text(r.minRoad as number, 1)} m a building must stay under ${hi} m and under ${xl} m2, and Design A, ${areaText(A.gfa)} m2, is the largest design that does.`
     }

@@ -13,6 +13,8 @@ export type ToWorker = { type: 'compute'; requestId: number; input: EngineInput 
 export type FromWorker =
   | { type: 'result'; requestId: number; output: EngineOutput }
   | { type: 'error'; requestId: number; message: string }
+  /** Ruling V3/V4: the limit, sent after the result for the same request. */
+  | { type: 'limit'; requestId: number; limit: EngineOutput['limit']; binding: EngineOutput['capacity']['binding'] | null }
 
 /** The slice of Worker the client uses; lets tests pass a fake. */
 export interface WorkerLike {
@@ -32,6 +34,7 @@ export function createEngineClient(
   worker: WorkerLike,
   onResult: (output: EngineOutput) => void,
   onError: (message: string, requestId: number) => void = () => {},
+  onLimit: (requestId: number, limit: EngineOutput['limit'], binding: EngineOutput['capacity']['binding'] | null) => void = () => {},
 ): EngineClient {
   let counter = 0
   worker.onmessage = (ev: MessageEvent) => {
@@ -39,6 +42,7 @@ export function createEngineClient(
     if (!msg || msg.requestId !== counter) return // stale: a newer request was sent
     if (msg.type === 'result') onResult({ ...msg.output, requestId: msg.requestId })
     else if (msg.type === 'error') onError(msg.message, msg.requestId)
+    else if (msg.type === 'limit') onLimit(msg.requestId, msg.limit, msg.binding)
   }
   return {
     compute(input) {

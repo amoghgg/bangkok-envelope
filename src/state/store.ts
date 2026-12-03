@@ -474,6 +474,12 @@ export function connectEngine(): () => void {
       useStore.setState({ output, status: 'idle', shownDesign: shown })
     },
     (message) => useStore.setState({ status: 'error', message: `The engine failed: ${message}` }),
+    // Ruling V3/V4: the limit arrives after the result; it fills in the sentence and the capacity line.
+    (requestId, limit, binding) => {
+      const out = useStore.getState().output
+      if (!out || out.requestId !== requestId) return
+      useStore.setState({ output: { ...out, limit, limitPending: false, capacity: binding ? { ...out.capacity, binding } : out.capacity } })
+    },
   )
 
   let frame = 0
