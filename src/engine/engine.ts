@@ -979,6 +979,8 @@ export interface Rejected {
   regime: Regime;
   gfa: number;
   height: number;
+  /** Spaces provided inside the design and spaces required (ruling 3). */
+  parking: { provided: number; required: number };
   checks: Check[];
 }
 
@@ -1097,7 +1099,7 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     requestId: 0,
     origin: [0, 0],
     error: designs.length ? null : 'no-legal-design',
-    rejected: bestRejected ? { regime: bestRejected.regime, gfa: bestRejected.m.gfa, height: bestRejected.m.height, checks: bestRejected.checks } : null,
+    rejected: bestRejected ? { regime: bestRejected.regime, gfa: bestRejected.m.gfa, height: bestRejected.m.height, parking: { provided: bestRejected.m.parking.provided, required: bestRejected.m.parking.required }, checks: bestRejected.checks } : null,
     disqualified,
     assumptionDrops,
   };
