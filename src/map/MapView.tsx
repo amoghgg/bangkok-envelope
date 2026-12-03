@@ -12,7 +12,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { createDraw, type DrawControl } from './draw'
 import { useStore, type AppState } from '../state/store'
 import { toLngLat, toLocal } from '../state/localFrame'
-import { edgesNearLines } from '../state/roadsNear'
+import { edgesNearLines, canBePublicRoad } from '../state/roadsNear'
 import { unmarkedRoadEdges } from '../state/store'
 import polygonClipping from 'polygon-clipping'
 import { createEnvelopeOverlay, type EnvelopeOverlay } from './envelopeLayer'
@@ -178,8 +178,7 @@ function detectMapRoads(map: MlMap, ring: [number, number][]): number[] {
   if (!src) return []
   const lines: [number, number][][] = []
   for (const f of map.querySourceFeatures(src, { sourceLayer: 'transportation' })) {
-    const cls = String(f.properties?.class ?? '')
-    if (['path', 'track', 'rail', 'transit', 'ferry', 'aerialway', 'pier'].includes(cls)) continue
+    if (!canBePublicRoad(f.properties)) continue // ruling 3: public-road classes only
     const g = f.geometry
     if (g.type === 'LineString') lines.push(g.coordinates as [number, number][])
     else if (g.type === 'MultiLineString') for (const c of g.coordinates) lines.push(c as [number, number][])

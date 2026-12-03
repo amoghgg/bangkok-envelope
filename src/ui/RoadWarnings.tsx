@@ -6,9 +6,9 @@ export function RoadWarnings({ edges, onMark, onClear }: { edges: number[]; onMa
     <div role="alert" style={{ color: '#8a5a00', marginTop: 6 }}>
       {edges.map((e) => (
         <p key={e} style={{ margin: '0 0 4px' }}>
-          The map shows a road along edge {e + 1} (dashed amber). The height check needs review until you mark it or confirm there is no public road there.{' '}
+          The map shows a road along edge {e + 1} (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road.{' '}
           <button type="button" onClick={() => onMark(e)}>Mark as road</button>{' '}
-          <button type="button" onClick={() => onClear(e)}>No public road here</button>
+          <button type="button" onClick={() => onClear(e)}>Not a public road</button>
         </p>
       ))}
     </div>

@@ -38,3 +38,22 @@ export function edgesNearLines(ring: P[], lines: P[][], tol = 12): number[] {
   }
   return out
 }
+
+/**
+ * Ruling 3 (3 Dec): only OpenMapTiles `transportation` classes that can be a public
+ * road trigger the near-road warning. `service` is included: in Bangkok many public
+ * sois are mapped as service ways, and "Not a public road" clears a false one.
+ * A way tagged access=no or access=private is excluded whatever its class.
+ */
+export const PUBLIC_ROAD_CLASSES = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service'] as const
+export const NOT_PUBLIC_ROAD_CLASSES = [
+  'path', 'track', 'raceway', 'busway', 'bus_guideway', 'rail', 'transit', 'ferry', 'aerialway', 'pier',
+  'motorway_construction', 'trunk_construction', 'primary_construction', 'secondary_construction',
+  'tertiary_construction', 'minor_construction', 'service_construction', 'path_construction', 'track_construction',
+] as const
+export function canBePublicRoad(props: Record<string, unknown> | null | undefined): boolean {
+  const cls = String(props?.class ?? '')
+  const access = String(props?.access ?? '')
+  if (access === 'no' || access === 'private') return false
+  return (PUBLIC_ROAD_CLASSES as readonly string[]).includes(cls)
+}

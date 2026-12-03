@@ -1,0 +1,12 @@
+# Ruling 3, tests written first
+     × includes the road classes and service ways with no private access
+     × excludes paths, tracks, rail, ferries, piers, construction and ways marked private or no access
+     × each warning carries the control
+     × using it clears the warning and the result records "confirmed by user"
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: canBePublicRoad is not a function
+TypeError: canBePublicRoad is not a function
+AssertionError: expected '<div role="alert" style="color:#8a5a0…' to match /Not a public road/
+AssertionError: expected undefined to deeply equal [ 2 ]
+      Tests  4 failed (4)
+# After: 4 passed; full suite 369 passed, 2 skipped.

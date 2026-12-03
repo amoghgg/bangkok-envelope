@@ -241,6 +241,8 @@ export function buildInput(s: AppState): EngineInput | null {
     // Average flat size is a condo input (block 3, 3 Dec); other uses send none.
     avgFlatSize: s.use === 'condo' ? s.avgFlatSize : null,
     unmarkedRoadNear: unmarkedRoadEdges(s).length > 0,
+    // Ruling 3: edges the map shows a road along that the user confirmed are not public roads.
+    clearedEdges: s.clearedEdges.filter((e) => s.mapRoadEdges.includes(e) && !s.frontEdges.includes(e) && !s.sideRoads.some((r) => r.edge === e)),
   }
 }
 

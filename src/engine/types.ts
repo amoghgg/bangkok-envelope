@@ -88,6 +88,9 @@ export interface Input {
   /** ADDED (decision 1). The map tiles show a road near a plot edge the user has
    *  neither marked as a road nor cleared. The height check then needs review. */
   unmarkedRoadNear?: boolean;
+  /** ADDED (ruling 3). Edge indices the map shows a road along that the user
+   *  confirmed are not public roads. Recorded on the result. */
+  clearedEdges?: number[];
 }
 
 export interface AppliedRule {
