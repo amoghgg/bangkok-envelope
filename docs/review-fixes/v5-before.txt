@@ -1,0 +1,66 @@
+golden A
+  A: 19199.94 m2, 20F, 63.0 m
+  named: far | rules Z10-FAR
+  effects: far 1.1%, planted 0.0%
+  allowed space: 19404.0 m2, binding FAR
+  sentence: This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m2 of floor area; Design A has 19,199 m2.
+golden B
+  A: 9998.95 m2, 6F, 21.0 m
+  named: road-10 | rules R-33-road
+  effects: road-10 82.3%, class 70.8%
+  allowed space: 9998.9 m2, binding class
+  sentence: This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m2, and Design A, 9,998 m2, is the largest design this search found that does.
+golden C-height
+  A: 9998.95 m2, 6F, 21.0 m
+  named: road-10 | rules R-33-road
+  effects: road-10 82.3%, class 70.8%
+  allowed space: 9998.9 m2, binding class
+  sentence: This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m2, and Design A, 9,998 m2, is the largest design this search found that does.
+golden C-area
+  A: 9998.94 m2, 5F, 18.0 m
+  named: road-10 | rules R-33-road
+  effects: road-10 180.0%, class 180.0%, open 0.0%, boundary 0.0%
+  allowed space: 9999.0 m2, binding class
+  sentence: This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m2, and Design A, 9,998 m2, is the largest design this search found that does.
+golden D-no-station
+  A: 9999.94 m2, 9F, 30.0 m
+  named: road-12, use | rules Z10-USE-OFFICE
+  effects: road-12 92.0%, use 82.3%, boundary 0.0%, planted 0.0%
+  allowed space: 18228.0 m2, binding use
+  sentence: This plot is limited by the office rule (an office over 10,000 m2 needs a 12 m road or a station within 500 m, and this plot has neither): Design A, 9,999 m2, is the largest design this search found that keeps to it.
+golden D-station
+  A: 18228.00 m2, 21F, 66.0 m
+  named: boundary, road-12, planted | rules R-33-cl4, R-SMALL-SIDE, BMA-55, Z10-USE-OFFICE, Z10-PLANTED, R-33-cl3
+  effects: boundary 5.3%, road-12 5.3%, planted 5.3%
+  allowed space: 18228.0 m2, binding envelope
+  sentence: This plot is limited by the distances the building must keep from the boundaries, the office rule (an office over 10,000 m2 needs a 12 m road or a station within 500 m, and this plot has neither) and the planted ground the open space must include (with the fire-road ring kept clear of it): Design A, 18,228 m2, is the largest design this search found that keeps to them.
+golden E
+  A: 19199.94 m2, 20F, 63.0 m
+  named: far | rules Z10-FAR
+  effects: far 1.1%, planted 0.0%
+  allowed space: 19404.0 m2, binding FAR
+  sentence: This plot is limited by its floor area ratio: FAR 8 allows at most 19,200 m2 of floor area; Design A has 19,199 m2.
+preset soi35-8
+  A: 9998.95 m2, 6F, 21.0 m
+  named: road-10 | rules R-33-road
+  effects: road-10 82.3%, class 70.9%, boundary 0.0%
+  allowed space: 9998.9 m2, binding class
+  sentence: This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m2, and Design A, 9,998 m2, is the largest design this search found that does.
+preset soi35-12
+  A: 19202.74 m2, 20F, 63.0 m
+  named: far | rules Z10-FAR
+  effects: far 1.1%
+  allowed space: 19409.1 m2, binding FAR
+  sentence: This plot is limited by its floor area ratio: FAR 8 allows at most 19,202 m2 of floor area; Design A has 19,202 m2.
+preset soi39-alongside
+  A: 6258.81 m2, 6F, 21.0 m
+  named: road-10 | rules R-33-road
+  effects: road-10 32.1%, class 23.4%
+  allowed space: 6258.8 m2, binding class
+  sentence: This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m2, and Design A, 6,258 m2, is the largest design this search found that does.
+preset narrow-lot
+  A: none
+  named: -
+  effects: -
+  allowed space: 0.0 m2, binding envelope
+  sentence: Nothing can be built: keeping 3 m from each side boundary leaves no ground. With 25 m of depth left after the road setback and the rear distance, the plot needs to be at least 7.5 m wide for the smallest footprint the tool models (36 m2). Draw a wider plot.

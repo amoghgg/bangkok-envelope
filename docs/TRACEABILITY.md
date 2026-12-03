@@ -15,6 +15,11 @@ from rules.json (commit after f55307b).
 0.01% of a finer search, 15 more than 2% smaller, worst 19.4% smaller (a lower bound). Source:
 docs/review-fixes/finer-search-200.jsonl (seeds 900000 to 900199, commit fbe7258 on finer-search-200).
 
+**The limit sentence (what limits this plot):** evidence is src/engine/__tests__/adversarial/fourth-pass.test.ts
+(the reviewer relaxes each rule itself, on fixed plots) and src/engine/__tests__/rule-off-audit.test.ts (every
+rule's off state). src/engine/__tests__/limit.test.ts is kept but is not evidence for the sentence: it reads the
+engine's own gains back (review 4, docs/review/limit-test-4.md).
+
 **Tool limits, not law (flagged; not in rules.json):**
 
 | Number | Where | What it is |

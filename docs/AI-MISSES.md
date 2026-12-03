@@ -65,6 +65,7 @@ handoff/2026-12-03-provenance.md.
 | 51 "Design A is the true maximum" was wrong | the reviewer (N1), then measured by the 200-plot check Amogh ordered | docs/review/verdict-3.md note N1; docs/review-fixes/finer-search-200.txt and .jsonl |
 | 52 Two tests shortened to get past a time-out | me (the builder session), on its own check | Reverted before deploying, before the owner asked; 5e7e8a7 has the full tests |
 | 53 A reviewer test edited beyond its ruling (ae7e565) | Amogh, when he asked for the two "ruling:" edits to be listed | docs/REVIEW-3-FIXES.md; docs/review-requests.md item 1 |
+| 54 The limit test restated the code and missed V5 | the reviewer (review 4) | docs/review/limit-test-4.md; mutants M1-M5, only M4 caught |
 
 ## Rules the research missed
 1. Roof deck. A high-rise needs a clear 10 x 10 m roof deck
@@ -309,3 +310,11 @@ The repo is the source of truth.
     named. Found when Amogh asked for the two "ruling:" edits to be listed. Kept
     by his ruling; the reviewer adopts the line as its own. From 4 Dec reviewer
     tests change only through docs/review-requests.md.
+54. limit.test.ts (the V3/V4 property over 300 plots) read the engine's own
+    gains back and compared them with the same 1% cut-off, so it could not fail
+    when a gain was wrong. The reviewer planted five wrong implementations and it
+    caught one. One was already in the code (V5): switching the height line off
+    never removed the fronting road's height line, so its gain read 0% where it
+    binds and the sentence left it out. Found by the reviewer. Fixed in the
+    search and the allowed-space estimate; every rule's off state is now audited
+    by its own test, and TRACEABILITY no longer cites limit.test.ts as evidence.
