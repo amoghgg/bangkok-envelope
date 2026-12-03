@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
-import { connectEngine, useStore, unmarkedRoadEdges } from './state/store'
+import { connectEngine, useStore, unmarkedRoadEdges, type AppState } from './state/store'
+import { useShallow } from 'zustand/react/shallow'
 import { capacitySentence } from './engine/display'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings } from './ui/RoadWarnings'
@@ -37,7 +38,8 @@ export default function App() {
   const zone = useStore((s) => s.zone)
   const sideRoads = useStore((s) => s.sideRoads)
   const pickMode = useStore((s) => s.pickMode)
-  const flagged = useStore((s) => unmarkedRoadEdges(s).filter((e) => !s.sideRoads.some((r) => r.edge === e)))
+  // useShallow: the selector builds a new array; without it zustand re-renders forever (React #185).
+  const flagged = useStore(useShallow((s: AppState) => unmarkedRoadEdges(s).filter((e) => !s.sideRoads.some((r) => r.edge === e))))
   const [isTop, setIsTop] = useState(true)
 
   useEffect(() => (drawReady ? camera.onPitch(setIsTop) : undefined), [drawReady])
