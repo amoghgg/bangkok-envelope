@@ -262,8 +262,8 @@ Two numbering schemes appear in the sources: the night decisions (NIGHT-REPORT.m
   mapped road near an unmarked edge raises a warning and sets the height check to
   "needs review" until the user marks it or clears it as "not a public road"
   (85ee153).
-- **Reasons:** (c) is never more generous than the law. It is stricter than the law
-  where the nearest road is not the lowest (CHALLENGE.md F.25).
+- **Reasons:** (c) is meant not to exceed the law's limit, on the tool's reading. It is
+  stricter than the law where the nearest road is not the lowest (CHALLENGE.md F.25).
 - **Consequences:** review finding F2 (a lane behind the plot never reached the height
   line through the app) was fixed by letting the user mark more roads.
 - **Who decided:** AI proposal, overruled (AI-MISSES 12); the warning flow is Amogh's
@@ -278,7 +278,8 @@ Two numbering schemes appear in the sources: the night decisions (NIGHT-REPORT.m
 - **Options considered:** (a) block with "not supported yet"; (b) compute with the
   lowest limit and mark the height check "needs review".
 - **Decision:** (b). The height row reads "needs review: clauses 45 and 46 may allow more".
-- **Reasons:** the answer is never above the law, and the user still gets a result.
+- **Reasons:** the lowest limit is meant not to exceed what the law allows, on the tool's
+  reading, and the user still gets a result.
 - **Consequences:** the review test M5 that expected a block was rewritten under the
   ruling (REVIEW-FIXES.md, rulings table).
 - **Who decided:** Amogh (ruling 1, 3 Dec). The AI design and the review test had
@@ -295,7 +296,8 @@ Two numbering schemes appear in the sources: the night decisions (NIGHT-REPORT.m
 - **Options considered:** (a) sum of edge lengths; (b) the chord between the ends of
   the grouped edges, one function for store and engine.
 - **Decision:** (b). `src/engine/frontage.ts`.
-- **Reasons:** never more than the distance actually along the road; one definition.
+- **Reasons:** a chord is no longer than the plot's extent along the road line; one
+  definition for store and engine.
 - **Consequences:** a curved road has to be drawn as several near-straight edges
   (STATUS.md, EDGE-CASES rows left).
 - **Who decided:** Amogh (decision 3 of the review round).
