@@ -49,3 +49,16 @@ export function trustOf(id: string): Trust {
   const st = ledger.rules.find((r) => r.id === id)?.status
   return st === 'CHECKED' ? 'checked' : st === 'MANUAL' ? 'review' : 'assumed'
 }
+
+/** S1 (review 2): the card verdict. "Passes every" only when every check is pass; needs-review
+ *  items are counted and named; a fail or a switched-off rule is never called a pass. */
+export function verdictText<C extends { status: string; label: string }>(checks: C[], name: (c: C) => string = (c) => c.label): { head: string; items: string[] } {
+  const by = (s: string) => checks.filter((c) => c.status === s)
+  const fail = by('fail'), off = by('off'), manual = by('manual')
+  const items = [...new Set(manual.map(name))]
+  if (fail.length) return { head: `${fail.length} check${fail.length === 1 ? ' fails' : 's fail'}: not a legal design.`, items: [] }
+  if (off.length) return { head: 'Checked with rules switched off: not an overall pass.', items: [] }
+  if (!manual.length) return { head: 'Passes every modelled rule.', items: [] }
+  const n = items.length
+  return { head: `No rule fails; ${n} item${n === 1 ? ' needs' : 's need'} a person to confirm.`, items }
+}

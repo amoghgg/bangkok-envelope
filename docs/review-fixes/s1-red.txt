@@ -1,0 +1,10 @@
+     × all pass: "Passes every modelled rule"
+     × needs review present: never "passes every"; counts and lists them
+     × a fail or a switched-off rule: no verdict of passing
+     × a real design with needs-review checks is not headlined "passes every"
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: verdictText is not a function
+TypeError: verdictText is not a function
+TypeError: verdictText is not a function
+AssertionError: expected '<div role="radiogroup" aria-label="De…' not to match /passes every/i
+      Tests  4 failed (4)

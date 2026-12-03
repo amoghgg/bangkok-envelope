@@ -6,7 +6,7 @@ import { ledger, parameterDefaults } from '../rules/schema'
 import { paramsOf } from '../engine/formulas'
 import { rowValues } from './format'
 import { heightText } from '../engine/display'
-import { pretty, area, gloss, groupOf, GROUP_ORDER, GROUP_HINT, trustOf, TRUST, metreText } from './text'
+import { pretty, area, gloss, groupOf, GROUP_ORDER, GROUP_HINT, trustOf, TRUST, metreText, verdictText } from './text'
 
 type Design = EngineOutput['designs'][number]
 
@@ -144,7 +144,7 @@ export function DesignPicker({ designs, shown, onShow, drops, loneNote, hidden }
         for (const k of d.checks) c[k.status]++
         const off = new Set(d.checks.filter((k) => k.status === 'off').map((k) => k.ruleId)).size
         const why = d.id === 'B' ? /Shown because it differs from A by ([^.]*)\./.exec(d.goal)?.[1] : null
-        const allPass = c.fail === 0 && off === 0
+        const verdict = verdictText(d.checks, (k) => ledger.rules.find((r) => r.id === k.ruleId)?.name ?? k.label)
         return (
           <button key={d.id} role="radio" aria-checked={d.id === shown} type="button" className="card" onClick={() => onShow(d.id)}>
             <span className="head"><span className="sw" style={{ background: COLOR[d.id] }} />Design {d.id}<span className="faint" style={{ fontWeight: 400 }}>{d.id === 'A' ? 'most floor area' : 'an alternative'}</span></span>
@@ -161,7 +161,7 @@ export function DesignPicker({ designs, shown, onShow, drops, loneNote, hidden }
               ))}
             </span>
             {off > 0 && <span className="offnote">Checked with {off} rule{off === 1 ? '' : 's'} switched off: not an overall pass.</span>}
-            {allPass && <span className="why">Passes every modelled rule; {c.manual > 0 ? `${c.manual} need a person to check. ` : ''}<a href="#method">what is not modelled</a>.</span>}
+            {off === 0 && <span className="why">{verdict.head}{verdict.items.length > 0 && <> To confirm: {verdict.items.map(pretty).join('; ')}.</>} <a href="#method">What is not modelled</a>.</span>}
             {why && <span className="why">Shown because it differs from A by {pretty(why)}.</span>}
             {plates && <span className="why">{pretty(plates)}</span>}
             {d.flats.count !== null && <span className="why">{d.flats.count} flats</span>}
