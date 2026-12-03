@@ -1,0 +1,4 @@
+     × floor area, floors, height and class each map to a row the design has 3ms
+     × each figure and each count is a button that opens its working 11ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed (2)

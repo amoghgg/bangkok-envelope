@@ -1,5 +1,6 @@
 // Pillar 2 (3 Dec): design cards and grouped check rows (docs/DESIGN.md). Status is always an icon,
 // a word and a colour. Rows are one line each; open one for measured, limit, working, source and trust.
+import type React from 'react'
 import type { Check, DesignClass, RuleId } from '../state/engineClient'
 import type { EngineOutput } from '../state/engineClient'
 import { ledger, parameterDefaults } from '../rules/schema'
@@ -62,7 +63,7 @@ function Row({ k }: { k: Check }) {
   const unit = pretty(`1 ${k.unit}`).slice(1)
   const valText = v.measured === '-' ? '' : `${v.measured}${k.limit === null ? '' : ` ${cmpText(k.compare)} ${v.limit}`}${unit}`
   return (
-    <details className={`row${k.status === 'off' ? ' off' : ''}`} data-rule={k.ruleId}>
+    <details className={`row${k.status === 'off' ? ' off' : ''}`} data-rule={k.ruleId} data-status={k.status}>
       <summary>
         <StatusMark s={k.status} />
         <span>{name}{k.assumes && <span className="xs muted" style={{ display: 'block' }}>assumes {pretty(k.assumes)}</span>}</span>
@@ -113,6 +114,27 @@ export function plateAssumptionText(drops?: { minFloorPlate: number; maxSlendern
 
 const COLOR = { A: 'var(--design-a)', B: 'var(--design-b)' } as const
 
+/** C10: the check row that holds the working of a card figure. */
+export function workingFor(d: Design, k: 'area' | 'floors' | 'height' | 'class'): RuleId {
+  const has = (id: string) => d.checks.some((c) => c.ruleId === id)
+  if (k === 'area') return 'Z10-FAR'
+  if (k === 'class') return (d.cls.highRise || d.cls.extraLarge) && has('R-33-road') ? 'R-33-road' : 'R-CLASS-HIGH'
+  return 'R-55-cl44' // floors x floor height + overrun = the height the height line checks
+}
+
+/** C10: open a check row (by rule, or the first with a status) below the cards, scroll to it and focus it. */
+export function openWorking(sel: { rule?: string; status?: string }) {
+  if (typeof document === 'undefined') return
+  setTimeout(() => {
+    const list = document.querySelector('section[aria-label="Checks for this design"]')
+    const row = list?.querySelector<HTMLDetailsElement>(sel.rule ? `details[data-rule="${sel.rule}"]` : `details[data-status="${sel.status}"]`)
+    if (!row) { list?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return }
+    row.open = true
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    row.querySelector('summary')?.focus({ preventScroll: true })
+  }, 50)
+}
+
 /** One bar per floor, width by plate area; parking drawn as the lowest floors' share. */
 function Stack({ d }: { d: Design }) {
   const plates = d.floors.map((f) => Math.abs(f.ring.reduce((s, p, i, r) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0)))
@@ -124,6 +146,15 @@ function Stack({ d }: { d: Design }) {
         <i key={i} style={{ width: `${Math.max(20, (plates[i] / max) * 100)}%`, background: i < parkingFloors ? 'var(--parking)' : COLOR[d.id] }} />
       ))}
     </span>
+  )
+}
+
+/** C10: a card figure; a click shows that design and opens the check row with its working. */
+function Fig({ d, k, onShow, className, children }: { d: Design; k: 'area' | 'floors' | 'height' | 'class'; onShow: (id: 'A' | 'B') => void; className?: string; children: React.ReactNode }) {
+  const rule = workingFor(d, k)
+  return (
+    <button type="button" className={`fig${className ? ` ${className}` : ''}`} data-working={`${d.id}:${rule}`} title="Open its working"
+      onClick={(e) => { e.stopPropagation(); onShow(d.id); openWorking({ rule }) }}>{children}</button>
   )
 }
 
@@ -146,18 +177,22 @@ export function DesignPicker({ designs, shown, onShow, drops, loneNote, hidden }
         const why = d.id === 'B' ? /Shown because it differs from A by ([^.]*)\./.exec(d.goal)?.[1] : null
         const verdict = verdictText(d.checks, (k) => ledger.rules.find((r) => r.id === k.ruleId)?.name ?? k.label)
         return (
-          <button key={d.id} role="radio" aria-checked={d.id === shown} type="button" className="card" onClick={() => onShow(d.id)}>
+          <div key={d.id} role="radio" aria-checked={d.id === shown} tabIndex={0} className="card" onClick={() => onShow(d.id)}
+            onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); onShow(d.id) } }}>
             <span className="head"><span className="sw" style={{ background: COLOR[d.id] }} />Design {d.id}<span className="faint" style={{ fontWeight: 400 }}>{d.id === 'A' ? 'most floor area' : 'an alternative'}</span></span>
             <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
               <span>
-                <span className="big">{area(d.gfa)}</span>
-                <span className="facts" style={{ display: 'block' }}>{d.floors.length} floors · {pretty(`${heightText(d.height, d.cls.highRise, HIGH_RISE_LINE)} m`)} · {pretty(classText(d.cls))}</span>
+                <Fig d={d} k="area" onShow={onShow} className="big">{area(d.gfa)}</Fig>
+                <span className="facts" style={{ display: 'block' }}>
+                  <Fig d={d} k="floors" onShow={onShow}>{d.floors.length} floors</Fig> · <Fig d={d} k="height" onShow={onShow}>{pretty(`${heightText(d.height, d.cls.highRise, HIGH_RISE_LINE)} m`)}</Fig> · <Fig d={d} k="class" onShow={onShow}>{pretty(classText(d.cls))}</Fig>
+                </span>
               </span>
               <Stack d={d} />
             </span>
             <span className="counts">
               {(['pass', 'manual', 'fail'] as const).map((s) => (
-                <span key={s} className={`status st-${s}`}><span className="ic" aria-hidden>{STATUS[s].icon}</span><span className="num">{c[s]}</span> {STATUS[s].word}</span>
+                <button key={s} type="button" className={`fig status st-${s}`} data-working-status={`${d.id}:${s}`} title={`Open the first check that is ${STATUS[s].word}`}
+                  onClick={(e) => { e.stopPropagation(); onShow(d.id); openWorking({ status: s }) }}><span className="ic" aria-hidden>{STATUS[s].icon}</span><span className="num">{c[s]}</span> {STATUS[s].word}</button>
               ))}
             </span>
             {off > 0 && <span className="offnote">Checked with {off} rule{off === 1 ? '' : 's'} switched off: not an overall pass.</span>}
@@ -165,7 +200,7 @@ export function DesignPicker({ designs, shown, onShow, drops, loneNote, hidden }
             {why && <span className="why">Shown because it differs from A by {pretty(why)}.</span>}
             {plates && <span className="why">{pretty(plates)}</span>}
             {d.flats.count !== null && <span className="why">{d.flats.count} flats</span>}
-          </button>
+          </div>
         )
       })}
       {designs.length === 1 && loneNote && <div className="card empty">{pretty(loneNote)}</div>}
