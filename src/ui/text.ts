@@ -12,6 +12,8 @@ export const num = (x: number, dp = 0) => x.toLocaleString('en-GB', { maximumFra
 /** Areas are floored to whole m² for display (a limit is never shown rounded up past it). */
 export const area = (x: number) => `${num(Math.floor(x + 1e-9))}${T}m²`
 export const metres = (x: number) => `${num(x, 1)}${T}m`
+/** A metre value already written by rowValues: at least one decimal, more kept when present. */
+export const metreText = (s: string) => (/^-?[\d,]+$/.test(s) ? `${s}.0` : s)
 
 /** "MR55 ข้อ 44" → "MR 55 clause 44 (ข้อ 44)". */
 export function gloss(src: string): string {

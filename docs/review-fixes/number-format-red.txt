@@ -1,0 +1,4 @@
+     × a metre value from a check row gets one decimal, and keeps more when it has them
+     × renders the four rules as switches with this plot's numbers and clauses
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 10 passed (12)

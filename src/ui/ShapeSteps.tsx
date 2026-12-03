@@ -11,7 +11,9 @@ import { pretty, gloss } from './text'
 type On = Record<ShapeStepKey, boolean>
 const ALL: On = { road: true, boundary: true, height: true, class: true }
 const upTo = (k: number): On => Object.fromEntries(SHAPE_STEPS.map((s, i) => [s.key, i < k])) as On
-const m = (x: number | null | undefined) => (x == null ? '-' : x.toLocaleString('en-GB', { maximumFractionDigits: 1 }))
+// Pillar 2: metres with one decimal; areas floored to whole m2 (display only).
+const m = (x: number | null | undefined) => (x == null ? '-' : x.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
+const a = (x: number | null | undefined) => (x == null ? '-' : Math.floor(x + 1e-9).toLocaleString('en-GB'))
 const STEP_MS = 1600
 // The last replay request served; module-level so a request made before this panel mounts
 // (a preset loads before its result arrives) is still served once.
@@ -77,7 +79,7 @@ export function ShapeSteps({ input, regime }: { input: EngineInput; regime: 'sma
       <h2>How the rules shape this site <button type="button" className="btn small" onClick={replay}>Replay</button></h2>
       <p role="status" aria-live="polite" className="small" style={{ minHeight: 36 }}>{pretty(current ?? (allOn ? 'All four applied: the blue space is what the rules allow.' : 'Some rules are switched off: the blue space ignores them, and no design is shown.'))}</p>
       <p className="xs muted">
-        Without them: the whole plot ({pretty(`${m(unconstrained.shape?.footprintArea)} m2`)}), drawn to {pretty(`${m(unconstrained.shape?.refHeight)} m`)}, where the height line reaches at the back of the plot. Untick a rule to see the space without it.
+        Without them: the whole plot ({pretty(`${a(unconstrained.shape?.footprintArea)} m2`)}), drawn to {pretty(`${m(unconstrained.shape?.refHeight)} m`)}, where the height line reaches at the back of the plot. Untick a rule to see the space without it.
       </p>
       <ol className="steps">
         {SHAPE_STEPS.map((s, i) => (

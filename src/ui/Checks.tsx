@@ -6,7 +6,7 @@ import { ledger, parameterDefaults } from '../rules/schema'
 import { paramsOf } from '../engine/formulas'
 import { rowValues } from './format'
 import { heightText } from '../engine/display'
-import { pretty, area, gloss, groupOf, GROUP_ORDER, GROUP_HINT, trustOf, TRUST } from './text'
+import { pretty, area, gloss, groupOf, GROUP_ORDER, GROUP_HINT, trustOf, TRUST, metreText } from './text'
 
 type Design = EngineOutput['designs'][number]
 
@@ -54,7 +54,9 @@ export function checkCountSentence(checks: Check[]): string {
 const cmpText = (c: Check['compare']) => c.replace('<=', '≤').replace('>=', '≥')
 
 function Row({ k }: { k: Check }) {
-  const v = rowValues(k)
+  const v0 = rowValues(k)
+  // Pillar 2: metres with at least one decimal.
+  const v = k.unit === 'm' ? { measured: metreText(v0.measured), limit: metreText(v0.limit) } : v0
   const trust = trustOf(k.ruleId)
   const name = ledger.rules.find((r) => r.id === k.ruleId)?.name ?? k.label
   const unit = pretty(`1 ${k.unit}`).slice(1)

@@ -1,6 +1,6 @@
 // Pillar 2 (3 Dec): display formatting only. Units, thin spaces, Thai clause glosses, rule groups, trust.
 import { describe, expect, it } from 'vitest'
-import { pretty, gloss, groupOf, trustOf, area, metres } from '../text'
+import { pretty, gloss, groupOf, trustOf, area, metres, metreText } from '../text'
 
 const T = ' '
 describe('numbers and units', () => {
@@ -9,6 +9,10 @@ describe('numbers and units', () => {
   it('engine sentences: m2 becomes m², the space before a unit thin', () => {
     expect(pretty('under 23 m and under 10,000 m2.')).toBe(`under 23${T}m and under 10,000${T}m².`)
     expect(pretty('6 floors, 21.0 m high')).toBe(`6 floors, 21.0${T}m high`)
+  })
+  it('a metre value from a check row gets one decimal, and keeps more when it has them', () => {
+    expect(metreText('2')).toBe('2.0'); expect(metreText('20')).toBe('20.0'); expect(metreText('1,234')).toBe('1,234.0')
+    expect(metreText('2.25')).toBe('2.25'); expect(metreText('-')).toBe('-')
   })
   it('does not touch words that only start like units', () => expect(pretty('2 more floors')).toBe('2 more floors'))
 })

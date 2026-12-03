@@ -4,6 +4,7 @@ import { parameterDefaults } from '../rules/schema'
 import type { AppliedRule, Check, EngineOutput } from '../state/engineClient'
 import { designAssumptions, plateStats } from '../engine/engine'
 import { areaText, floorTo, rowValues } from './format'
+import { pretty, gloss, trustOf, TRUST } from './text'
 
 type Design = EngineOutput['designs'][number]
 
@@ -47,12 +48,12 @@ export function ChecksTable({ checks }: { checks: Check[] }) {
 
 export function RulesList({ rules }: { rules: AppliedRule[] }) {
   return (
-    <ul style={{ fontSize: 12, paddingLeft: 16 }}>
+    <ul className="small" style={{ paddingLeft: 16 }}>
       {rules.map((r) => (
         <li key={r.ruleId} style={{ marginBottom: 4, color: r.active ? undefined : '#666' }}>
-          <b>{r.name}</b> ({r.ruleId}, {r.ruleStatus.toLowerCase()}){r.value !== null && <>: {n(r.unit === 'm2' ? floorTo(r.value, 2) : r.value, 2)} {r.unit}</>}
-          {r.formula && <> = {r.formula}</>}. <span style={{ color: '#555' }}>{r.source}.</span>
-          {r.note && <div style={{ color: /fails/.test(r.note) ? '#b00020' : '#555' }}>{r.note}</div>}
+          <b>{r.name}</b> <span className={`chip ${trustOf(r.ruleId)}`}>{TRUST[trustOf(r.ruleId)]}</span>{r.value !== null && <>: {pretty(`${n(r.unit === 'm2' ? floorTo(r.value, 0) : r.value, r.unit === 'm' ? 1 : 2)} ${r.unit}`)}</>}
+          {r.formula && <> = {pretty(r.formula)}</>}. <span style={{ color: '#4b5160' }}>{gloss(r.source)}.</span>
+          {r.note && <div style={{ color: /fails/.test(r.note) ? '#b3261e' : '#4b5160' }}>{pretty(r.note)}</div>}
         </li>
       ))}
     </ul>
@@ -78,11 +79,11 @@ export function AssumptionsNote({ design, drops }: { design: Design; drops: Engi
   const n = (x: number, d = 0) => x.toLocaleString('en-GB', { maximumFractionDigits: d })
   const set = a.minFloorPlate !== null || a.maxSlenderness !== null
   return (
-    <p style={{ fontSize: 13 }}>
+    <p className="small">
       <strong>Design assumptions, not law:</strong>{' '}
       {set ? (
         <>
-          {a.minFloorPlate !== null && <>every floor plate at least {n(a.minFloorPlate)} m2; </>}
+          {a.minFloorPlate !== null && <>every floor plate at least {n(a.minFloorPlate)}{'\u2009'}m²; </>}
           {a.maxSlenderness !== null && <>height at most {n(a.maxSlenderness, 1)} x the narrowest plate width; </>}
           designs outside them are not offered. Candidates set aside: {drops.minFloorPlate} by the floor-plate
           limit, {drops.maxSlenderness} by the slenderness limit (a candidate can break both).
@@ -90,7 +91,7 @@ export function AssumptionsNote({ design, drops }: { design: Design; drops: Engi
       ) : (
         <>minimum floor plate and maximum slenderness are not set in rules.json, so neither limits the designs.</>
       )}{' '}
-      This design: smallest plate {areaText(p.smallest)} m2, height {n(design.height / p.narrowest, 2)} x its narrowest plate width ({n(p.narrowest, 1)} m).
+      This design: smallest plate {areaText(p.smallest)}{'\u2009'}m², height {n(design.height / p.narrowest, 2)} × its narrowest plate width ({n(p.narrowest, 1)}{'\u2009'}m).
     </p>
   )
 }
