@@ -65,7 +65,7 @@ describe('S8 floor area left over after the flat/parking split is not counted fo
 })
 
 describe('S12 golden Case C-area: the stated design is not the measured one', () => {
-  const g = (raw as { golden: { id: string; input: { plot: Ring; roads: Road[]; use: 'condo'; units: null; nearestStationM: null }; design: { floors: number; gfa: number; height: number } }[] }).golden.find((x) => x.id === 'C-area')!
+  const g = (raw as unknown as { golden: { id: string; input: { plot: Ring; roads: Road[]; use: 'condo'; units: null; nearestStationM: null }; design: { floors: number; gfa: number; height: number } }[] }).golden.find((x) => x.id === 'C-area')!
   const a = analyse(g.input.plot, g.input.roads, { use: g.input.use, units: null, nearestStationM: null, floorHeight: 3, overrun: 3 })
   const m = measureBlock(a, g.design)
   it('its floors add up to the stated 10,000 m2 (they are 6 x 1,344 = 8,064 m2)', () => {
