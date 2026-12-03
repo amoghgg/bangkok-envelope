@@ -15,6 +15,7 @@ import { parameterDefaults } from './rules/schema'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
 import type { Use } from './state/engineClient'
 import { PRESETS, edgeNearest, type Preset } from './state/presets'
+import { UndoRedo } from './ui/UndoRedo'
 
 const SUGGESTED_WIDTH = 8
 /** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
@@ -70,6 +71,12 @@ export default function App() {
   useEffect(() => {
     if (plotSeq !== presetSeq.current) { setWidthText(''); setPresetId(null) }
   }, [plotSeq])
+  // Pillar 3: after undo, redo or a link, the width box shows the restored width.
+  const restoreSeq = useStore((s) => s.restoreSeq)
+  useEffect(() => {
+    const w = useStore.getState().frontWidth
+    setWidthText((t) => (t.trim() !== '' && Number(t) === w) || (t.trim() === '' && w === null) ? t : w === null ? '' : String(w))
+  }, [restoreSeq, plotSeq])
   const loadPreset = (p: Preset) => {
     if (!drawRef.current) return
     camera.frame(p.ring)
@@ -196,6 +203,7 @@ export default function App() {
                 {isTop ? '3D view' : 'Top view'}
               </button>
               <button type="button" className="btn quiet" disabled={!drawReady} onClick={() => camera.demoArea()}>Go to demo area</button>
+              <UndoRedo draw={drawReady ? drawRef.current : null} />
             </div>
             {plotRing && <p className="small muted">{step}</p>}
             {plotRing && zone && <p className="small">Zone {zone.id}: FAR {zone.far}, open space {zone.osr * 100}% of floor area.</p>}
@@ -212,7 +220,7 @@ export default function App() {
                 <span className="help">The height line uses the lowest over all the roads.</span>
                 {sideRoads.length === 0 && <span className="small faint">None marked.</span>}
                 {sideRoads.map((r) => (
-                  <span key={r.edge} className="btn-row">
+                  <span key={`${r.edge}-${restoreSeq}`} className="btn-row">
                     <label className="small" htmlFor={`rw-${r.edge}`}>Edge {r.edge + 1}</label>
                     <span className="input"><input id={`rw-${r.edge}`} type="number" min={0} step={0.1} placeholder="confirm" defaultValue={r.width ?? ''}
                       onChange={(e) => useStore.getState().setRoadWidth(r.edge, e.target.value === '' ? null : Number(e.target.value))} /><span className="unit">m</span></span>
