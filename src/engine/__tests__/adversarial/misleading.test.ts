@@ -54,10 +54,20 @@ describe('M2 capacity line names FAR as binding when a road or use cap binds', (
 })
 
 describe('M5 a corner plot with two fronting roads is computed, not blocked', () => {
-  it('two fronting roads return unsupported-corner-plot (EDGE-CASES §2: block, do not guess)', () => {
+  // Ruling 1 (3 Dec): decision 1 wins over EDGE-CASES §2. A corner plot is computed
+  // conservatively and its height check reads "needs review: clauses 45 and 46 may allow more".
+  it('two fronting roads: a conservative design, height check "needs review: clauses 45 and 46 may allow more"', () => {
     const east = { line: [[56, -100], [56, 200]] as [P, P], width: 12, fronting: true }
     const out = computeLocal(rect(50, 60), [road(12), east], condo)
-    expect(out.error).toBe('unsupported-corner-plot')
+    const one = computeLocal(rect(50, 60), [road(12)], condo)
+    expect(out.error).toBeNull()
+    expect(out.designs.length).toBeGreaterThan(0)
+    expect(out.designs[0].gfa).toBeLessThanOrEqual(one.designs[0].gfa) // conservative: never more than one road allows
+    for (const d of out.designs) {
+      const h = d.checks.find((c) => c.ruleId === 'R-55-cl44')!
+      expect(h.status).toBe('manual')
+      expect(h.label).toMatch(/needs review: clauses 45 and 46 may allow more/)
+    }
   })
 })
 
