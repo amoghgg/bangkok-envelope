@@ -92,7 +92,7 @@ correct HLD/PIPELINE.
 | research/regulations.md | 255 | 11.5% have levels, 6.9% have a height (2,917 ways, small bbox) |
 | docs/CHALLENGE.md | 85 | 11.5% levels, 6.9% heights |
 | docs/AI-MISSES.md | 35, 47 | "about 11%" |
-| docs/AI-MISSES.md | 162 (entry 34) | 10.9% levels, 1.5% height tag (wider bbox); 3 of 342 (0.9%) within 300 m of Soi 39 |
+| docs/AI-MISSES.md | 136 (entry 34) | 10.9% levels, 1.5% height tag (wider bbox); 3 of 342 (0.9%) within 300 m of Soi 39 |
 | data/SOURCES.md | — | 1,858 of 16,827 (11.0%) have a height from tags (height or levels) |
 | docs/PIPELINE.md | 41 | "about 11%" |
 
