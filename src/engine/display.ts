@@ -188,7 +188,7 @@ export function siteSentence(
       return ps
     })()
     if (out.limit.together) {
-      return `This plot is limited by several rules together: relaxing any one of them alone lets Design A grow by 1% or less. The two with the largest effect are ${join(phrases)}. Design A, ${areaText(A.gfa)} m2, is the largest design that keeps to all of them.`
+      return `This plot is limited by several rules together: relaxing any one of them alone lets Design A grow by 1% or less. The two with the largest effect are ${join(phrases)}. Design A, ${areaText(A.gfa)} m2, is the largest design this search found that keeps to all of them.`
     }
     // FAR reached (the engine names it only within 1%): it is the cap, whatever else a larger variant breaks.
     if (ids[0] === 'Z10-FAR') {
@@ -198,9 +198,9 @@ export function siteSentence(
     const roadOnly = L.keys && L.keys.length === 1 && (L.keys[0] === 'class' || (L.keys[0].startsWith('road-') && effectOf(L.keys[0])?.ruleIds?.[0] === 'R-33-road'))
     if (!L.together && roadOnly && roadWidth < (r.minRoad as number)) {
       const hi = text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1), xl = text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)
-      return `This plot is limited by its ${text(roadWidth, 1)} m road: on a road under ${text(r.minRoad as number, 1)} m a building must stay under ${hi} m and under ${xl} m2, and Design A, ${areaText(A.gfa)} m2, is the largest design that does.`
+      return `This plot is limited by its ${text(roadWidth, 1)} m road: on a road under ${text(r.minRoad as number, 1)} m a building must stay under ${hi} m and under ${xl} m2, and Design A, ${areaText(A.gfa)} m2, is the largest design this search found that does.`
     }
-    return `This plot is limited by ${join(phrases)}: Design A, ${areaText(A.gfa)} m2, is the largest design that keeps to ${phrases.length === 1 ? 'it' : 'them'}.`
+    return `This plot is limited by ${join(phrases)}: Design A, ${areaText(A.gfa)} m2, is the largest design this search found that keeps to ${phrases.length === 1 ? 'it' : 'them'}.`
   }
   const c = out.capacity;
   const hi = text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1);

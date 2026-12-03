@@ -1,0 +1,8 @@
+     × with R-55-cl44 switched off, Design A is larger (relaxing the ratio gives 13,632 m2 = FAR)
+     × the limit names the height line
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 11267.999999999995 to be greater than 11380.679999999995
+AssertionError: expected [ 'boundary', 'road-18', 'planted' ] to include 'height'
+AssertionError: named: boundary, road-18, planted: expected [ 'R-55-cl44 +21.0%' ] to deeply equal []
+      Tests  3 failed | 10 passed (13)

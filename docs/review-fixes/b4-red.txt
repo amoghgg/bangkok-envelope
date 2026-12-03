@@ -1,0 +1,5 @@
+     × once ready: computing, else the result, else the error, else the next step
+     × a request sent while the worker is still computing ends that worker and goes to a new one
+     × a request sent while the limit is still being worked out also restarts the worker
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 3 passed (6)

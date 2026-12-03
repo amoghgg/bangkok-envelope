@@ -34,9 +34,12 @@ describe('the site sentence names the real limit', () => {
 
 // Rulings V3/V4 (3 Dec): the limit is defined by test, not by larger variants (the earlier property here).
 describe('property: every named limit, relaxed alone, lets A grow by over 1%; nothing left out does', () => {
-  it('300 random plots', () => {
+  // CI runs this in three jobs of 100 plots (LIMIT_FROM 0, 100, 200; LIMIT_N 100): the same 300 plots
+  // and per-plot assertions; each job needs at least 34 named (a third of 101, rounded up).
+  const FROM = Number(process.env.LIMIT_FROM ?? 0), LN = Number(process.env.LIMIT_N ?? 300)
+  it(`${LN} random plots from ${FROM}`, () => {
     let named = 0
-    for (let i = 0; i < 300; i++) {
+    for (let i = FROM; i < FROM + LN; i++) {
       const p = randomPlot(424200 + i)
       const o = computeLocal(p.ring, [p.road], { use: p.use, units: null, nearestStationM: p.station, overrun: 3, floorHeight: 3 } as never)
       if (!o.designs.length || !o.limit) continue
@@ -52,6 +55,7 @@ describe('property: every named limit, relaxed alone, lets A grow by over 1%; no
       if (lim.keys.includes('far')) expect(A.gfa, `plot ${i}: FAR named below 99%`).toBeGreaterThanOrEqual(0.99 * o.capacity.byFar)
       named++
     }
-    expect(named).toBeGreaterThan(100)
+    // At least 101 of 300 (> 100); a 100-plot job needs at least a third of 101, rounded up: 34.
+    expect(named).toBeGreaterThanOrEqual(Math.ceil((101 * LN) / 300))
   }, 3600000)
 })

@@ -8,9 +8,13 @@ describe('C9: first load', () => {
     expect(headlineFor({ ready: false, site: null, err: null, computing: false, step: 'Draw your plot' })).toBe(FIRST_LOAD)
     expect(FIRST_LOAD).toMatch(/Loading/)
   })
-  it('once ready: the result, else the error, else computing, else the next step', () => {
-    expect(headlineFor({ ready: true, site: 'S', err: 'E', computing: true, step: 'X' })).toBe('S')
-    expect(headlineFor({ ready: true, site: null, err: 'E', computing: true, step: 'X' })).toBe('E')
+  // B.4 (ruling 4 Dec): while a new result is computing, the previous plot's sentence or error is stale,
+  // so the headline says it is computing (was: the old sentence won).
+  it('once ready: computing, else the result, else the error, else the next step', () => {
+    expect(headlineFor({ ready: true, site: 'S', err: 'E', computing: true, step: 'X' })).toMatch(/Computing/)
+    expect(headlineFor({ ready: true, site: null, err: 'E', computing: true, step: 'X' })).toMatch(/Computing/)
+    expect(headlineFor({ ready: true, site: 'S', err: 'E', computing: false, step: 'X' })).toBe('S')
+    expect(headlineFor({ ready: true, site: null, err: 'E', computing: false, step: 'X' })).toBe('E')
     expect(headlineFor({ ready: true, site: null, err: null, computing: true, step: 'X' })).toMatch(/Computing/)
     expect(headlineFor({ ready: true, site: null, err: null, computing: false, step: 'X' })).toBe('X')
   })

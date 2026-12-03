@@ -356,7 +356,8 @@ function capacityOf(s: Site): Output['capacity'] {
       const h = s.heightOf(k);
       if (r === 'small' && h >= PRM.highRiseMin()) break;
       const lh = s.lineHeightOf(k);
-      const plate = intersect(rs.footprint, ...s.heightFrames.map((fr) => halfPlaneV(fr, lh / (paramsOf('R-55-cl44').ratio as number) - fr.width)));
+      // V5: the height lines clip each floor only while R-55-cl44 is on.
+      const plate = s.on('R-55-cl44') ? intersect(rs.footprint, ...s.heightFrames.map((fr) => halfPlaneV(fr, lh / (paramsOf('R-55-cl44').ratio as number) - fr.width))) : rs.footprint;
       const a = plate ? area(plate) : 0;
       if (a <= 1e-6) break;
       total += Math.min(a, maxCover);
@@ -808,7 +809,8 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
   // best ones are clipped exactly and checked.
   interface Raw { kind: string; estG: number; estGround: number; n: number; build(): Design['floors'] | null }
   const raw: Raw[] = [];
-  const faceFor = (h: number) => Math.max(v0, s.faceForHeight(h));
+  // V5 (review 4): the fronting road's height line sets the front face back only while R-55-cl44 is on.
+  const faceFor = (h: number) => (s.on('R-55-cl44') ? Math.max(v0, s.faceForHeight(h)) : v0);
 
   const capped: Raw[] = [];
   for (const pass of cap < uncapped ? [uncapped, cap] : [cap]) {
@@ -1185,7 +1187,7 @@ function goalOf(c: Candidate, role: 'A' | 'B', A?: Candidate): string {
   // Review M6: a design checked with any rule switched off says so.
   const off = [...new Set(c.checks.filter((k) => k.status === 'off').map((k) => k.ruleId))];
   const offText = off.length ? ` Checked with ${off.length} rule${off.length === 1 ? '' : 's'} switched off: ${off.join(', ')}.` : '';
-  if (role === 'A') return `Most floor area: ${base}.${offText}`;
+  if (role === 'A') return `Most floor area this search found: ${base}.${offText}`;
   if (A && c.regime !== A.regime) return `Best design in the other size class: ${base}.${offText}`;
   // A/B ruling: B may come from beyond the 10% band; say which.
   if (A && c.m.gfa >= 0.9 * A.m.gfa - 1e-6) return `Most planted ground within 10% of A's area: ${base}.${offText}`;
