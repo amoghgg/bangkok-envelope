@@ -60,7 +60,14 @@ echo "== 4. check production"
 rollback() {
   echo "PRODUCTION CHECK FAILED: $1"
   if [ -n "$PREV" ]; then
-    vercel promote "$PREV" --yes --scope $SCOPE >/dev/null 2>&1 && echo "ROLLED BACK production to $PREV" || echo "ROLLBACK FAILED: restore $PREV by hand"
+    if vercel promote "$PREV" --yes --scope $SCOPE >/dev/null 2>&1; then
+      echo "ROLLED BACK production to $PREV"
+      for i in $(seq 1 12); do
+        NOW=$(curl -s "$DOMAIN/?nocache=$(date +%s)" | sed -n 's/.*name="build-commit" content="\([^"]*\)".*/\1/p')
+        [ "$NOW" != "$HASH" ] && break; sleep 5
+      done
+      echo "production now serves ${NOW:-unknown}"
+    else echo "ROLLBACK FAILED: restore $PREV by hand"; fi
   else echo "ROLLBACK NOT POSSIBLE: previous deployment unknown"; fi
   exit 1
 }
@@ -70,5 +77,7 @@ for i in $(seq 1 12); do
   [ "$LIVE" = "$HASH" ] && break; sleep 5
 done
 [ "$LIVE" = "$HASH" ] || rollback "live page says '$LIVE', expected $HASH"
+# Rollback drill (pillar 1b): DEPLOY_DRILL_FAIL_PROD_CHECK=1 forces this check to fail once.
+if [ "${DEPLOY_DRILL_FAIL_PROD_CHECK:-}" = "1" ]; then rollback "DRILL: post-switch production check forced to fail"; fi
 node "$ROOT/e2e/smoke.mjs" "$DOMAIN" || rollback "smoke test failed on $DOMAIN"
 echo "production serves $HASH from $BRANCH"
