@@ -72,7 +72,7 @@ export function capacitySentence(c: { byEnvelope: number; byFar: number; byClass
     use: `the office rule: over ${text(paramsOf('Z10-USE-OFFICE').areaOver as number, 0)} m2 needs a ${text(paramsOf('Z10-USE-OFFICE').minRoad as number, 1)} m road or a station within ${text(paramsOf('Z10-USE-OFFICE').stationWithin as number, 0)} m`,
   }[c.binding];
   const head = c.binding === 'class' ? `Capacity: just under ${text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)} m2` : `Capacity: about ${areaText(lim)} m2`;
-  return `${head}, set by ${what}. FAR alone would allow ${areaText(c.byFar)} m2; the allowed space could hold about ${areaText(c.byEnvelope)} m2.`;
+  return `${head}, set by ${what}. FAR alone would allow ${areaText(c.byFar)} m2; the largest design this search found in the allowed space holds about ${areaText(c.byEnvelope)} m2.`;
 }
 
 /**
@@ -200,6 +200,19 @@ export function siteSentence(
       const hi = text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1), xl = text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)
       return `This plot is limited by its ${text(roadWidth, 1)} m road: on a road under ${text(r.minRoad as number, 1)} m a building must stay under ${hi} m and under ${xl} m2, and Design A, ${areaText(A.gfa)} m2, is the largest design this search found that does.`
     }
+    // Three or more rules named (ruling 4 Dec): say they hold the design together and what relaxing each adds,
+    // so it does not read as a list of separate limits.
+    if (L.keys && phrases.length >= 3) {
+      const SHORT: Record<string, string> = { use: 'the office rule', class: 'the class line', open: 'the open ground', planted: 'the planted ground', height: 'the height line', far: 'the floor area ratio', 'road-setback': 'the road setback', boundary: 'the boundary distances', roof: 'the roof deck' }
+      const short = (k: string) => SHORT[k] ?? (k.startsWith('road-') ? `${/^(8|11|18)(\D|$)/.test(k.slice(5)) ? 'an' : 'a'} ${k.slice(5)} m road` : k.startsWith('other-road') ? 'removing the other road' : k)
+      const pct = (g: number) => `${Math.round(g * 100)}%`
+      const named = L.keys.filter((k, i) => L.keys!.findIndex((x) => phraseOf(x) === phraseOf(k)) === i)
+      const gs = named.map((k) => effectOf(k)?.gain ?? 0)
+      const equal = Math.max(...gs) - Math.min(...gs) <= 0.01
+      return equal
+        ? `${phrases.length} rules hold this plot equally: ${join(phrases)}. Relaxing any one of them alone would let Design A grow by about ${pct(Math.max(...gs))}; Design A, ${areaText(A.gfa)} m2, is the largest design this search found that keeps to all of them.`
+        : `${phrases.length} rules hold this plot together: ${join(phrases)}. Relaxing one of them alone would let Design A grow by about ${join(named.map((k, i) => `${pct(gs[i])} (${short(k)})`))}; Design A, ${areaText(A.gfa)} m2, is the largest design this search found that keeps to all of them.`
+    }
     return `This plot is limited by ${join(phrases)}: Design A, ${areaText(A.gfa)} m2, is the largest design this search found that keeps to ${phrases.length === 1 ? 'it' : 'them'}.`
   }
   const c = out.capacity;
@@ -212,7 +225,7 @@ export function siteSentence(
     case 'FAR':
       return `This plot is limited by its floor area ratio: FAR ${text(far, 2)} allows at most ${areaText(c.byFar)} m2 of floor area.`;
     case 'envelope':
-      return `This plot is limited by its setbacks and height line: they leave room for about ${areaText(c.byEnvelope)} m2, less than the ${areaText(c.byFar)} m2 FAR allows.`;
+      return `This plot is limited by its setbacks and height line: the largest design this search found within them holds about ${areaText(c.byEnvelope)} m2, less than the ${areaText(c.byFar)} m2 FAR allows.`;
     case 'road':
       return `This plot is limited by its ${text(roadWidth, 1)} m road: above ${text(r.largeAreaOver as number, 0)} m2 a building needs an ${text(r.minRoadOverLargeArea as number, 1)} m road.`;
     case 'use':

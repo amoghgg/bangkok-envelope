@@ -55,9 +55,10 @@ They are the normal case in ย.10. The soi rule (road under 10 m: under
 ## D8  Both designs come from the checked search
 No design is built by a shortcut. Every candidate runs every check.
 Design A is the largest design this search found, not a proven maximum
-(ruling of 4 Dec): on 200 random test plots, 173 had a design; 154
-matched a finer search to within 0.01%; 15 were more than 2% smaller;
-the worst was 19.4% smaller, and that figure is a lower bound.
+(ruling of 4 Dec): on 172 random test plots measured against an extended finer search (seeds 900000 to 900198), 151 had a design; 132 matched it to within 0.01%; 16 were more than 2% smaller; the worst was 24.1% smaller, and that figure is a lower bound.
+Source: docs/review-fixes/finer-search-ext-900000.jsonl. (An earlier, coarser
+finer search over all 200 found 15 over 2% and a worst of 19.4%:
+docs/review-fixes/finer-search-200.jsonl.)
 The property test's per-batch time-out is 1,800 s (was 120 s) because every
 plot now also runs the limit test (about 13 extra searches); the plots and
 assertions are unchanged (4 Dec).
