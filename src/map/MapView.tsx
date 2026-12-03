@@ -18,6 +18,8 @@ import { unmarkedRoadEdges } from '../state/store'
 import polygonClipping from 'polygon-clipping'
 import { createEnvelopeOverlay, type EnvelopeOverlay, type Scene } from './envelopeLayer'
 import { sceneLabels } from './sceneLabels'
+import { addContextLayer, type ContextLayer } from './contextLayer'
+import { estimatedShare } from './contextBuildings'
 
 export const STYLE_URLS = [
   'https://tiles.openfreemap.org/styles/liberty',
@@ -86,28 +88,12 @@ async function loadStyle(): Promise<{ style: StyleSpecification; url: string } |
   return null
 }
 
-function addContextBuildings(map: MlMap) {
-  const style = map.getStyle()
-  // Hide the style's own extrusions; ctx-buildings replaces them.
-  for (const l of style.layers) {
-    if (l.type === 'fill-extrusion') map.setLayoutProperty(l.id, 'visibility', 'none')
-  }
-  const src = Object.entries(style.sources).find(([, s]) => s.type === 'vector')?.[0] ?? 'openmaptiles'
-  map.addLayer({
-    id: 'ctx-buildings',
-    type: 'fill-extrusion',
-    source: src,
-    'source-layer': 'building',
-    minzoom: 14,
-    paint: {
-      'fill-extrusion-color': '#d8d4cc',
-      'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
-      'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-      'fill-extrusion-opacity': 0.8,
-    },
-  })
+function addContextBuildings(map: MlMap): ContextLayer {
+  // D11: heights from the bundled file, estimated ones marked; see src/map/contextLayer.ts.
+  const ctx = addContextLayer(map, () => useStore.getState().plotRing)
   // Pillar 2: one light direction for every extrusion (three-tone sides).
   map.setLight({ anchor: 'map', position: [1.5, 210, 40], color: '#ffffff', intensity: 0.35 })
+  return ctx
 }
 
 function addOwnLayers(map: MlMap) {
@@ -338,12 +324,21 @@ export default function MapView({ onReady }: MapViewProps) {
       map = m
       mapRef = m
       // ?debug exposes the map for the scripted browser checks (docs/night).
-      if (new URLSearchParams(location.search).has('debug')) (window as unknown as { __map: MlMap }).__map = m
+      const debug = new URLSearchParams(location.search).has('debug')
+      if (debug) (window as unknown as { __map: MlMap }).__map = m
       m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
 
       m.on('load', () => {
         if (cancelled) return
-        addContextBuildings(m)
+        const ctx = addContextBuildings(m)
+        // ?debug: the estimated-height share and the see-through set, for the scripted checks (docs/review-fixes).
+        if (debug) Object.assign(window, {
+          __ctx: {
+            share: (ring: [number, number][], r: number) => estimatedShare(ctx.data().features, ring, r),
+            occluding: () => ctx.occluding(),
+            count: () => ctx.data().features.length,
+          },
+        })
         addOwnLayers(m)
         draw = createDraw(m, {
           onPlot: (ring, kind) => useStore.getState().setPlot(ring, kind),
@@ -387,8 +382,9 @@ export default function MapView({ onReady }: MapViewProps) {
             const fl = s.stepMesh ? EMPTY : floorsGeoJSON(s)
             setData(m, 'design-floors', fl)
             setData(m, 'design-shadow', shadowGeoJSON(fl))
-            // Pillar 2: neighbours go translucent while a design is shown, so they do not hide it.
-            m.setPaintProperty('ctx-buildings', 'fill-extrusion-opacity', fl.features.length ? 0.5 : 0.8)
+            // Pillar 2: while a design is shown, only the neighbours that hide the plot go see-through.
+            ctx.want(fl.features.length > 0)
+            if (!p || s.plotRing !== p.plotRing) ctx.update()
           }
           if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope || s.stepMesh !== p.stepMesh || s.shownDesign !== p.shownDesign || s.frontEdges !== p.frontEdges || s.frontWidth !== p.frontWidth) {
             envelope?.set(sceneOf(s))
@@ -419,5 +415,14 @@ export default function MapView({ onReady }: MapViewProps) {
     }
   }, [])
 
-  return <div ref={el} style={{ position: 'absolute', inset: 0 }} />
+  return (
+    <>
+      <div ref={el} style={{ position: 'absolute', inset: 0 }} />
+      {/* D11: the estimated-height treatment, explained on the map. */}
+      <div className="map-legend" aria-label="Map legend">
+        <div><span className="sw" aria-hidden="true" />height mapped</div>
+        <div><span className="sw est" aria-hidden="true" />height estimated</div>
+      </div>
+    </>
+  )
 }
