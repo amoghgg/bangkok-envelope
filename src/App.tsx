@@ -16,6 +16,7 @@ import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './u
 import type { Use } from './state/engineClient'
 import { PRESETS, edgeNearest, type Preset } from './state/presets'
 import { UndoRedo } from './ui/UndoRedo'
+import { FirstRunStrip } from './ui/FirstRunStrip'
 
 const SUGGESTED_WIDTH = 8
 /** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
@@ -287,6 +288,7 @@ export default function App() {
           </footer>
         </aside>
         <main className="map">
+          <FirstRunStrip />
           <MapView
             onReady={(d) => {
               drawRef.current = d
