@@ -2,7 +2,8 @@
 // relaxed search of the limit sentence repeat on the same plates (the fire-road ground, the roof-deck fit test,
 // the exact largest square). The key is the plate's exact geometry (every coordinate, written in full) plus
 // every input that changes the answer: the fire-road width (which carries R-33-cl3 and the regime), the
-// fire-road mode, the deck side and the frame. The cache is emptied whenever the plot (its ring and frame) changes.
+// fire-road mode, the deck side and the frame. The cache is emptied at the start of every computation (result,
+// limit) and whenever the plot (its ring and frame) changes, so nothing outlives one computation.
 import type { Ring } from './types'
 import type { Frame } from './geometry'
 
