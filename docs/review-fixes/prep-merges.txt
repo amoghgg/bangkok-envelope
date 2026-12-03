@@ -22,3 +22,15 @@ Checks run after each merge:
    text-mutation.test.ts alone: 11 passed.
    build: ok (only the usual chunk-size warning)
    smoke: "build local; result on open; 6 floor features drawn" SMOKE PASSED
+
+2. prep-2-neighbours = prep-1-text + worktree-agent-ab3d134e3491dd411 (f23a10f)
+   Conflicts: none (git merged src/index.css and src/map/MapView.tsx cleanly). Checked by hand:
+   night-work's .map-loading / spinner / .card .fig rules are still in src/index.css next to the new
+   .map-legend rules; MapView.tsx keeps night-work's envelope / sceneLabels wiring (C11) and takes the
+   branch's contextLayer (estimated heights, legend, see-through only for occluders).
+   tsc: exit 0
+   targeted: 3 files, 19 passed
+   full suite: 2 failed | 612 passed | 7 skipped (621); 1 failed file | 94 passed | 7 skipped
+     - engine third-pass V3 and V4 only (known, lead fixing). M1 passed this run.
+   build: ok
+   smoke: "build local; result on open; 6 floor features drawn" SMOKE PASSED
