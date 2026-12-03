@@ -1,0 +1,24 @@
+Prep merges onto night-work (3 Dec). Three branches, each built on the one before, each merged onto
+origin/night-work at a829346, so each can be fast-forwarded in turn. Node v25.6.0 (nvm).
+
+Checks run after each merge:
+  npx tsc -b --noEmit
+  NO_COLOR=1 npx vitest run                     (full suite)
+  NO_COLOR=1 npx vitest run src/engine/__tests__/orientation.test.ts src/state/__tests__/v1-v2-drag.test.ts src/state/__tests__/adversarial/third-pass.test.ts
+  npm run build
+  npx vite preview --port 4175 --strictPort; node e2e/smoke.mjs http://localhost:4175
+
+1. prep-1-text = origin/night-work + text-mutation-proof (db689a2)
+   src/ui/text.ts: unchanged between text-mutation-proof~1 and origin/night-work (empty diff).
+   Conflicts: none.
+   tsc: exit 0
+   targeted (orientation, v1-v2-drag, state third-pass): 3 files, 19 passed
+   full suite: 3 failed | 593 passed | 7 skipped (603); 2 failed files | 91 passed | 7 skipped
+     - engine third-pass V3 "the sentence names the office rule as well"            (known, lead fixing)
+     - engine third-pass V4 "if the sentence names the road, a design without ..."  (known, lead fixing)
+     - adversarial/misleading M1 "across 0..355 degrees ..." : Test timed out in 30000ms
+       (machine load ~7.8 with other agents' runs). Run alone: misleading.test.ts 12 passed in 15.1 s.
+       Not an assertion failure, not caused by the merge (the merge adds a UI test file only).
+   text-mutation.test.ts alone: 11 passed.
+   build: ok (only the usual chunk-size warning)
+   smoke: "build local; result on open; 6 floor features drawn" SMOKE PASSED
