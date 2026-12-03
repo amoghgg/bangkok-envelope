@@ -46,7 +46,7 @@ import {
 import { toLocal, type LngLat } from './project';
 import { frontageLength } from './frontage';
 import earcut from 'earcut';
-import { areaText, heightText, rowValues } from './display';
+import { areaText, floorsWords, heightText, rowValues } from './display';
 import type {
   AppliedRule,
   Check,
@@ -1316,8 +1316,18 @@ function pickB(A: Candidate, all: Candidate[], best: (xs: Candidate[]) => Candid
   return B ? [A, B] : [A];
 }
 
+/** Floors per tier for a design whose upper floors are set back from a lower part (podium and tower). */
+function tiersOf(c: Candidate): number[] | undefined {
+  const t = /^podium (\d+)F.* \+ tower (\d+)F/.exec(c.kind);
+  const lo = c.floors[0]?.ring, hi = c.floors[c.floors.length - 1]?.ring;
+  // A tower as large as its podium is one block.
+  return t && lo && hi && area(hi) < area(lo) - 0.01 ? [Number(t[1]), Number(t[2])] : undefined;
+}
+
 function toDesign(c: Candidate, id: 'A' | 'B', goal: string, toWorld: (p: Pt) => Pt): Design {
+  const tiers = tiersOf(c);
   return {
+    ...(tiers ? { tiers } : {}),
     id, goal, floors: c.floors.map((f) => ({ ...f, ring: f.ring.map(toWorld) })), regime: c.regime, cls: c.m.cls, gfa: c.m.gfa, height: c.m.height,
     openGround: c.m.openGround, plantedGround: c.m.planted,
     parking: { spaces: c.m.parking.spaces, area: c.m.parking.area, provided: c.m.parking.provided, required: c.m.parking.required },
@@ -1327,7 +1337,7 @@ function toDesign(c: Candidate, id: 'A' | 'B', goal: string, toWorld: (p: Pt) =>
 
 function goalOf(c: Candidate, role: 'A' | 'B', A?: Candidate): string {
   const cls = c.m.cls.highRise ? 'high-rise' : c.m.cls.extraLarge ? 'extra-large' : `under ${LAW.hi()} m and under ${LAW.xl()} m2`;
-  const base = `${areaText(c.m.gfa)} m2 in ${c.m.storeys} floors, ${heightText(c.m.height, c.m.cls.highRise, PRM.highRiseMin())} m, ${cls}`;
+  const base = `${areaText(c.m.gfa)} m2 in ${floorsWords({ floors: c.floors, tiers: tiersOf(c) })}, ${heightText(c.m.height, c.m.cls.highRise, PRM.highRiseMin())} m, ${cls}`;
   // Review M6: a design checked with any rule switched off says so.
   const off = [...new Set(c.checks.filter((k) => k.status === 'off').map((k) => k.ruleId))];
   const offText = off.length ? ` Checked with ${off.length} rule${off.length === 1 ? '' : 's'} switched off: ${off.join(', ')}.` : '';

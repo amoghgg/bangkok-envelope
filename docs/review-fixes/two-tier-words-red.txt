@@ -1,0 +1,4 @@
+     × 900164: "14 floors, then 2 floors set back" on the card and in the goal 14903ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'Most floor area: 8,298 m2 in 16 floor…' to contain '14 floors, then 2 floors set back'
+      Tests  1 failed | 1 passed (2)

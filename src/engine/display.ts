@@ -220,6 +220,14 @@ export function siteSentence(
   }
 }
 
+/** Gate h (search fix, 4 Dec): the floor count in plain words; a two-tier design reads
+ *  "14 floors, then 2 floors set back". */
+export function floorsWords(d: { floors: unknown[]; tiers?: number[] }): string {
+  const f = (n: number) => `${n} floor${n === 1 ? '' : 's'}`;
+  if (d.tiers && d.tiers.length === 2) return `${f(d.tiers[0])}, then ${f(d.tiers[1])} set back`;
+  return f(d.floors.length);
+}
+
 /** Moment 3: one sentence per design giving floors, height, floor area and class. */
 export function designSentence(d: { id: string; floors: unknown[]; height: number; gfa: number; cls: { highRise: boolean; extraLarge: boolean } }): string {
   const hiLine = paramsOf('R-CLASS-HIGH').highRiseMinHeight as number;

@@ -280,6 +280,7 @@ export default function App() {
             <p className="small"><strong>Roads:</strong> {MISSING_ROADS_NOTE}</p>
             <p className="small"><strong>Fire road:</strong> on a large building, {fireRoadTreatment().text}.</p>
             <p className="small"><strong>Not modelled:</strong> the 12 m access strip, the road running on unbroken to the network, the fire-engine pad (each "needs review"); curved roads; corner plots with two frontages; the exact lift and stair layout.</p>
+            <p className="small"><strong>Ties (design assumption, not law):</strong> among designs within 1{'\u2009'}m² of the most floor area, a single block comes before a design whose upper floors are set back, then the lower building.</p>
             {design && output && <AssumptionsNote design={design} drops={output.assumptionDrops} />}
             {output && <DisqualifiedNote list={output.disqualified} />}
             {output && (

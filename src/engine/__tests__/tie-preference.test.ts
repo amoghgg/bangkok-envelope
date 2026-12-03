@@ -1,6 +1,7 @@
 // Ruling (4 Dec, gate f): ties. DESIGN ASSUMPTION, NOT LAW. Order of preference: larger floor area
 // (beyond the 1 m2 tolerance), then a single block over a design with a set-back top, then the lower building.
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'fs'
 import { computeLocal, compute, pick, setSearchResolution, LEGACY_RESOLUTION, DEFAULT_RESOLUTION, TIE_PREFERENCE, type EngineResult } from '../engine'
 import raw from './cases.json'
 import { parseCases } from '../../rules/casesSchema'
@@ -15,6 +16,12 @@ const gfaOf = (x: unknown) => (x as { m: { gfa: number; height: number }; kind: 
 describe('tie preference (design assumption, not law)', () => {
   it('is declared as a design assumption', () => {
     expect(TIE_PREFERENCE.status).toBe('DESIGN ASSUMPTION, NOT LAW')
+  })
+  it('is shown in Method and limits, labelled as a design assumption, not law', () => {
+    const app = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8')
+    const method = app.slice(app.indexOf('id="method"'), app.indexOf('</section>', app.indexOf('id="method"')))
+    expect(method).toContain('<strong>Ties (design assumption, not law):</strong> among designs within 1')
+    expect(method).toContain('a single block comes before a design whose upper floors are set back, then the lower building')
   })
   it('within 1 m2, a single block beats a lower design with a set-back top', () => {
     const [A] = pick([c(10000, 27, 'podium 8F + tower 1F w1'), c(9999.2, 30, 'block 9F w1 d1')])

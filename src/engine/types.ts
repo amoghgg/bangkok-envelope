@@ -149,6 +149,9 @@ export interface Design {
   /** ADDED (block 3). Non-parking floor area and the flat count it gives (null = size not given). */
   flats: { area: number; count: number | null };
   checks: Check[];
+  /** ADDED (search fix, 4 Dec): floors per tier from the ground up, when the upper floors are set back
+   *  from a lower part (e.g. [14, 2]); absent for a single block. */
+  tiers?: number[];
 }
 
 export interface Output {

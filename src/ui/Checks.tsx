@@ -6,7 +6,7 @@ import type { EngineOutput } from '../state/engineClient'
 import { ledger, parameterDefaults } from '../rules/schema'
 import { paramsOf } from '../engine/formulas'
 import { rowValues } from './format'
-import { heightText } from '../engine/display'
+import { floorsWords, heightText } from '../engine/display'
 import { pretty, area, gloss, groupOf, GROUP_ORDER, GROUP_HINT, trustOf, TRUST, metreText, verdictText } from './text'
 
 type Design = EngineOutput['designs'][number]
@@ -184,7 +184,7 @@ export function DesignPicker({ designs, shown, onShow, drops, loneNote, hidden }
               <span>
                 <Fig d={d} k="area" onShow={onShow} className="big">{area(d.gfa)}</Fig>
                 <span className="facts" style={{ display: 'block' }}>
-                  <Fig d={d} k="floors" onShow={onShow}>{d.floors.length} floors</Fig> · <Fig d={d} k="height" onShow={onShow}>{pretty(`${heightText(d.height, d.cls.highRise, HIGH_RISE_LINE)} m`)}</Fig> · <Fig d={d} k="class" onShow={onShow}>{pretty(classText(d.cls))}</Fig>
+                  <Fig d={d} k="floors" onShow={onShow}>{floorsWords(d)}</Fig> · <Fig d={d} k="height" onShow={onShow}>{pretty(`${heightText(d.height, d.cls.highRise, HIGH_RISE_LINE)} m`)}</Fig> · <Fig d={d} k="class" onShow={onShow}>{pretty(classText(d.cls))}</Fig>
                 </span>
               </span>
               <Stack d={d} />
