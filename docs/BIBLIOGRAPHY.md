@@ -8,7 +8,7 @@ Every link was requested on 3 Dec 2026. Each entry records what came back:
   publisher's page answered a scripted request with HTTP 403. Open it in a browser.
 - **unverified**: the page could not be read, or a detail could not be confirmed.
 
-Citation style: Authors (year). *Title*. Venue, volume(issue), pages. Identifier.
+Citation style: family names (year). Given names are left out because not every source lists them. *Title*. Venue, volume(issue), pages. Identifier.
 
 ## A. Primary legal texts
 
@@ -74,12 +74,12 @@ Gazette citation is given so each can be checked by hand.
 One line each on what the project took. None of these papers validates the Bangkok
 rules. Where an earlier draft claimed more, the audit corrected it (AI-MISSES 28).
 
-1. Eastman, C., Lee, J., Jeong, Y., Lee, J. (2009). *Automatic rule-based checking of
+1. Eastman, Lee, Jeong, Lee (2009). *Automatic rule-based checking of
    building designs*. Automation in Construction, 18(8), 1011–1033.
    doi:10.1016/j.autcon.2009.07.002. Checked (Crossref; DOI resolves to Elsevier).
    **Took:** the four stages: interpret the rule, prepare the model, run the check,
    report.
-2. Knowles, R. L., Berry, R. D. (1980). *Solar envelope concepts: moderate density
+2. Knowles, Berry (1980). *Solar envelope concepts: moderate density
    building applications. Final report*. Solar Energy Research Institute,
    SERI/SP-98155-1. https://www.osti.gov/biblio/6736314. Checked (OSTI page metadata).
    **Took:** the idea of an allowed volume bounded by sloping planes. An analogy, not a
@@ -90,36 +90,36 @@ rules. Where an earlier draft claimed more, the audit corrected it (AI-MISSES 28
    HTTP 403 to a scripted request, and no other record was checked. Title, authors and
    venue are as given in RESEARCH.md. **Took:** the split of a language model reading
    the code and a deterministic engine doing the checks (ROADMAP.md, research).
-4. Müller, P., Wonka, P., Haegler, S., Ulmer, A., Van Gool, L. (2006). *Procedural
+4. Müller, Wonka, Haegler, Ulmer, Van Gool (2006). *Procedural
    modeling of buildings*. ACM Transactions on Graphics, 25(3), 614–623 (SIGGRAPH 2006).
    doi:10.1145/1141911.1141931. DOI registered; publisher page refused. **Took:** the
    vocabulary of footprint, extrude, set back, extrude.
-5. Wilson, L., Danforth, J., Cerezo Davila, C., Harvey, D. (2019). *How to generate a
+5. Wilson, Danforth, Cerezo Davila, Harvey (2019). *How to generate a
    thousand master plans*. SimAUD 2019. https://ui.kpf.com/simaud-2019. Checked (page
-   title "How To Generate A Thousand Master Plans: SimAUD 2019"; authors not read on the
-   page). **Took:** few inputs, many scored options.
-6. Sun, Y., Dogan, T. (2023). *Generative methods for urban design and rapid solution
+   title "How To Generate A Thousand Master Plans: SimAUD 2019". **unverified:** the authors were not read on the page; they are as given in
+   RESEARCH.md). **Took:** few inputs, many scored options.
+6. Sun, Dogan (2023). *Generative methods for urban design and rapid solution
    space exploration*. Environment and Planning B: Urban Analytics and City Science,
    50(6), 1577–1590. doi:10.1177/23998083221142191. arXiv:2212.06783. Checked (Crossref
    and arXiv). **Took:** background on generating and comparing many options.
-7. Nagy, D., Villaggi, L., Benjamin, D. (2018). *Generative urban design: integrating
+7. Nagy, Villaggi, Benjamin (2018). *Generative urban design: integrating
    financial and energy goals for automated neighborhood layout*. SimAUD 2018.
    doi:10.22360/simaud.2018.simaud.025. DOI registered; publisher page refused.
    **unverified:** Crossref lists the title and venue but no authors; the authors are as
    given in RESEARCH.md. **Took:** two designs should win on two different goals.
-8. Koenig, R., Miao, Y., Aichinger, A., Knecht, K., Konieva, K. (2020). *Integrating
+8. Koenig, Miao, Aichinger, Knecht, Konieva (2020). *Integrating
    urban analysis, generative design, and evolutionary optimization for solving urban
    design problems*. Environment and Planning B: Urban Analytics and City Science, 47(6),
    997–1013. doi:10.1177/2399808319894986. DOI registered; publisher page refused.
    **Took:** for one plot, an exhaustive search is enough; representation is the hard
    part.
-9. Chang, K.-H., Cheng, C.-Y., Luo, J., Murata, S., Nourbakhsh, M., Tsuji, Y. (2021).
+9. Chang, Cheng, Luo, Murata, Nourbakhsh, Tsuji (2021).
    *Building-GAN: graph-conditioned architectural volumetric design generation*. ICCV
    2021, 11936–11945. arXiv:2104.13316. Checked (arXiv; Crossref). **Took:** a contrast:
    it generates volumes inside a given design space and does not enforce FAR, so it is
    not a compliance checker.
-10. Maslov, E., Vabnits, A., Vorona, V., Antsiferova, A., Khrulkov, V., Volkova, A.,
-    Gusarov, A., Kuznetsov, A. (2026). *CoMa: contextual massing generation with
+10. Maslov, Vabnits, Vorona, Antsiferova, Khrulkov, Volkova, Gusarov,
+    Kuznetsov (2026). *CoMa: contextual massing generation with
     vision-language models*. arXiv:2601.08464. Checked (arXiv). **Took:** mentioned only,
     as a learned route not taken.
 11. Cherdsuriya, Tochaiwat (2024). *A study of the criteria used to determine the
@@ -127,7 +127,7 @@ rules. Where an earlier draft claimed more, the audit corrected it (AI-MISSES 28
     Journal of Building, Urban, Interior and Landscape Technology (BUILT), 22(2), article
     255703. doi:10.56261/built.v22.255703. Checked (Crossref; DOI resolves to ThaiJO).
     **Took:** context on how Thai height limits are set. No rule value comes from it.
-12. เจนหัตถการกิจ, วีรภัทร (Jenhatakarnkij) (2020). Chulalongkorn University thesis,
+12. เจนหัตถการกิจ (Jenhatakarnkij) (2020). Chulalongkorn University thesis,
     แนวทางการปรับปรุงกายภาพที่ดินเพื่อให้สามารถพัฒนาตามอัตราส่วนพื้นที่อาคารรวมต่อพื้นที่ดิน (FAR)
     ของผังเมืองรวม: กรณีศึกษาย่านพาณิชยกรรมศูนย์กลางเมืองกรุงเทพมหานคร (on improving plot
     conditions so development can reach the plan's FAR: Bangkok CBD case study).
