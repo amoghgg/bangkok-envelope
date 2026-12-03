@@ -9,6 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { capacitySentence, siteSentence, designSentence } from './engine/display'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings } from './ui/RoadWarnings'
+import { stepText, webglNote } from './ui/deadEnds'
 import { parameterDefaults } from './rules/schema'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
 import type { Use } from './state/engineClient'
@@ -41,8 +42,11 @@ export default function App() {
   const sideRoads = useStore((s) => s.sideRoads)
   const pickMode = useStore((s) => s.pickMode)
   // useShallow: the selector builds a new array; without it zustand re-renders forever (React #185).
+  const roadThroughNote = useStore((s) => s.roadThroughNote)
+  const roadCheckPending = useStore((s) => s.roadCheckPending)
   const flagged = useStore(useShallow((s: AppState) => unmarkedRoadEdges(s).filter((e) => !s.sideRoads.some((r) => r.edge === e))))
   const [isTop, setIsTop] = useState(true)
+  const [noWebgl] = useState(() => webglNote())
 
   useEffect(() => (drawReady ? camera.onPitch(setIsTop) : undefined), [drawReady])
 
@@ -98,13 +102,7 @@ export default function App() {
   }, [hasResult])
 
   const design = output?.designs.find((d) => d.id === shownDesign)
-  const step = !plotRing
-    ? '1. Click "Draw plot", then click each corner on the map. Click the first corner again to close it.'
-    : frontEdge === null
-      ? '2. Click the edge of the plot that fronts the road. It turns red.'
-      : frontWidth === null
-        ? '3. Enter the road right-of-way width (full width between property lines).'
-        : 'The yellow shape is your plot of land. Drag its corners (or the small mid-edge handles, to add a corner) to reshape it. Click another edge to change which side faces the road.'
+  const step = stepText(plotRing, frontEdge, frontWidth)
 
   return (
     <div style={{ display: 'flex', height: '100vh' }}>
@@ -136,7 +134,15 @@ export default function App() {
         <p style={{ fontSize: 13, color: '#555' }}>
           Draw in the top view; the map tilts to 3D once the road width is set. Right-drag (or Ctrl-drag) rotates and tilts the camera; the plot itself stays flat on the ground.
         </p>
+        {noWebgl && <p role="alert" style={{ color: '#b00020' }}>{noWebgl}</p>}
         {message && <p role="alert" style={{ color: '#b00020' }}>{message}</p>}
+        {roadThroughNote && (
+          <p role="alert" style={{ color: '#b00020' }}>
+            {roadThroughNote}{' '}
+            <button type="button" onClick={() => useStore.getState().confirmRoadThroughNotPublic()}>Not a public road</button>
+          </p>
+        )}
+        {roadCheckPending && plotRing && <p role="status" style={{ color: '#8a5a00' }}>Zoom in to street level so the map can check for small roads next to the plot. Until then the height check needs review.</p>}
         {zoneNote && <p role="alert" style={{ color: '#b00020' }}>{zoneNote}</p>}
         {plotRing && zone && <p>Zone: {zone.id} (FAR {zone.far}, open space {zone.osr * 100}% of floor area)</p>}
 
@@ -235,6 +241,7 @@ export default function App() {
           </p>
         )}
         {output && errorSentence(output) && <p role="alert" style={{ color: '#b00020', fontWeight: 600 }}>{errorSentence(output)}</p>}
+        {output?.footprintNote && <p role="status">{output.footprintNote}</p>}
         {output && frontWidth !== null && (siteSentence(output, frontWidth) || output.designs.length > 0) && (
           <div aria-label="In short" style={{ margin: '8px 0' }}>
             {siteSentence(output, frontWidth) && <p style={{ fontSize: 14, fontWeight: 600, margin: '0 0 4px' }}>{siteSentence(output, frontWidth)}</p>}

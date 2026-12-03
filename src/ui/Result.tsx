@@ -10,7 +10,7 @@ type Design = EngineOutput['designs'][number]
 const ERRORS: Record<string, string> = {
   'plot-self-intersecting': 'The plot outline crosses itself. Redraw it so no two edges cross.',
   'no-footprint': 'After the road setback and the boundary distances nothing buildable is left. Draw a larger or wider plot.',
-  'no-legal-design': 'No design passes every rule on this plot. The rule notes below say what rules the candidates out.',
+  'no-legal-design': 'No design passes every rule on this plot. The rule notes below say which rule rules the candidates out; change the plot, the road width or the use.',
   'unsupported-corner-plot': 'Corner plots with two road frontages are not supported yet. Pick one road edge.',
   'road-not-found': 'Choose the road edge and enter the road width.',
   'flat-size-too-small': `The average flat size is below ${String(parameterDefaults.minAvgFlatSize)} m2, the smallest this tool accepts (a design assumption, not law). Enter a larger size.`,
@@ -60,7 +60,15 @@ export function RulesList({ rules }: { rules: AppliedRule[] }) {
 }
 
 export function errorSentence(o: EngineOutput): string | null {
-  return o.error ? (ERRORS[o.error] ?? o.error) : null
+  if (!o.error) return null
+  // Pillar 1d: name the rule the largest candidate fails, and what to change.
+  if (o.error === 'no-legal-design' && o.rejected) {
+    const fails = o.rejected.checks.filter((k) => k.status === 'fail').map((k) => k.label)
+    if (fails.length) {
+      return `No design passes every rule. The largest candidate (${areaText(o.rejected.gfa)} m2) fails: ${fails.join('; ')}. Change the input that rule depends on (the plot, the road width, the use or the flat size), or switch the rule off to see its effect.`
+    }
+  }
+  return ERRORS[o.error] ?? o.error
 }
 
 /** Decision 5: the two design assumptions, labelled as not law, with this design's own figures. */

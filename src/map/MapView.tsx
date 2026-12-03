@@ -10,9 +10,10 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 // once Vite bundles the main file that relative URL is gone, so point at it.
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { createDraw, type DrawControl } from './draw'
+import { MAP_TILES_FAILED } from '../ui/deadEnds'
 import { useStore, type AppState } from '../state/store'
 import { toLngLat, toLocal } from '../state/localFrame'
-import { edgesNearLines, canBePublicRoad } from '../state/roadsNear'
+import { edgesNearLines, canBePublicRoad, lineThroughPlot } from '../state/roadsNear'
 import { unmarkedRoadEdges } from '../state/store'
 import polygonClipping from 'polygon-clipping'
 import { createEnvelopeOverlay, type EnvelopeOverlay } from './envelopeLayer'
@@ -179,19 +180,41 @@ function sideRoadsGeoJSON(s: AppState): GeoJSON.FeatureCollection {
 }
 
 /** Decision 1: plot edges with a mapped road (OpenMapTiles transportation layer) running along them. */
-function detectMapRoads(map: MlMap, ring: [number, number][]): number[] {
+function detectMapRoads(map: MlMap, ring: [number, number][]): { edges: number[]; through: string | null } {
   const src = Object.entries(map.getStyle().sources).find(([, s]) => s.type === 'vector')?.[0]
-  if (!src) return []
+  if (!src) return { edges: [], through: null }
   const lines: [number, number][][] = []
+  const throughCandidates: { line: [number, number][]; cls: string }[] = []
   for (const f of map.querySourceFeatures(src, { sourceLayer: 'transportation' })) {
     if (!canBePublicRoad(f.properties)) continue // ruling 3: public-road classes only
     const g = f.geometry
-    if (g.type === 'LineString') lines.push(g.coordinates as [number, number][])
-    else if (g.type === 'MultiLineString') for (const c of g.coordinates) lines.push(c as [number, number][])
+    const parts: [number, number][][] = g.type === 'LineString' ? [g.coordinates as [number, number][]] : g.type === 'MultiLineString' ? (g.coordinates as [number, number][][]) : []
+    for (const c of parts) { lines.push(c); throughCandidates.push({ line: c, cls: String(f.properties?.class ?? '') }) }
   }
-  if (!lines.length) return []
+  if (!lines.length) return { edges: [], through: null }
   const plot = toLocal(ring)
-  return edgesNearLines(plot.ring as [number, number][], lines.map((l) => toLocal(l, plot.origin).ring as [number, number][]))
+  const local = (l: [number, number][]) => toLocal(l, plot.origin).ring as [number, number][]
+  // Pillar 1c: a road through the plot. Service ways are left out: driveways inside private plots are common.
+  let through: string | null = null
+  for (const c of throughCandidates) {
+    if (c.cls === 'service') continue
+    if (lineThroughPlot(plot.ring as [number, number][], local(c.line))) { through = nameNear(map, src, c.line) ?? ''; break }
+  }
+  return { edges: edgesNearLines(plot.ring as [number, number][], lines.map(local)), through }
+}
+
+/** The name of the mapped road at a line's midpoint, from the transportation_name layer. */
+function nameNear(map: MlMap, src: string, line: [number, number][]): string | null {
+  const m = line[Math.floor(line.length / 2)]
+  let best: string | null = null, bestD = Infinity
+  for (const f of map.querySourceFeatures(src, { sourceLayer: 'transportation_name' })) {
+    const name = (f.properties?.['name:en'] ?? f.properties?.name) as string | undefined
+    if (!name) continue
+    const g = f.geometry
+    const pts = g.type === 'LineString' ? g.coordinates : g.type === 'MultiLineString' ? g.coordinates.flat() : []
+    for (const q of pts as [number, number][]) { const d = Math.hypot(q[0] - m[0], q[1] - m[1]); if (d < bestD) { bestD = d; best = name } }
+  }
+  return bestD < 0.0003 ? best : null
 }
 
 /** Index of the plot edge within `tol` pixels of the click, else null. */
@@ -233,7 +256,7 @@ export default function MapView({ onReady }: MapViewProps) {
     loadStyle().then((loaded) => {
       if (cancelled || !el.current) return
       if (!loaded) {
-        useStore.getState().setMessage('The map tiles could not be loaded from either style server. Check the connection and reload.')
+        useStore.getState().setMessage(MAP_TILES_FAILED)
         return
       }
       if (loaded.url !== STYLE_URLS[0]) {
@@ -273,7 +296,21 @@ export default function MapView({ onReady }: MapViewProps) {
           if (!p || s.plotRing !== p.plotRing || s.frontEdges !== p.frontEdges || s.sideRoads !== p.sideRoads || s.mapRoadEdges !== p.mapRoadEdges || s.clearedEdges !== p.clearedEdges) setData(m, 'side-roads', sideRoadsGeoJSON(s))
           if (s.plotRing && (!p || s.plotRing !== p.plotRing)) {
             const ring = s.plotRing
-            const run = () => { if (useStore.getState().plotRing === ring) useStore.getState().setMapRoadEdges(detectMapRoads(m, ring)) }
+            // Pillar 1c: below zoom 15 the tiles leave out small sois, so the check waits for street level.
+            const run = () => {
+              const st = useStore.getState()
+              if (st.plotRing !== ring) return
+              if (m.getZoom() < 15) {
+                st.setRoadCheckPending(true)
+                const again = () => { if (m.getZoom() >= 15) { m.off('moveend', again); m.once('idle', run) } }
+                m.on('moveend', again)
+                return
+              }
+              const r = detectMapRoads(m, ring)
+              st.setRoadCheckPending(false)
+              st.setMapRoadEdges(r.edges)
+              st.setRoadThrough(r.through)
+            }
             if (m.areTilesLoaded()) run(); else m.once('idle', run)
           }
           // Moment 1: while a shape step is shown, the map shows that step's space and no design.
