@@ -85,6 +85,8 @@ export default function App() {
     setPresetId(p.id)
     useStore.getState().requestReplay() // moment 1: replay the steps on preset load
   }
+  // C6: one click starts a new plot (drag the corners to change the current one instead).
+  const startNewPlot = () => { camera.top(); drawRef.current?.startDrawing() }
   // The first preset loads on page open, unless a plot is already there.
   const openedWithPreset = useRef(false)
   useEffect(() => {
@@ -139,6 +141,7 @@ export default function App() {
             <button key={p.id} type="button" disabled={!drawReady} aria-pressed={presetId === p.id} onClick={() => loadPreset(p)}>{p.title}</button>
           ))}
         </div>
+        <button type="button" className="btn small" disabled={!drawReady} aria-pressed={!presetId && !!plotRing} onClick={startNewPlot}>Draw your own plot</button>
         <span className="spacer" />
         {UNDER_REVIEW && <span className="review-strip" role="status"><span aria-hidden>!</span>Engine under review: results unverified</span>}
         <a className="btn quiet" href="#method">Method and limits</a>
@@ -189,11 +192,7 @@ export default function App() {
           <section className="section" aria-label="Inputs">
             <h2>Plot and inputs</h2>
             <div className="btn-row" style={{ marginBottom: 12 }}>
-              <button type="button" className="btn" disabled={!drawReady} onClick={() => {
-                  if (plotRing && !window.confirm('Start a new plot? This replaces the current one. To change it instead, drag its corners.')) return
-                  camera.top()
-                  drawRef.current?.startDrawing()
-                }}>{plotRing ? 'New plot' : 'Draw plot'}</button>
+              <button type="button" className="btn" disabled={!drawReady} onClick={startNewPlot}>{plotRing ? 'New plot' : 'Draw plot'}</button>
               <button type="button" className="btn" disabled={!drawReady || !plotRing} onClick={() => drawRef.current?.clear()}>Clear</button>
               <button type="button" className="btn" disabled={!drawReady || (isTop && !hasResult)} title={hasResult ? '' : 'Available once there is a result to show'} onClick={() => (isTop ? camera.tilt() : camera.top())}>
                 {isTop ? '3D view' : 'Top view'}

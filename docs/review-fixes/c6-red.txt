@@ -1,0 +1,4 @@
+     × the header has a "Draw your own plot" button that starts drawing 5ms
+     × "New plot" starts drawing in one click: no confirm dialog 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed (2)
