@@ -100,6 +100,8 @@ export interface Site {
   plotArea: number;
   roads: Road[];
   frames: Frame[];
+  /** The roads whose 2:1 line caps height (R-55-cl44). */
+  heightFrames: Frame[];
   front: Frame;
   frontRoad: Road;
   frontEdges: number[];
@@ -224,7 +226,9 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
     if (fp && area(fp) >= 36) regime[r] = { regime: r, footprint: fp, area: area(fp), dFront: f, dOther: d, bounds: boundsUV(front, fp) };
   }
 
-  const limitAt = (p: [number, number]) => Math.min(...frames.map((fr) => ratio * (vOf(fr, p) + fr.width)));
+  // R-55-cl44 conservativeMinOverAllNearbyRoads: the lowest line over every road (decision 1), or the fronting road's only.
+  const heightFrames = paramsOf('R-55-cl44').conservativeMinOverAllNearbyRoads === false ? [front] : frames;
+  const limitAt = (p: [number, number]) => Math.min(...heightFrames.map((fr) => ratio * (vOf(fr, p) + fr.width)));
   const heightAtV = (v: number) => ratio * (v + w);
   const heightOf = (n: number) => designHeight(n, fh, ov, ovCounts);
   const floorsAtV = (v: number) => Math.max(0, Math.floor((heightAtV(v) - (ovCounts ? ov : 0)) / fh + 1e-9));
@@ -233,7 +237,7 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
   const lineHeightOf = (n: number) => (parameterDefaults.overrunPosition === 'wholeTopFloor' ? heightOf(n) : n * fh);
 
   const site: Site = {
-    ring, plotArea, roads, frames, front, frontRoad, frontEdges, otherEdges, frontage,
+    ring, plotArea, roads, frames, heightFrames, front, frontRoad, frontEdges, otherEdges, frontage,
     use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, unmarkedRoadNear: o.unmarkedRoadNear ?? false, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
     regimes, largeSkippedBy, regime,
     capacity: { byEnvelope: 0, byFar: 0, byClass: null, binding: 'FAR' },
@@ -383,14 +387,20 @@ function measureFloors(s: Site, floors: Design['floors']): Measure {
     if (limit - top < worst.margin) worst = { measured: top, limit, margin: limit - top };
   });
   const topRing = floors[floors.length - 1].ring;
-  const topSquare = cls.highRise ? largestSquare(s.front, topRing) : 0;
-  const deckCore = cls.highRise ? deckCoreOf(s.front, topRing, topSquare) : 'n/a';
+  const topSquare = roofApplies(cls) ? largestSquare(s.front, topRing) : 0;
+  const deckCore = roofApplies(cls) ? deckCoreOf(s.front, topRing, topSquare) : 'n/a';
   return {
     regime, cls, gfa, height, storeys, ground, largestFloor, openGround, planted, frontDist, otherDist, topSquare, deckCore,
     heightLine: { measured: worst.measured, limit: worst.limit },
     classArea, plantedKnown: fire !== null, parking,
     failures: fire === null ? ['fire-road ground could not be modelled (polygon clipping failed)'] : [],
   };
+}
+
+/** R-33-roof params.appliesTo: which class needs the roof deck ('highRise', 'extraLarge' or 'large' for either). */
+function roofApplies(cls: DesignClass): boolean {
+  const a = paramsOf('R-33-roof').appliesTo;
+  return a === 'extraLarge' ? cls.extraLarge : a === 'large' ? cls.highRise || cls.extraLarge : cls.highRise;
 }
 
 /** Decision 2: the lift-core footprint, a DESIGN ASSUMPTION parameter; null until Amogh adds it. */
@@ -421,7 +431,7 @@ export function measureBlock(s: Site, d: { floors: number; gfa: number; height: 
   return {
     ...m, cls, regime, gfa: d.gfa, height: d.height, classArea: d.gfa,
     topSquare: d.topPlate ? Math.min(d.topPlate[0], d.topPlate[1]) : m.topSquare,
-    deckCore: d.topPlate && cls.highRise ? deckCoreOf(s.front, [[0, 0], [d.topPlate[0], 0], [d.topPlate[0], d.topPlate[1]], [0, d.topPlate[1]]] as Ring, Math.min(d.topPlate[0], d.topPlate[1])) : m.deckCore,
+    deckCore: d.topPlate && roofApplies(cls) ? deckCoreOf(s.front, [[0, 0], [d.topPlate[0], 0], [d.topPlate[0], d.topPlate[1]], [0, d.topPlate[1]]] as Ring, Math.min(d.topPlate[0], d.topPlate[1])) : m.deckCore,
     parking: splitParking(d.gfa, s.use, s.units, s.avgFlatSize),
   };
 }
@@ -491,7 +501,7 @@ export function runChecks(s: Site, m: Measure): Check[] {
         break;
       }
       case 'R-33-onward':
-        row(id, 'The road connects onward to a road at least as wide (check on site)', 'manual', null, null, '', '>=');
+        row(id, paramsOf(id).sameWidthClass ? 'The road connects onward to a road at least as wide (check on site)' : 'The road connects onward to a public road (check on site)', 'manual', null, null, '', '>=');
         break;
       case 'R-33-strip':
         row(id, `A strip at least ${fmt(paramsOf(id).minStripWidth as number, 1)} m wide runs from the road to the building (check the access layout)`, 'manual', null, paramsOf(id).minStripWidth as number, 'm', '>=');
@@ -500,10 +510,18 @@ export function runChecks(s: Site, m: Measure): Check[] {
         row(id, `A ${fmt(paramsOf(id).minWidth as number, 1)} m fire road reaches the building (kept clear of planting in this design)`, 'manual', null, paramsOf(id).minWidth as number, 'm', '>=');
         break;
       case 'R-33-2021':
-        row(id, 'Fire-engine pad 3 x 10 m and ambulance bay 2.4 x 7 m within 60 m of the fire lift', 'manual', null, null, '', '>=');
+      {
+        const q = paramsOf(id) as Record<string, number>;
+        row(id, `Fire-engine pad ${num(q.padWidth)} x ${num(q.padLength)} m and ambulance bay ${num(q.ambulanceWidth)} x ${num(q.ambulanceLength)} m within ${num(q.ambulanceMaxWalkToFireLift)} m of the fire lift`, 'manual', null, null, '', '>=');
+      }
         break;
       case 'R-33-cl4':
-        test(id, '6 m from every boundary, road side included (above ground; the tool models no basement)', Math.min(m.frontDist, m.otherDist), paramsOf(id).distance as number, 'm', '>=');
+      {
+        const q = paramsOf(id);
+        const side = q.includesRoadSide ? 'every boundary, road side included' : 'the side and rear boundaries';
+        const base = q.includesBasement ? ' (above ground; the rule includes basements, the tool models none)' : '';
+        test(id, `${num(q.distance as number)} m from ${side}${base}`, q.includesRoadSide ? Math.min(m.frontDist, m.otherDist) : m.otherDist, q.distance as number, 'm', '>=');
+      }
         break;
       case 'R-33-cl6': {
         const g = openGroundRule(id, s.use, s.plotArea, m.largestFloor, m.openGround);
@@ -511,7 +529,7 @@ export function runChecks(s: Site, m: Measure): Check[] {
         break;
       }
       case 'R-33-roof':
-        if (m.cls.highRise) {
+        if (roofApplies(m.cls)) {
           const min = paramsOf(id).minSide as number;
           const deckText = 'Clear roof deck at least 10 x 10 m (side of the largest square)';
           const core = liftCoreArea();
@@ -555,7 +573,8 @@ export function runChecks(s: Site, m: Measure): Check[] {
       }
       case 'BMA-55': {
         const lim = m.height > (paramsOf(id).heightOver as number) ? (paramsOf(id).distance as number) : 0;
-        test(id, 'Over 15 m: 2 m from every boundary', Math.min(m.frontDist, m.otherDist), lim, 'm', '>=');
+        const all = paramsOf(id).allRound !== false;
+        test(id, `Over ${num(paramsOf(id).heightOver as number)} m: ${num(paramsOf(id).distance as number)} m from ${all ? 'every boundary' : 'the side and rear boundaries'}`, all ? Math.min(m.frontDist, m.otherDist) : m.otherDist, lim, 'm', '>=');
         break;
       }
       case 'R-SMALL-SIDE':
@@ -570,7 +589,8 @@ export function runChecks(s: Site, m: Measure): Check[] {
         const line = pk.large
           ? `; over ${fmt(over)} m2 of total floor area (assumed reading): at least 1 space per ${fmt(per)} m2 of non-parking floor area`
           : `; not over ${fmt(over)} m2 of total floor area (assumed reading)`;
-        const label = `Parking inside the building: ${pk.provided} of ${pk.required} spaces required (${fmt(pk.area)} m2, counted in floor area${flats})${line}`;
+        const unknownRate = (paramsOf(id).perUse as Record<string, unknown>)[s.use] === null ? `; ${paramsOf(id).perUseUnknown as string}` : '';
+        const label = `Parking inside the building: ${pk.provided} of ${pk.required} spaces required (${fmt(pk.area)} m2, counted in floor area${flats})${line}${unknownRate}`;
         const minUnit = ((paramsOf(id).perUse as Record<string, { minUnitArea: number } | null>).condo?.minUnitArea) ?? 0;
         if (s.use === 'condo' && s.units !== null && !s.avgFlatSize && pk.flats < s.units * minUnit) {
           // Every flat entered is counted at minUnitArea or more (condoPerUnitParking note): they must fit.
@@ -885,7 +905,7 @@ interface Plane { a: [number, number]; b: number }
 
 function planesOf(s: Site, regime: Regime): Plane[] {
   const ratio = paramsOf('R-55-cl44').ratio as number;
-  const planes: Plane[] = s.frames.map((f) => ({
+  const planes: Plane[] = s.heightFrames.map((f) => ({
     // ratio * (n·(p - o) + width)
     a: [ratio * f.n[0], ratio * f.n[1]],
     b: ratio * (f.width - (f.n[0] * f.o[0] + f.n[1] * f.o[1])),

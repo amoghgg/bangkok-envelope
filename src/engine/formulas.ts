@@ -35,7 +35,12 @@ export function designHeight(floors: number, floorHeight: number, overrun: numbe
 /** R-CLASS-HIGH, R-CLASS-XL. Class is derived, never input. */
 export function classify(height: number, gfa: number): DesignClass {
   // Extra-large: total floor area NOT strictly under 10,000 m2, on the unrounded value (block 2, 3 Dec).
-  return { highRise: height >= P.high() - EPS, extraLarge: gfa >= P.xl() };
+  // R-CLASS-HIGH / R-CLASS-XL params.comparison: '>=' (at or over the line) or '>'.
+  const hiCmp = paramsOf('R-CLASS-HIGH').comparison, xlCmp = paramsOf('R-CLASS-XL').comparison;
+  return {
+    highRise: hiCmp === '>' ? height > P.high() + EPS : height >= P.high() - EPS,
+    extraLarge: xlCmp === '>' ? gfa > P.xl() : gfa >= P.xl(),
+  };
 }
 
 export function regimeOf(cls: DesignClass): Regime {
@@ -98,7 +103,9 @@ export function useCondition(
   const roadOk = q.roadWidth >= minRoad - EPS;
   const stationOk = q.nearestStationM !== null && q.nearestStationM <= station + EPS;
   if (roadOk || stationOk) return { ...base, status: 'pass' };
-  if (triggered === null || q.nearestStationM === null) return { ...base, status: 'manual' };
+  // params.unknownRooms / unknownStation: the status when the count or the distance is unknown.
+  if (triggered === null) return { ...base, status: ((p.unknownRooms as Status | undefined) ?? 'manual') };
+  if (q.nearestStationM === null) return { ...base, status: ((p.unknownStation as Status | undefined) ?? 'manual') };
   return { ...base, status: 'fail' };
 }
 
@@ -119,7 +126,11 @@ export function openGroundRule(ruleId: string, use: Use, plotArea: number, large
 
 /** Z10-OSR + Z10-PLANTED. Surface parking is open but not planted. */
 export function plantedCheck(openGround: number, surfaceParkingSpaces: number, gfa: number, osr = 0.04, plantedShare = 0.5) {
-  const available = openGround - surfaceParkingSpaces * P.perSpace();
+  // Z10-PLANTED params: open-air parking counts as open ground (openAirParkingIsOpen) but is
+  // not planted (openAirParkingIsPlanted), so it comes off the planted ground only then.
+  const zp = paramsOf('Z10-PLANTED');
+  const deduct = zp.openAirParkingIsOpen !== false && zp.openAirParkingIsPlanted !== true;
+  const available = openGround - (deduct ? surfaceParkingSpaces * P.perSpace() : 0);
   const required = plantedShare * osr * gfa;
   return { available, required, status: cmp(available, required, '>=') };
 }

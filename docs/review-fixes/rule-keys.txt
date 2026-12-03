@@ -1,0 +1,15 @@
+# Per-rule keys, tests written first
+     × R-CLASS-HIGH / R-CLASS-XL comparison
+     × Z10-USE-OFFICE unknownStation and Z10-USE-HOTEL unknownRooms set the status when unknown
+     × Z10-PLANTED openAirParkingIsPlanted / IsOpen
+     × R-33-onward sameWidthClass
+     × R-33-2021 pad and ambulance sizes appear in the row
+     × R-33-cl4 includesRoadSide / includesBasement
+     × BMA-55 allRound
+     × R-33-roof appliesTo
+     × R-55-cl44 conservativeMinOverAllNearbyRoads
+     × PARK-BMA perUseUnknown is shown on an office row
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  10 failed (10)
+# After: rulekeys.test 10 passed. Read now: comparison (x2), unknownStation, unknownRooms, openAirParkingIsOpen, openAirParkingIsPlanted, sameWidthClass, padWidth, padLength, ambulanceWidth, ambulanceLength, ambulanceMaxWalkToFireLift, includesBasement, includesRoadSide, appliesTo, conservativeMinOverAllNearbyRoads, allRound, perUseUnknown (18 of 19).
+# Left unread (known gap): R-33-cl3 mayUseRoadSideSetback: 'false' needs a legal reading of where the fire road may go.
