@@ -16,7 +16,8 @@ import { toLngLat, toLocal } from '../state/localFrame'
 import { edgesNearLines, canBePublicRoad, lineThroughPlot } from '../state/roadsNear'
 import { unmarkedRoadEdges } from '../state/store'
 import polygonClipping from 'polygon-clipping'
-import { createEnvelopeOverlay, type EnvelopeOverlay } from './envelopeLayer'
+import { createEnvelopeOverlay, type EnvelopeOverlay, type Scene } from './envelopeLayer'
+import { sceneLabels } from './sceneLabels'
 
 export const STYLE_URLS = [
   'https://tiles.openfreemap.org/styles/liberty',
@@ -38,6 +39,19 @@ export const camera = {
     mapRef?.easeTo({ pitch: TILT, duration: 600 })
   },
   isTop: () => (mapRef ? mapRef.getPitch() < 5 : false),
+  /** Pillar 2: ease to a three-quarter view from across the fronting road. */
+  threeQuarter(ring: [number, number][], frontEdges: number[]) {
+    if (!mapRef || !frontEdges.length) return
+    const k = Math.cos((ring[0][1] * Math.PI) / 180)
+    const c: [number, number] = [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length]
+    const e = frontEdges[0], a = ring[e], b = ring[(e + 1) % ring.length]
+    const m: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    // Facing from the road into the plot, turned 30 degrees for a three-quarter view.
+    const fx = (c[0] - m[0]) * k, fy = c[1] - m[1]
+    const bearing = (Math.atan2(fx, fy) * 180) / Math.PI + 30
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    mapRef.easeTo({ center: c, bearing, pitch: TILT, duration: reduce ? 0 : 1400 })
+  },
   demoArea() {
     mapRef?.flyTo({ center: CENTER, zoom: 16.5, pitch: 0, bearing: 0, duration: 1200 })
   },
@@ -92,6 +106,8 @@ function addContextBuildings(map: MlMap) {
       'fill-extrusion-opacity': 0.8,
     },
   })
+  // Pillar 2: one light direction for every extrusion (three-tone sides).
+  map.setLight({ anchor: 'map', position: [1.5, 210, 40], color: '#ffffff', intensity: 0.35 })
 }
 
 function addOwnLayers(map: MlMap) {
@@ -99,20 +115,24 @@ function addOwnLayers(map: MlMap) {
   map.addSource('front-edge', { type: 'geojson', data: EMPTY })
   map.addSource('side-roads', { type: 'geojson', data: EMPTY })
   map.addSource('design-floors', { type: 'geojson', data: EMPTY })
+  map.addSource('design-shadow', { type: 'geojson', data: EMPTY })
   map.addLayer({ id: 'plot-fill', type: 'fill', source: 'plot', paint: { 'fill-color': '#f2c94c', 'fill-opacity': 0.25 } })
   map.addLayer({ id: 'front-edge', type: 'line', source: 'front-edge', paint: { 'line-color': '#d0021b', 'line-width': 6 } })
   // Decision 1: other marked road edges (solid dark red) and edges the map shows a road near (dashed amber).
   map.addLayer({ id: 'side-roads', type: 'line', source: 'side-roads', filter: ['==', ['get', 'kind'], 'marked'], paint: { 'line-color': '#7a0012', 'line-width': 5 } })
   map.addLayer({ id: 'side-roads-flagged', type: 'line', source: 'side-roads', filter: ['==', ['get', 'kind'], 'flagged'], paint: { 'line-color': '#c77700', 'line-width': 5, 'line-dasharray': [1.5, 1] } })
+  // Pillar 2: a soft contact shadow under the design (two rings, the outer fainter).
+  map.addLayer({ id: 'design-shadow', type: 'fill', source: 'design-shadow', paint: { 'fill-color': '#16181d', 'fill-opacity': ['get', 'o'] } })
   map.addLayer({
     id: 'design-floors',
     type: 'fill-extrusion',
     source: 'design-floors',
     paint: {
-      'fill-extrusion-color': '#4a90e2',
+      'fill-extrusion-color': ['get', 'color'],
       'fill-extrusion-base': ['get', 'base'],
-      'fill-extrusion-height': ['get', 'height'],
-      'fill-extrusion-opacity': 0.85,
+      'fill-extrusion-height': ['get', 'top'],
+      'fill-extrusion-opacity': 0.96,
+      'fill-extrusion-vertical-gradient': true,
     },
   })
 }
@@ -148,12 +168,46 @@ function floorsGeoJSON(s: AppState): GeoJSON.FeatureCollection {
       })
       features.push({
         type: 'Feature',
-        properties: { design: d.id, floor: k + 1, base: f.z0, height: f.z1 },
+        // Pillar 2: a 0.15 m seam under each slab draws the floor lines (display only; height stays f.z1).
+        properties: { design: d.id, floor: k + 1, base: f.z0, height: f.z1, top: Math.max(f.z0 + 0.1, f.z1 - 0.15), color: d.id === 'A' ? '#3949ab' : '#2b8a6e' },
         geometry: { type: 'Polygon', coordinates: rings },
       })
     }
   })
   return { type: 'FeatureCollection', features }
+}
+
+/** Pillar 2: the contact shadow, from the design's ground floor (display only). */
+function shadowGeoJSON(floors: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection {
+  const ground = floors.features.filter((f) => (f.properties as { floor: number }).floor === 1)
+  const scaled = (g: GeoJSON.Polygon, s: number): GeoJSON.Polygon => {
+    const r = g.coordinates[0]
+    const c = [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length]
+    return { type: 'Polygon', coordinates: g.coordinates.map((ring) => ring.map((p) => [c[0] + (p[0] - c[0]) * s, c[1] + (p[1] - c[1]) * s])) }
+  }
+  return {
+    type: 'FeatureCollection',
+    features: ground.flatMap((f) => [
+      { type: 'Feature', properties: { o: 0.08 }, geometry: scaled(f.geometry as GeoJSON.Polygon, 1.08) },
+      { type: 'Feature', properties: { o: 0.14 }, geometry: scaled(f.geometry as GeoJSON.Polygon, 1.03) },
+    ] as GeoJSON.Feature[]),
+  }
+}
+
+/** Pillar 2: the 3D scene for the deck.gl overlay, from engine output (display only). */
+function sceneOf(s: AppState): Scene {
+  const origin = s.output?.origin ?? null
+  const design = s.stepMesh ? undefined : s.output?.designs.find((d) => d.id === s.shownDesign)
+  const ring = s.plotRing && origin ? (toLocal(s.plotRing, origin).ring as [number, number][]) : []
+  const top = design?.floors[design.floors.length - 1]
+  return {
+    mesh: s.stepMesh ?? s.output?.mesh ?? null,
+    origin,
+    showSpace: s.stepMesh ? true : s.showEnvelope,
+    floorHeight: s.floorHeight,
+    overrun: design && top && design.height > top.z1 + 0.01 ? { ring: top.ring as [number, number][], z0: top.z1, z1: design.height, design: design.id } : null,
+    labels: s.output && s.frontWidth !== null && ring.length ? sceneLabels({ output: s.output, ring, frontEdges: s.frontEdges, width: s.frontWidth, design }) : [],
+  }
 }
 
 function frontGeoJSON(s: AppState): GeoJSON.FeatureCollection {
@@ -315,10 +369,14 @@ export default function MapView({ onReady }: MapViewProps) {
           }
           // Moment 1: while a shape step is shown, the map shows that step's space and no design.
           if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing || s.stepMesh !== p.stepMesh) {
-            setData(m, 'design-floors', s.stepMesh ? EMPTY : floorsGeoJSON(s))
+            const fl = s.stepMesh ? EMPTY : floorsGeoJSON(s)
+            setData(m, 'design-floors', fl)
+            setData(m, 'design-shadow', shadowGeoJSON(fl))
+            // Pillar 2: neighbours go translucent while a design is shown, so they do not hide it.
+            m.setPaintProperty('ctx-buildings', 'fill-extrusion-opacity', fl.features.length ? 0.5 : 0.8)
           }
-          if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope || s.stepMesh !== p.stepMesh) {
-            envelope?.set(s.stepMesh ?? s.output?.mesh ?? null, s.output?.origin ?? null, s.stepMesh ? true : s.showEnvelope)
+          if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope || s.stepMesh !== p.stepMesh || s.shownDesign !== p.shownDesign || s.frontEdges !== p.frontEdges || s.frontWidth !== p.frontWidth) {
+            envelope?.set(sceneOf(s))
           }
         }
         render(useStore.getState())

@@ -98,7 +98,8 @@ export default function App() {
     if (!hasResult) tilted.current = false
     else if (!tilted.current) {
       tilted.current = true
-      if (camera.isTop()) camera.tilt()
+      const st = useStore.getState()
+      if (st.plotRing) camera.threeQuarter(st.plotRing, st.frontEdges)
     }
   }, [hasResult])
 

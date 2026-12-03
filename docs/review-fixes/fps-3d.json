@@ -1,0 +1,1 @@
+{"date":"2026-12-03","viewport":"1366x768","orbit":"bearing +0.6 deg per frame for 6 s, Soi 35 example with design A and the allowed space","fps":60.0,"worstFrameMs":17.7,"renderer":"ANGLE Metal, Apple M5 (headed Chrome for Testing 1255)","script":"scratchpad pw/fps.cjs, copied to e2e/fps.cjs"}

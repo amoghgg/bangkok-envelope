@@ -109,7 +109,8 @@ p { margin: 0 0 var(--s2); }
 .card .sw { width: 10px; height: 10px; border-radius: 2px; flex: none; }
 .card .big { font-size: var(--t-xxl); line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .card .facts { font-size: var(--t-sm); line-height: 18px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.card .counts { display: flex; gap: var(--s3); font-size: var(--t-xs); flex-wrap: wrap; }
+.card .counts { display: flex; gap: var(--s2); font-size: var(--t-xs); flex-wrap: nowrap; white-space: nowrap; }
+.card .counts .status { gap: 2px; }
 .card .why { font-size: var(--t-xs); line-height: 16px; color: var(--ink-2); }
 .card .offnote { font-size: var(--t-xs); color: var(--fail); font-weight: 600; }
 .card.empty { cursor: default; border-style: dashed; color: var(--ink-2); font-size: var(--t-sm); }
