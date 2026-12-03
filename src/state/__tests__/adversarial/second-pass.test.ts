@@ -39,6 +39,7 @@ describe('S3 a "Not a public road" answer outlives the road it was given for', (
     s().setMapRoadEdges([2]); s().clearRoadEdge(2)
     s().setPlot(normaliseRing(toLngLat(plotAt(25, 10), origin)))
     s().setMapRoadEdges([2]) // the map now shows a (different) road along edge 3
+    s().confirmFrontWidth() // ruling V2 (3 Dec): after the front side moves, the width is confirmed before anything computes
     expect(buildInput(s())!.unmarkedRoadNear).toBe(true)
   })
 })
