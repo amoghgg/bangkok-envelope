@@ -1,0 +1,23 @@
+diff --git a/src/engine/__tests__/cases.json b/src/engine/__tests__/cases.json
+index 972369a..70b5395 100644
+--- a/src/engine/__tests__/cases.json
++++ b/src/engine/__tests__/cases.json
+@@ -111,14 +111,14 @@
+     },
+     {
+       "id": "C-area",
+-      "title": "Road 8 m, a design of 10,000 m2 or more",
++      "title": "Road 8 m, a design of 10,000 m2 or more (50 x 70 m plot)",
+       "source": "GEOMETRY.md Case C",
+       "input": {
+-        "plot": [[-20, -30], [20, -30], [20, 30], [-20, 30]],
+-        "roads": [{ "line": [[-100, -34], [100, -34]], "width": 8, "fronting": true }],
++        "plot": [[-25, -35], [25, -35], [25, 35], [-25, 35]],
++        "roads": [{ "line": [[-100, -39], [100, -39]], "width": 8, "fronting": true }],
+         "use": "condo", "units": null, "nearestStationM": null
+       },
+-      "design": { "floors": 6, "gfa": 10000, "height": 21 },
++      "design": { "floors": 6, "plate": [[-16.75, -28], [16.75, -28], [16.75, 22], [-16.75, 22]], "gfa": 10050, "height": 21 },
+       "expected": {
+         "cls.highRise": false,
+         "cls.extraLarge": true,

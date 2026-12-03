@@ -61,6 +61,23 @@ T 9,996 -> F 8,092, 68 sp, 1,904; T 9,044 -> F 7,320, 61 sp, 1,708.
     37 x 57 - 1,125 = 2,109 - 1,125 = 984; planted 1,275 - 984 = 291 >= 50% x 4% x 9,000 = 180
   - so the only fail is R-33-road (8 m < 10 m).
 - C-area: 10,000 >= 10,000 -> extraLarge, 19.5 m < 23 -> not highRise; R-33-road fail
+- C-area, S12 ruling (review 2, 3 Dec). The old design (6 floors, 10,000 m2, no plate) did not add up: in
+  the large class the footprint 6 m in from every boundary of the 40 x 60 plot is 28 x 48 = 1,344, and
+  6 x 1,344 = 8,064. An extra-large block under 23 m needs 6 floors of at least 10,000 / 6 = 1,666.7 m2,
+  which no 40 x 60 plot holds inside 6 m clearances, so the plot is now 50 x 70 (3,500 m2), x -25..25,
+  y -35..35, road 8 m (centreline y = -39), and the plate is stated:
+  - plate x -16.75..16.75, y -28..22: 33.5 x 50 = 1,675; floor area 6 x 1,675 = 10,050 (>= 10,000: extra-large)
+  - height 6 x 3 + 3 = 21 < 23: not high-rise; regime large
+  - clearances: front -28 - (-35) = 7, sides 25 - 16.75 = 8.25, rear 35 - 22 = 13; R-33-cl4 6 m: 7 >= 6 pass;
+    BMA-55 2 m pass; R-55-cl41 (road 8 < 10): 6 - 8/2 = 2 <= 7 pass
+  - R-55-cl44 at the front face: 2 x (8 + 7) = 30 >= 21 pass
+  - FAR 8 x 3,500 = 28,000 >= 10,050 pass
+  - open ground 3,500 - 1,675 = 1,825; OSR 4% x 10,050 = 402 pass; BMA-52-1 and R-33-cl6 30% x 3,500 = 1,050
+    pass; R-55-cl33 30% x 1,675 = 502.5 pass
+  - fire road 6 m round the plate: (33.5 + 12) x (50 + 12) = 45.5 x 62 = 2,821, inside the plot
+    (x -22.75..22.75, y -34..28); less the plate 1,675 = 1,146. Planted 1,825 - 1,146 = 679 >= 50% x 402 = 201 pass
+  - R-33-road: road 8 < 10 -> fail (the case's one fail). Parking and EIA need review (no flat size).
+  - engine (measureBlock, now measured in the stated class): open 1,825, planted 679, fails R-33-road only.
 
 ## Case D (road 10 m, office 12,000 m2)
 - R-33-road: 10 >= 10, frontage 40 >= 12, 12,000 <= 30,000 -> pass
