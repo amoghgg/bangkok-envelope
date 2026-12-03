@@ -59,9 +59,9 @@ export function canBePublicRoad(props: Record<string, unknown> | null | undefine
 }
 
 /** Pillar 1c: true when the line runs at least `minLen` metres inside the plot and more than
- *  `margin` metres from every edge (a road through it). A line within `margin` of an edge is a
- *  neighbouring road whose mapped centreline sits a little inside the drawn boundary. */
-export function lineThroughPlot(ring: P[], line: P[], minLen = 5, margin = 4): boolean {
+ *  `margin` metres from every edge. S9 (review 2): the default margin is 0, so any run inside the
+ *  drawn plot counts; roadInPlot decides whether it blocks (over 4 m in) or is a road alongside. */
+export function lineThroughPlot(ring: P[], line: P[], minLen = 5, margin = 0): boolean {
   const edgeDist = (p: P) => {
     let d = Infinity
     for (let i = 0; i < ring.length; i++) {
@@ -92,4 +92,13 @@ export function lineThroughPlot(ring: P[], line: P[], minLen = 5, margin = 4): b
     }
   }
   return false
+}
+
+/** S9 ruling (3 Dec): where a mapped road lies relative to the drawn plot. 'just-inside': its centreline
+ *  runs inside the boundary but never more than 4 m in (a road alongside; the height check needs review);
+ *  'through': more than 4 m in for at least 5 m (blocks the result); 'none' otherwise. */
+export const JUST_INSIDE_M = 4
+export function roadInPlot(ring: P[], line: P[]): 'none' | 'just-inside' | 'through' {
+  if (!lineThroughPlot(ring, line, 5, 0)) return 'none'
+  return lineThroughPlot(ring, line, 5, JUST_INSIDE_M + 1e-9) ? 'through' : 'just-inside'
 }

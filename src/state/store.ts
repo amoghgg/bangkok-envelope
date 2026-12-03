@@ -117,6 +117,9 @@ export interface AppState {
   /** Pillar 1c: the map was too far out to see small roads when the plot was checked. */
   roadCheckPending: boolean
   setRoadCheckPending(v: boolean): void
+  /** S9 ruling: a mapped road's centreline runs up to 4 m inside the drawn boundary (set by the map). */
+  roadJustInside: boolean
+  setRoadJustInside(v: boolean): void
   /** Group A3: why the designs are hidden ("the height line" switched off, or the replay), null when shown. */
   designsHidden: string | null
   setDesignsHidden(why: string | null): void
@@ -144,7 +147,7 @@ const PLOT_STATE = () => ({
   frontEdge: null, frontEdges: [] as number[], frontWidth: null,
   sideRoads: [] as AppState['sideRoads'], mapRoadEdges: [] as number[], mapRoadNames: {}, clearedEdges: [] as number[], clearedFor: {},
   roads: [] as Road[],
-  roadThrough: null, roadThroughConfirmed: false, roadThroughConfirmedFor: null, roadThroughNote: null, roadCheckPending: false,
+  roadThrough: null, roadThroughConfirmed: false, roadThroughConfirmedFor: null, roadThroughNote: null, roadCheckPending: false, roadJustInside: false,
   use: 'condo' as Use, avgFlatSize: null, units: null,
   floorHeight: parameterDefaults.floorHeight as number, overrun: parameterDefaults.overrun as number,
   active: {},
@@ -355,6 +358,8 @@ export const useStore = create<AppState>()((set, get) => ({
   },
   confirmRoadThroughNotPublic: () => set({ roadThroughConfirmed: true, roadThroughConfirmedFor: get().roadThrough, roadThroughNote: null }),
   roadCheckPending: false,
+  roadJustInside: false,
+  setRoadJustInside: (roadJustInside) => set({ roadJustInside }),
   setRoadCheckPending: (roadCheckPending) => set({ roadCheckPending }),
   replaySeq: 0,
   requestReplay: () => set({ replaySeq: get().replaySeq + 1 }),
@@ -385,6 +390,7 @@ export function buildInput(s: AppState): EngineInput | null {
     // Ruling 3: edges the map shows a road along that the user confirmed are not public roads.
     roadThroughConfirmed: s.roadThrough !== null && s.roadThroughConfirmed,
     roadCheckPending: s.roadCheckPending,
+    roadJustInside: s.roadJustInside,
     clearedEdges: s.clearedEdges.filter((e) => s.mapRoadEdges.includes(e) && !s.frontEdges.includes(e) && !s.sideRoads.some((r) => r.edge === e)),
   }
 }
@@ -437,7 +443,9 @@ export function connectEngine(): () => void {
     if (s.plot !== p.plot || s.roads !== p.roads || s.zone !== p.zone || s.use !== p.use ||
         s.floorHeight !== p.floorHeight || s.overrun !== p.overrun || s.active !== p.active ||
         s.nearestStationM !== p.nearestStationM || s.avgFlatSize !== p.avgFlatSize ||
-        s.sideRoads !== p.sideRoads || s.mapRoadEdges !== p.mapRoadEdges || s.clearedEdges !== p.clearedEdges) {
+        s.sideRoads !== p.sideRoads || s.mapRoadEdges !== p.mapRoadEdges || s.clearedEdges !== p.clearedEdges ||
+        s.roadThrough !== p.roadThrough || s.roadThroughConfirmed !== p.roadThroughConfirmed ||
+        s.roadCheckPending !== p.roadCheckPending || s.roadJustInside !== p.roadJustInside) {
       schedule()
     }
   })

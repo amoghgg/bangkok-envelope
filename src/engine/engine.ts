@@ -82,6 +82,8 @@ export interface Options {
   clearedEdges?: number[];
   roadThroughConfirmed?: boolean;
   roadCheckPending?: boolean;
+  /** S9 ruling: a mapped road's centreline runs up to 4 m inside the drawn boundary. */
+  roadJustInside?: boolean;
   /** Moment 1: return only the allowed space for `meshRegime` (no design search). In this
    *  mode the height line (R-55-cl44) and the class cap (R-33-road) can be switched off. */
   meshOnly?: boolean;
@@ -124,6 +126,7 @@ export interface Site {
   clearedEdges: number[];
   roadThroughConfirmed: boolean;
   roadCheckPending: boolean;
+  roadJustInside: boolean;
   nearestStationM: number | null;
   zone: Input['zone'];
   fh: number;
@@ -257,7 +260,7 @@ export function analyse(ringIn: Ring, roadsIn: Road[], o: Options): Site {
 
   const site: Site = {
     dist, ring, plotArea, roads, frames, heightFrames, front, frontRoad, frontEdges, otherEdges, frontage,
-    use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, unmarkedRoadNear: o.unmarkedRoadNear ?? false, clearedEdges: o.clearedEdges ?? [], roadThroughConfirmed: o.roadThroughConfirmed ?? false, roadCheckPending: o.roadCheckPending ?? false, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
+    use: o.use, units: o.units, avgFlatSize: o.avgFlatSize ?? null, unmarkedRoadNear: o.unmarkedRoadNear ?? false, clearedEdges: o.clearedEdges ?? [], roadThroughConfirmed: o.roadThroughConfirmed ?? false, roadCheckPending: o.roadCheckPending ?? false, roadJustInside: o.roadJustInside ?? false, nearestStationM: o.nearestStationM, zone, fh, ov, ovCounts, active, on,
     regimes, largeSkippedBy, regime,
     capacity: { byEnvelope: 0, byFar: 0, byClass: null, binding: 'FAR' },
     heightAtV, heightOf, floorsAtV, faceForFloors, faceForHeight, lineHeightOf, limitAt, toWorld: cf.toWorld, toCanon: cf.toC,
@@ -601,6 +604,7 @@ export function runChecks(s: Site, m: Measure): Check[] {
           s.roads.length > 1 && 'needs review: clauses 45 and 46 may allow more (corner or two-road plot, computed conservatively)',
           s.unmarkedRoadNear && 'needs review: the map shows a road near an unmarked edge; mark it or confirm there is none',
           s.roadCheckPending && 'needs review: nearby roads not checked: zoom in to street level so the map can show small sois',
+          s.roadJustInside && 'needs review: the map shows a road just inside your boundary; check the boundary',
         ].filter(Boolean).join('; ');
         // Ruling 3: a map road the user said is not public is recorded on the row.
         const confirmed = s.clearedEdges.length
@@ -1358,7 +1362,7 @@ export function compute(input: Input): EngineResult {
   const open = input.plot.coordinates[0].slice(0, -1) as LngLat[];
   const { ring, origin } = toLocal(open);
   const out = computeLocal(ring, input.roads, {
-    use: input.use, units: input.units, avgFlatSize: input.avgFlatSize ?? null, unmarkedRoadNear: input.unmarkedRoadNear ?? false, clearedEdges: input.clearedEdges ?? [], roadThroughConfirmed: input.roadThroughConfirmed ?? false, roadCheckPending: input.roadCheckPending ?? false, nearestStationM: input.nearestStationM, zone: input.zone,
+    use: input.use, units: input.units, avgFlatSize: input.avgFlatSize ?? null, unmarkedRoadNear: input.unmarkedRoadNear ?? false, clearedEdges: input.clearedEdges ?? [], roadThroughConfirmed: input.roadThroughConfirmed ?? false, roadCheckPending: input.roadCheckPending ?? false, roadJustInside: input.roadJustInside ?? false, nearestStationM: input.nearestStationM, zone: input.zone,
     floorHeight: input.floorHeight, overrun: input.overrun, active: input.active,
     meshOnly: input.meshOnly, meshRegime: input.meshRegime,
   });

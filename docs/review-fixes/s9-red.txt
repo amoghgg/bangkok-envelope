@@ -1,0 +1,9 @@
+     × outside the plot: none
+     × 3.9 m inside along the north edge: just inside
+     × 4.0 m inside: just inside
+     × 4.5 m inside: through (blocks)
+     × across the middle: through
+     × is needs review with the ruled words, never pass
+     × the store passes it to the engine and a new plot clears it
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  7 failed | 1 passed (8)

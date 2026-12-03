@@ -95,6 +95,8 @@ export interface Input {
   roadThroughConfirmed?: boolean;
   /** ADDED (pillar 1c). The map was too far out to check for nearby roads. */
   roadCheckPending?: boolean;
+  /** S9 ruling: a mapped road's centreline runs up to 4 m inside the drawn boundary. */
+  roadJustInside?: boolean;
   /** ADDED (moment 1). Only the allowed space for meshRegime, shape rules switchable. */
   meshOnly?: boolean;
   meshRegime?: Regime;

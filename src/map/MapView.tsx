@@ -13,7 +13,7 @@ import { createDraw, type DrawControl } from './draw'
 import { MAP_TILES_FAILED } from '../ui/deadEnds'
 import { useStore, type AppState } from '../state/store'
 import { toLngLat, toLocal } from '../state/localFrame'
-import { edgesNearLines, canBePublicRoad, lineThroughPlot } from '../state/roadsNear'
+import { edgesNearLines, canBePublicRoad, roadInPlot } from '../state/roadsNear'
 import { unmarkedRoadEdges } from '../state/store'
 import polygonClipping from 'polygon-clipping'
 import { createEnvelopeOverlay, type EnvelopeOverlay, type Scene } from './envelopeLayer'
@@ -234,9 +234,9 @@ function sideRoadsGeoJSON(s: AppState): GeoJSON.FeatureCollection {
 }
 
 /** Decision 1: plot edges with a mapped road (OpenMapTiles transportation layer) running along them. */
-function detectMapRoads(map: MlMap, ring: [number, number][]): { edges: number[]; names: Record<number, string>; through: string | null } {
+function detectMapRoads(map: MlMap, ring: [number, number][]): { edges: number[]; names: Record<number, string>; through: string | null; justInside: boolean } {
   const src = Object.entries(map.getStyle().sources).find(([, s]) => s.type === 'vector')?.[0]
-  if (!src) return { edges: [], names: {}, through: null }
+  if (!src) return { edges: [], names: {}, through: null, justInside: false }
   const lines: [number, number][][] = []
   const throughCandidates: { line: [number, number][]; cls: string }[] = []
   for (const f of map.querySourceFeatures(src, { sourceLayer: 'transportation' })) {
@@ -245,14 +245,18 @@ function detectMapRoads(map: MlMap, ring: [number, number][]): { edges: number[]
     const parts: [number, number][][] = g.type === 'LineString' ? [g.coordinates as [number, number][]] : g.type === 'MultiLineString' ? (g.coordinates as [number, number][][]) : []
     for (const c of parts) { lines.push(c); throughCandidates.push({ line: c, cls: String(f.properties?.class ?? '') }) }
   }
-  if (!lines.length) return { edges: [], names: {}, through: null }
+  if (!lines.length) return { edges: [], names: {}, through: null, justInside: false }
   const plot = toLocal(ring)
   const local = (l: [number, number][]) => toLocal(l, plot.origin).ring as [number, number][]
   // Pillar 1c: a road through the plot. Service ways are left out: driveways inside private plots are common.
   let through: string | null = null
+  let justInside = false
   for (const c of throughCandidates) {
     if (c.cls === 'service') continue
-    if (lineThroughPlot(plot.ring as [number, number][], local(c.line))) { through = nameNear(map, src, c.line) ?? ''; break }
+    // S9 ruling: over 4 m inside blocks; up to 4 m inside is a road alongside, with the height check for review.
+    const where = roadInPlot(plot.ring as [number, number][], local(c.line))
+    if (where === 'through') { through = nameNear(map, src, c.line) ?? ''; break }
+    if (where === 'just-inside') justInside = true
   }
   const edges = edgesNearLines(plot.ring as [number, number][], lines.map(local))
   // S3: the mapped road along each flagged side, so an answer stays tied to that road.
@@ -261,7 +265,7 @@ function detectMapRoads(map: MlMap, ring: [number, number][]): { edges: number[]
     if (edges.every((e) => names[e] !== undefined)) break
     for (const e of edgesNearLines(plot.ring as [number, number][], [local(c)])) if (names[e] === undefined) names[e] = nameNear(map, src, c) ?? ''
   }
-  return { edges, names, through }
+  return { edges, names, through, justInside }
 }
 
 /** The name of the mapped road at a line's midpoint, from the transportation_name layer. */
@@ -371,6 +375,7 @@ export default function MapView({ onReady }: MapViewProps) {
               st.setRoadCheckPending(false)
               st.setMapRoadEdges(r.edges, r.names)
               st.setRoadThrough(r.through)
+              st.setRoadJustInside(r.justInside)
             }
             // Always on the next idle: right after the camera jumps, areTilesLoaded() can still report the
             // previous view's tiles, and the check would find no roads (Soi 39 opened without its warning).
