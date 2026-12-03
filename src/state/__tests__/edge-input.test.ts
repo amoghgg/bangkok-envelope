@@ -58,6 +58,12 @@ describe('roads from the map', () => {
     expect(lineThroughPlot(sq, [[-10, 35], [60, 35]])).toBe(false)
     expect(lineThroughPlot(sq, [[-10, 2], [3, 2]])).toBe(false) // under 5 m inside: a stub, not a road through
   })
+  it('a road along an edge, mapped up to 4 m inside the boundary, is a neighbouring road, not one through the plot', () => {
+    // Soi 39 example: Soi Phrom Sak's mapped line runs just inside the north edge (smoke run of fd46439).
+    expect(lineThroughPlot(sq, [[-10, 27], [60, 27]])).toBe(false)
+    expect(lineThroughPlot(sq, [[-10, 26.2], [60, 26.2]])).toBe(false)
+    expect(lineThroughPlot(sq, [[-10, 25], [60, 25]])).toBe(true)
+  })
 })
 
 describe('a road through the plot blocks the result until the user says it is not public', () => {

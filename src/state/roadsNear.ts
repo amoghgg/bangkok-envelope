@@ -58,8 +58,20 @@ export function canBePublicRoad(props: Record<string, unknown> | null | undefine
   return (PUBLIC_ROAD_CLASSES as readonly string[]).includes(cls)
 }
 
-/** Pillar 1c: true when the line runs at least `minLen` metres inside the plot (a road through it). */
-export function lineThroughPlot(ring: P[], line: P[], minLen = 5): boolean {
+/** Pillar 1c: true when the line runs at least `minLen` metres inside the plot and more than
+ *  `margin` metres from every edge (a road through it). A line within `margin` of an edge is a
+ *  neighbouring road whose mapped centreline sits a little inside the drawn boundary. */
+export function lineThroughPlot(ring: P[], line: P[], minLen = 5, margin = 4): boolean {
+  const edgeDist = (p: P) => {
+    let d = Infinity
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length]
+      const vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy || 1
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / L2))
+      d = Math.min(d, Math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vy))
+    }
+    return d
+  }
   const inside = (p: P) => {
     let c = false
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -76,7 +88,7 @@ export function lineThroughPlot(ring: P[], line: P[], minLen = 5): boolean {
     const n = Math.max(1, Math.ceil(L / step))
     for (let s = 0; s <= n; s++) {
       const p: P = [a[0] + ((b[0] - a[0]) * s) / n, a[1] + ((b[1] - a[1]) * s) / n]
-      if (inside(p)) { run += L / n; if (run >= minLen) return true } else run = 0
+      if (inside(p) && edgeDist(p) > margin) { run += L / n; if (run >= minLen) return true } else run = 0
     }
   }
   return false
