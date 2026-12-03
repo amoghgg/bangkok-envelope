@@ -876,15 +876,14 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
 }
 
 /** A: most floor area. B: most planted ground within 10% of A, preferring the other regime. */
-function pick(all: Candidate[]): Candidate[] {
+export function pick(all: Candidate[]): Candidate[] {
   if (all.length === 0) return [];
-  // Most floor area; among designs within 2% of the most, the lowest one.
-  const maxG = Math.max(...all.map((c) => c.m.gfa));
+  // Ruling (3 Dec): the true maximum floor area; ties within 1 m2 go to the lower building.
   const best = (xs: Candidate[]) => {
     const top = Math.max(...xs.map((c) => c.m.gfa));
-    return xs.filter((c) => c.m.gfa >= 0.98 * top).sort((a, b) => a.m.height - b.m.height || b.m.gfa - a.m.gfa)[0];
+    return xs.filter((c) => c.m.gfa >= top - 1).sort((a, b) => a.m.height - b.m.height || b.m.gfa - a.m.gfa)[0];
   };
-  const A = best(all.filter((c) => c.m.gfa >= 0.98 * maxG));
+  const A = best(all);
   const near = all.filter((c) => c !== A && c.m.gfa >= 0.9 * A.m.gfa && Math.abs(c.m.gfa - A.m.gfa) > 1);
   const other = all.filter((c) => c.regime !== A.regime);
   const mostPlanted = (xs: Candidate[]) => [...xs].sort((a, b) => b.m.planted - a.m.planted || b.m.gfa - a.m.gfa)[0];
