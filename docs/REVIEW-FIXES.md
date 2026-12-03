@@ -123,3 +123,55 @@ line is in rules.json. Every high-rise roof row reads "needs review" until
   under full-suite load; alone it takes about 1 s.
 - I kept two of my own tests' intent while changing their mechanics:
   checks.test.ts sets `deckCore` with `topSquare`, and `provided` with `spaces`.
+
+## Rulings of 3 Dec (second pass)
+
+Review tests edited under the rulings, one commit each, messages starting "ruling:".
+
+| Ruling | Test | Old assertion | New assertion | Commit |
+|---|---|---|---|---|
+| 1 | M5, misleading.test.ts | `out.error` is `'unsupported-corner-plot'` | no error; a design is offered; A's area is at most the one-road A; every design's R-55-cl44 is `manual` and reads "needs review: clauses 45 and 46 may allow more" | 2c4a496 |
+| 2 | F2, app-path.test.ts | the app's A is no larger than the engine's A with an unentered lane | with the map showing a road along the unmarked rear edge: the warning renders, every R-55-cl44 is `manual` and reads "needs review", the count sentence includes "need", no overall pass wording in the panel. The cap once the lane is marked stays in roads.test.ts "F2 path" | 10db9cc |
+| 3 | F1 (400 flats), false-pass.test.ts | precondition `out.designs.length > 0` | no design offered; the rejected design provides fewer spaces than it requires; its PARK-BMA is `fail` | a37bc7f |
+| 5 | M10, misleading.test.ts | `out.disqualified.length > 0` at 17 degrees, then the drop is visible | `out.disqualified` is empty at 17 degrees and a high-rise is offered (display tested in dropped-visible.test.ts) | 4f5ab47 |
+| 6 | boundaries-hold roof test | unchanged | passes with `liftCoreArea` 50 in rules.json | bc3bbf6 |
+| 4 | F1 (150 flats) | not yet edited: see "Waiting" below | | |
+
+rules.json edits (one-time permission), commit bc3bbf6, diff in
+docs/review-fixes/rules-json-rulings.diff: liftCoreArea 50, minFloorPlate 400,
+maxSlenderness 8 (DESIGN ASSUMPTION, NOT LAW); plantedShareBasis value
+halfOfOsrRequirement (the unit's enum list renamed to match); parkingBasis note.
+Effect to note: with liftCoreArea set, high-rise roof rows move from "needs review"
+to "pass" when the deck and a 50 m2 core both fit.
+
+### Hand check: no legal design for 150 flats on the 50 x 40 m plot, 8 m soi
+
+- Plot 2,000 m2. Road under 10 m: small class only (under 23 m, under 10,000 m2).
+- 3 m floors + 3 m overrun: 6 floors = 21 m; 7 floors = 24 m is high-rise. At most 6 floors.
+- BMA 52(1): 30% of the plot open = 600 m2, so plates are at most 1,400 m2.
+- Largest legal building: 6 x 1,400 = 8,400 m2 (the engine's envelope capacity is
+  8,400 and binds; FAR would allow 16,000).
+- 150 flats at 60 m2 or more = 9,000 m2 of flats, over 8,400 before any parking.
+- Parking required: max(150, ceil(9,000 / 120) = 75) = 150 spaces x 28 = 4,200 m2.
+  Flats plus parking: 13,200 m2.
+- What fits: 8,400 - 4,200 = 4,200 m2 for 150 flats = 28 m2 a flat. The engine's
+  rejected design reports PARK-BMA 4,199 / 9,000 m2.
+- Surface parking: 600 m2 of open ground holds at most 21 spaces;
+  9,000 + 129 x 28 = 12,612 m2, still over 8,400. The tool models no basement.
+- So no legal design exists. Not a search bug.
+
+### Waiting: ruling 4 (b)
+
+"For an average flat size too small to park, the engine offers no design." With an
+average flat size the count follows the flat area (count = ceil(flats / size)), so
+the search can always shrink the flats until parking fits. On the 50 x 40 plot:
+
+| Flat size (m2) | Flats area | Flats | Spaces | PARK-BMA |
+|---|---|---|---|---|
+| 1 | 289 | 289 | 289 | pass |
+| 10 | 2,210 | 221 | 221 | pass |
+| 28 | 4,199 | 150 | 150 | pass |
+| 60 | 5,711 | 96 | 96 | pass |
+| 300 | 6,803 | 23 | 57 (1 per 120 m2) | pass |
+
+No size makes parking fail to fit, so (b) cannot be asserted as worded.
