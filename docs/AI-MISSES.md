@@ -1,46 +1,46 @@
 # What the AI missed, and how it was caught
 
-Misses 1 to 15 were reported in the build session at 18:20 UTC on Wed 2 Dec, by the builder, after it
-read CP2556, MR 33, MR 55 and the zoning map (docs/CHALLENGE.md). This file earlier credited Amogh with
-that reading; the transcript does not show it, so it is marked TO CONFIRM until he says.
+Misses 1 to 15 were found by the builder session at 18:20 UTC on Wed 2 Dec, after it read CP2556,
+MR 33, MR 55 and the zoning map (docs/CHALLENGE.md); Amogh confirmed this on 3 Dec. Misses 16 to 29 came
+from two outside reviews Amogh commissioned (confirmed 3 Dec).
 
 ## Caught by
 
 One entry per miss below. "Caught by" is filled only where the repo or the build session's
-transcript proves it (timestamps UTC; IST = UTC + 5:30); everything else is TO CONFIRM. Full evidence:
+transcript proves it (timestamps UTC; IST = UTC + 5:30); the rest was confirmed by Amogh on 3 Dec. Full evidence:
 handoff/2026-12-03-provenance.md.
 
 | Miss | Caught by | Evidence |
 |---|---|---|
-| 1 Roof deck 10 x 10 m (MR 33 cl. 29) | the builder session, on its own check (TO CONFIRM: see the note above) | Builder fetched and read MR 33/MR 55/CP2556 from 18:18:23 and wrote CHALLENGE.md (Write at 18:20:15, commit e06f04e). 18:20:36: "A high-rise needs a clear 10 × 10 m… |
-| 2 2021 amendment (fire-engine pad, ambulance bay) | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "The 2021 amendment requires a 3 × 10 m fire-engine pad and an ambulance bay." |
-| 3 Height to the highest part; overrun counts | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "Height is measured to the highest part of the building, so the lift overrun counts." |
-| 4 Open-air parking is open space, not planted | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "Open-air parking counts as open space but not as planted ground". |
-| 5 ย.10 hotels/offices need a 12 m road | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "hotels over 80 rooms and offices over 10,000 m² need a road at least 12 m wide". |
-| 6 Extra-large marked out of scope | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "Buildings of 10,000 m² or more are marked 'out of scope', but in ย.10 they're the normal case." |
-| 7 Hand-worked Case B illegal | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "The hand-worked Case B in GEOMETRY.md is illegal. It allows 14,400 m² on an 8 m road." |
-| 8 Class was a user input | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "Building class shouldn't be a user input." |
-| 9 Parking left out | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "Parking is left out, but it's about 25% of the floor area." |
-| 10 3.5 m floors too tall | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "3.5 m floors are too tall for a condo". |
-| 11 Design A filled slices to FAR | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "Design A as written can fail the open-space rule." |
-| 12 Height line used the fronting road | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "The height line uses the nearest road, which may be a lane behind the plot". |
-| 13 Only about 11% of OSM buildings have a height | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "Only about 11% of nearby buildings in OpenStreetMap have a height or floor count". |
-| 14 Live Overpass is a failure point | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "Don't depend on the live road API (Overpass) during their testing." |
-| 15 Zoning map has no licence | the builder session, on its own check (TO CONFIRM: see the note above) | 18:20:36: "The zoning map file has no licence." |
-| 16 toLocal round constants (9 cm per 100 m) | TO CONFIRM | Header: "an outside AI critique of the first-draft docs, 2 Dec late". The item first appears in the owner's updated artifact (read 19:03:14). Nothing in the… |
-| 17 Notch at reflex corners | TO CONFIRM | Same source as 16. |
-| 18 "2 m grid, then earcut" could not work | TO CONFIRM | Same source as 16. |
-| 19 Capacity ignored coverage limits | TO CONFIRM | Same source as 16. |
-| 20 Rectangle tower leaves a tapered plot | TO CONFIRM | Same source as 16. |
-| 21 MR 55 cl. 33 measures the largest floor | TO CONFIRM | Header: "independent adversarial audit PDF, 3 Dec". Arrived via the artifact (19:03:14); no transcript evidence of who produced or commissioned it. |
-| 22 MR 33 cl. 3 and cl. 4 are separate duties | TO CONFIRM | Same source as 21. |
-| 23 MR 55 cl. 41 branches by category | TO CONFIRM | Same source as 21. |
-| 24 MR 55 cl. 50 is 2 m / 3 m | TO CONFIRM | Same source as 21. |
-| 25 MR 68 (2020) unread | TO CONFIRM | Same source as 21. (The builder separately flagged MR 68 as unverified at 19:08:23, after the artifact update.) |
-| 26 "Every rule is a cut" framing wrong | TO CONFIRM | Same source as 21. |
-| 27 MR 33 cl. 2 continuous route | TO CONFIRM | Same source as 21. |
-| 28 Research overreach (Building-GAN, CoMa, Knowles) | TO CONFIRM | Same source as 21. docs-pass AI-WORKFLOW credits "Independent audit". |
-| 29 Page read like a compliance tool | TO CONFIRM | Same source as 21. |
+| 1 Roof deck 10 x 10 m (MR 33 cl. 29) | the builder session, on its own check | Builder fetched and read MR 33/MR 55/CP2556 from 18:18:23 and wrote CHALLENGE.md (Write at 18:20:15, commit e06f04e). 18:20:36: "A high-rise needs a clear 10 × 10 m… |
+| 2 2021 amendment (fire-engine pad, ambulance bay) | the builder session, on its own check | 18:20:36: "The 2021 amendment requires a 3 × 10 m fire-engine pad and an ambulance bay." |
+| 3 Height to the highest part; overrun counts | the builder session, on its own check | 18:20:36: "Height is measured to the highest part of the building, so the lift overrun counts." |
+| 4 Open-air parking is open space, not planted | the builder session, on its own check | 18:20:36: "Open-air parking counts as open space but not as planted ground". |
+| 5 ย.10 hotels/offices need a 12 m road | the builder session, on its own check | 18:20:36: "hotels over 80 rooms and offices over 10,000 m² need a road at least 12 m wide". |
+| 6 Extra-large marked out of scope | the builder session, on its own check | 18:20:36: "Buildings of 10,000 m² or more are marked 'out of scope', but in ย.10 they're the normal case." |
+| 7 Hand-worked Case B illegal | the builder session, on its own check | 18:20:36: "The hand-worked Case B in GEOMETRY.md is illegal. It allows 14,400 m² on an 8 m road." |
+| 8 Class was a user input | the builder session, on its own check | 18:20:36: "Building class shouldn't be a user input." |
+| 9 Parking left out | the builder session, on its own check | 18:20:36: "Parking is left out, but it's about 25% of the floor area." |
+| 10 3.5 m floors too tall | the builder session, on its own check | 18:20:36: "3.5 m floors are too tall for a condo". |
+| 11 Design A filled slices to FAR | the builder session, on its own check | 18:20:36: "Design A as written can fail the open-space rule." |
+| 12 Height line used the fronting road | the builder session, on its own check | 18:20:36: "The height line uses the nearest road, which may be a lane behind the plot". |
+| 13 Only about 11% of OSM buildings have a height | the builder session, on its own check | 18:20:36: "Only about 11% of nearby buildings in OpenStreetMap have a height or floor count". |
+| 14 Live Overpass is a failure point | the builder session, on its own check | 18:20:36: "Don't depend on the live road API (Overpass) during their testing." |
+| 15 Zoning map has no licence | the builder session, on its own check | 18:20:36: "The zoning map file has no licence." |
+| 16 toLocal round constants (9 cm per 100 m) | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the outside AI critique of the first-draft docs. |
+| 17 Notch at reflex corners | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the outside AI critique of the first-draft docs. |
+| 18 "2 m grid, then earcut" could not work | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the outside AI critique of the first-draft docs. |
+| 19 Capacity ignored coverage limits | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the outside AI critique of the first-draft docs. |
+| 20 Rectangle tower leaves a tapered plot | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the outside AI critique of the first-draft docs. |
+| 21 MR 55 cl. 33 measures the largest floor | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the independent adversarial audit PDF. |
+| 22 MR 33 cl. 3 and cl. 4 are separate duties | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the independent adversarial audit PDF. |
+| 23 MR 55 cl. 41 branches by category | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the independent adversarial audit PDF. |
+| 24 MR 55 cl. 50 is 2 m / 3 m | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the independent adversarial audit PDF. |
+| 25 MR 68 (2020) unread | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the independent adversarial audit PDF. |
+| 26 "Every rule is a cut" framing wrong | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the independent adversarial audit PDF. |
+| 27 MR 33 cl. 2 continuous route | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the independent adversarial audit PDF. |
+| 28 Research overreach (Building-GAN, CoMa, Knowles) | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the independent adversarial audit PDF. |
+| 29 Page read like a compliance tool | an outside review I commissioned | Amogh confirmed (3 Dec) that he commissioned the independent adversarial audit PDF. |
 | 30 Research page led with papers | the builder session, on its own check | "Fourth review (terminal session)" = this builder. 19:09:25: "The research page doesn't cite the legal texts the tool rests on." The owner logged it as 30-33 at 19:12:42. |
 | 31 Case B 9,996 m² ignored parking | the builder session, on its own check | 19:09:25: "Hand-worked Case B overstates the soi scheme." |
 | 32 Road-setback text simplified | the builder session, on its own check | 19:09:25: "The explainer's road-setback text is simplified." |
