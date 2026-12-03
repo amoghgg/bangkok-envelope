@@ -2,7 +2,11 @@
 // normaliseRing -> store (frontage grouping, road centreline) -> buildInput ->
 // compute. Each test fails on night-work 29663d3.
 import { describe, expect, it } from 'vitest'
-import { buildInput, useStore } from '../../store'
+import { buildInput, useStore, unmarkedRoadEdges } from '../../store'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { RoadWarnings } from '../../../ui/RoadWarnings'
+import { ChecksList, DesignPicker, checkCountSentence } from '../../../ui/Checks'
 import { compute } from '../../../engine/engine'
 import { toLngLat, toLocal } from '../../localFrame'
 import { normaliseRing } from '../../geom'
@@ -33,16 +37,30 @@ describe('F2 a lane behind the plot never reaches the height line', () => {
   // design A at about 7,000 m2. The app has no way to enter the lane and gives no warning,
   // so it offers 9,999 m2 that the 2:1 line from the lane forbids.
   const local: P[] = [[-25, -20], [25, -20], [25, 20], [-25, 20]]
-  it('design A from the app is no larger than the lane allows', () => {
-    const { st, input, out } = drawAndRun(local, 0, 8)
+  // Ruling 2 (3 Dec): the app cannot know about a lane nobody entered. When the map
+  // tiles show a road near an unmarked edge, the app warns, the height check reads
+  // "needs review", and no overall pass appears. (Once the lane is marked the cap
+  // applies: src/state/__tests__/roads.test.ts, "F2 path".)
+  it('map shows a road along the unmarked rear edge: the app warns, height check needs review, no overall pass', () => {
+    const { st } = drawAndRun(local, 0, 8)
     expect(st.zone?.id).toBe('ย.10')
-    // The lane in the same local frame the store used (toLocal about the plot centroid).
-    const o = toLocal(useStore.getState().plotRing!).origin
-    const shift = toLocal([origin], o).ring[0] // where our origin lands in the store's frame
-    const lane = { line: [[shift[0] - 100, shift[1] + 22], [shift[0] + 100, shift[1] + 22]] as [P, P], width: 4, fronting: false }
-    const withLane = compute({ ...input, roads: [...input.roads, lane] })
-    expect(withLane.designs.length).toBeGreaterThan(0)
-    expect(out.designs[0].gfa).toBeLessThanOrEqual(withLane.designs[0].gfa + 1)
+    const ring = toLocal(st.plotRing!).ring
+    const rear = ring.map((_, i) => (ring[i][1] + ring[(i + 1) % ring.length][1]) / 2).reduce((b, y, i, a) => (y > a[b] ? i : b), 0)
+    useStore.getState().setMapRoadEdges([rear])
+    const s2 = useStore.getState()
+    const warn = renderToStaticMarkup(createElement(RoadWarnings, { edges: unmarkedRoadEdges(s2), onMark: () => {}, onClear: () => {} }))
+    expect(warn).toMatch(new RegExp(`The map shows a road along edge ${rear + 1}`))
+    const out = compute(buildInput(s2)!)
+    expect(out.designs.length).toBeGreaterThan(0)
+    for (const d of out.designs) {
+      const h = d.checks.find((c) => c.ruleId === 'R-55-cl44')!
+      expect(h.status).toBe('manual')
+      expect(h.label).toMatch(/needs review/)
+      expect(checkCountSentence(d.checks)).toMatch(/need/)
+    }
+    const panel = renderToStaticMarkup(createElement(DesignPicker, { designs: out.designs as never, shown: 'A', onShow: () => {} }))
+      + renderToStaticMarkup(createElement(ChecksList, { checks: out.designs[0].checks }))
+    expect(panel).not.toMatch(/all checks pass|passes every rule|compliant|all pass/i)
   })
 })
 
