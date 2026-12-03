@@ -15,8 +15,9 @@ designs that pass every modelled rule, each with its checklist.
 ![The Soi 35 example at 1366 × 768. Left panel: "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m²"; design A, 9,998 m² in 6 floors at 21.0 m, and design B, 6,672 m², side by side, each with 11 pass, 2 needs review, 0 fail; below, the rule steps with Replay. Right: the 3D map with the translucent allowed space and design A as a blue block on the plot, labelled 21.0 m total, 20.0 m at the front face, 2.0 m road setback and 8.0 m road, among grey neighbouring buildings. The header carries the banner "Engine under review: results unverified".](docs/demo/1366x768-1-soi-35-8-m-road.png)
 
 Recording (to refresh at code freeze): [docs/demo/recording.webm](docs/demo/recording.webm).
-It opens the Soi 35 example at 8 m, replays how the rules cut the space, switches the
-road to 12 m, and opens the Soi 39 example with its road warning.
+32 s, 1366 × 768, recorded from production 56ec086 on 3 Dec 2026 with no page errors. It
+opens the Soi 35 example at 8 m while the rule steps replay, then the Soi 35 example at
+12 m, then Soi 39, which opens with its warning for the road along the plot's north side.
 
 ## What it does
 
