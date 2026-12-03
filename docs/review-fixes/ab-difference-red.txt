@@ -1,0 +1,8 @@
+     × floors: 2 more qualifies, 1 more does not
+     × planted ground: 10% more qualifies, 9.8% does not
+     × floor plate: 10% larger qualifies, 9.9% does not
+     × the B card states which difference qualified it
+     × a qualifying candidate is chosen over a non-qualifying one that would otherwise win
+     × the thresholds come from rules.json parameters, marked design assumption, not law
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  6 failed | 3 passed (9)

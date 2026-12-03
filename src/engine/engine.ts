@@ -902,14 +902,36 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
 }
 
 /** A: most floor area. B: most planted ground within 10% of A, preferring the other regime. */
+/** Ruling (3 Dec): how B differs meaningfully from A, in words; [] when it does not. Thresholds are
+ *  the rules.json parameters bMinFloorsDiff, bMinPlantedDiff, bMinPlateDiff (design assumptions). */
+export function bDifference(A: Candidate, B: Candidate): string[] {
+  const n = (k: string) => parameterDefaults[k] as number;
+  const out: string[] = [];
+  const df = B.m.storeys - A.m.storeys;
+  if (Math.abs(df) >= n('bMinFloorsDiff')) out.push(`${Math.abs(df)} ${df > 0 ? 'more' : 'fewer'} floors`);
+  const rel = (b: number, a: number) => (a > 0 ? (b - a) / a : b > 0 ? Infinity : 0);
+  const pct = (r: number) => (Number.isFinite(r) ? `${Math.round(Math.abs(r) * 100)}%` : 'some');
+  const dp = rel(B.m.planted, A.m.planted);
+  if (Math.abs(dp) >= n('bMinPlantedDiff') - 1e-9) out.push(`${pct(dp)} ${dp > 0 ? 'more' : 'less'} planted ground`);
+  const dl = rel(B.m.largestFloor, A.m.largestFloor);
+  if (Math.abs(dl) >= n('bMinPlateDiff') - 1e-9) out.push(`a ${pct(dl)} ${dl > 0 ? 'larger' : 'smaller'} floor plate`);
+  return out;
+}
+
 export function pick(all: Candidate[]): Candidate[] {
   if (all.length === 0) return [];
+  // A is chosen from all; B only from the candidates that differ meaningfully from A (ruling 3 Dec).
   // Ruling (3 Dec): the true maximum floor area; ties within 1 m2 go to the lower building.
   const best = (xs: Candidate[]) => {
     const top = Math.max(...xs.map((c) => c.m.gfa));
     return xs.filter((c) => c.m.gfa >= top - 1).sort((a, b) => a.m.height - b.m.height || b.m.gfa - a.m.gfa)[0];
   };
   const A = best(all);
+  const pool = all.filter((c) => c !== A && bDifference(A, c).length > 0);
+  return pickB(A, pool, best);
+}
+
+function pickB(A: Candidate, all: Candidate[], best: (xs: Candidate[]) => Candidate): Candidate[] {
   const near = all.filter((c) => c !== A && c.m.gfa >= 0.9 * A.m.gfa && Math.abs(c.m.gfa - A.m.gfa) > 1);
   const other = all.filter((c) => c.regime !== A.regime);
   const mostPlanted = (xs: Candidate[]) => [...xs].sort((a, b) => b.m.planted - a.m.planted || b.m.gfa - a.m.gfa)[0];
@@ -1192,12 +1214,13 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
     ? ` ${nd} candidate design${nd === 1 ? ' was' : 's were'} dropped because a calculation failed (${[...new Set(disqualified.map((d) => d.reason))].join('; ')}); a better design may exist.`
     : '';
   // Pillar 1c: a lone design says why there is no B.
+  // Ruling (3 Dec): B needs a meaningful difference; its card says which one qualified it.
+  const P = (k: string) => parameterDefaults[k] as number;
   const loneText = picked.length === 1
-    ? (survivors.length === 1
-      ? ' Only one design is shown: no other candidate passes every rule.'
-      : ' Only one design is shown: every other legal candidate is within 1 m2 of its floor area.')
+    ? ` Only one design is shown: no meaningfully different design passes the rules (a second design needs ${P('bMinFloorsDiff')} or more floors more or fewer, or ${Math.round(P('bMinPlantedDiff') * 100)}% or more difference in planted ground or floor plate area; a design assumption, not law).`
     : '';
-  const designs = picked.map((c, i) => toDesign(c, i === 0 ? 'A' : 'B', goalOf(c, i === 0 ? 'A' : 'B', picked[0]) + (i === 0 ? loneText : '') + droppedText, s.toWorld));
+  const whyB = picked.length === 2 ? ` Shown because it differs from A by ${bDifference(picked[0], picked[1]).join(', and ')}.` : '';
+  const designs = picked.map((c, i) => toDesign(c, i === 0 ? 'A' : 'B', goalOf(c, i === 0 ? 'A' : 'B', picked[0]) + (i === 0 ? loneText : whyB) + droppedText, s.toWorld));
   const usedRegime = picked[0]?.regime ?? 'small';
   const pieces = footprintPieces(s.ring, s.ring.map((_, i) => (s.frontEdges.includes(i) ? s.dist[usedRegime].f : s.dist[usedRegime].o)));
   const footprintNote = pieces.count > 1
