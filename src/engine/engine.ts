@@ -381,14 +381,15 @@ export interface Measure {
   parking: { flats: number; spaces: number; area: number; required: number; provided: number; status: Status; units: number | null; large: boolean };
 }
 
-function measureFloors(s: Site, floors: Design['floors']): Measure {
+/** `asCls`: S12 (review 2) a stated block is measured in its stated class throughout (fire ring included). */
+function measureFloors(s: Site, floors: Design['floors'], asCls?: ReturnType<typeof classify>): Measure {
   const areas = floors.map((f) => area(f.ring));
   const gfa = areas.reduce((a, b) => a + b, 0);
   const storeys = floors.length;
   const height = s.heightOf(storeys);
   const parking = splitParking(gfa, s.use, s.units, s.avgFlatSize);
   const classArea = PRM.parkingCountsInClassArea() ? gfa : parking.flats;
-  const cls = classify(height, classArea);
+  const cls = asCls ?? classify(height, classArea);
   const regime = regimeOf(cls);
   const ground = areas[0];
   const largestFloor = Math.max(...areas);
@@ -448,7 +449,7 @@ export function measureBlock(s: Site, d: { floors: number; gfa: number; height: 
   // A stated plate (case coordinates) is used as given; otherwise the block fills the footprint.
   const ring = d.plate ? ccw(d.plate.map(s.toCanon)) : rs.footprint;
   const floors = Array.from({ length: d.floors }, (_, k) => ({ ring, z0: k * s.fh, z1: (k + 1) * s.fh }));
-  const m = measureFloors(s, floors);
+  const m = measureFloors(s, floors, cls);
   return {
     ...m, cls, regime, gfa: d.gfa, height: d.height, classArea: d.gfa,
     topSquare: d.topPlate ? Math.min(d.topPlate[0], d.topPlate[1]) : m.topSquare,
