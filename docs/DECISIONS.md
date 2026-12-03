@@ -91,3 +91,10 @@ expected keys are two check statuses), so cases.json is unchanged.
 Ties (DESIGN ASSUMPTION, NOT LAW; engine TIE_PREFERENCE): among designs within 1 m2 of the most floor
 area, a single block comes before a design with a set-back top, then the lower building. Not in
 rules.json, which this change may not edit.
+
+f06f635 (4 Dec, 01:07 IST, before the gate-d ruling reached the builder): the refine bisects on the area
+rules themselves, so a full step that crosses 10,000 m2 by a hair (it leaves the size class) is also solved
+for the plate that just fits; it closed seeds 900039 (8.5% short) and 900042 (4.1%). Kept as its own
+commit so it can be dropped (user ruling, 4 Dec). Gate a now reads: Design A no more than 1 m2 smaller
+than before (the tie preference), every check passing, every displayed number and sentence for the golden
+cases and presets unchanged, cases.json unedited.
