@@ -1,0 +1,130 @@
+Finer search vs Design A, 200 random plots (4 Dec 2026)
+=======================================================
+
+Question (independent reviewer): "A is the true maximum only among the candidates the search
+evaluated; that set is not proven complete." Is Design A close to the true maximum?
+
+Answer: NO, not always. On 17 of 173 plots with a design, a legal design more than 1% larger
+exists inside the engine's own design family; the worst is 19.4% (+1,349 m2). This is a real
+defect in the search's resolution, not noise. Not fixed here (task scope); causes below.
+
+
+Method
+------
+search() (src/engine/engine.ts) now takes an optional third argument, a SearchResolution.
+The default, DEFAULT_RESOLUTION, is exactly the old hard-coded grid, and computeLocal() still calls
+search(s, r) with no third argument, so engine results are unchanged (proved below).
+
+Script: scripts/finer-search.test.ts, skipped unless FINER=1. For seeds 900000..900199 from
+randomPlot(seed) it runs computeLocal(p.ring, [p.road], { use, units: null, nearestStationM,
+overrun: 3, floorHeight: 3 }) and takes A = designs[0].gfa; then analyse() the same site and
+search(s, regime, FINE) for each regime, and takes the largest gfa among survivors (a candidate that
+fails no check, after the same design assumptions minFloorPlate / maxSlenderness). Raw rows are in
+docs/review-fixes/finer-search-200.jsonl.
+
+What was made finer:
+  knob                       default                         fine
+  plate width fractions      1, 0.75, 0.55 (3; steps .2-.25) 1.00..0.30 every 0.05 (15)   ~4-5x finer
+  plate depth fractions      1, 0.8, 0.6 (3; step 0.2)       1.00..0.30 every 0.05 (15)   4x finer
+  podium heights (floors)    2..6                            1..15
+  tower width over podium    1, 0.55                         1.00..0.30 every 0.05 (15)
+  pruning                    evaluate 24 best estimates,     none: every generated
+                             10 least ground, 12 lowest      candidate is measured and
+                             near the best (+ more if none   checked
+                             pass)
+Unchanged in both: floor count (every n from 1 up, already exhaustive), the deepest-plate binary
+search (maxDepth), plates centred along the road, podium always full width, two tiers at most.
+The fine grid contains every default candidate, so the fine best is never below A (no negative
+gaps occurred; the script records negatives if they do).
+
+
+Summary
+-------
+200 plots; 173 have a Design A; 27 return no-legal-design, and the fine search finds no legal
+design on any of those 27 either.
+Gap (fine best - A), over the 173:
+  mean   0.79%  (92.8 m2)      median 0.00%  (3e-5 %)
+  over 0.5%: 17     over 1%: 17     over 5%: 9     (any gap over 0.01%: 19)
+  total missed floor area over the 200 plots: 16,062 m2
+The distribution is bimodal: 154 plots are within 0.01% (the default grid already holds the
+best), and 17 plots miss by 1.2% to 19.4%.
+
+Worst 10 (seed | plot | A | fine best | gap):
+  900164 | L 40.3 x 46.4, road 10 m, condo    | 6,949.4 (13F, 42 m)  | 8,298.5 podium 14F + tower 2F w1 (51 m)    | +1,349.2 m2 | 19.41%
+  900143 | quad 34.5 x 43.7, road 12 m, condo | 9,552.5 (17F, 54 m)  | 11,367.0 podium 15F + tower 5F w1 (63 m)   | +1,814.6 m2 | 19.00%
+  900087 | rect 35.9 x 53.5, road 12 m, condo | 13,397.4 (19F, 60 m) | 15,364.6 podium 15F + tower 8F w1 (72 m)   | +1,967.2 m2 | 14.68%
+  900181 | L 53.1 x 41.6, road 9.99 m, condo  | 6,750.2 (6F, 21 m)   | 7,639.3 block 6F w0.9 d1 (21 m)            |   +889.1 m2 | 13.17%
+  900126 | rect 73.0 x 45.8, road 10 m, condo | 23,739.8 (16F, 51 m) | 26,764.8 podium 15F + tower 5F w0.8 (63 m) | +3,025.0 m2 | 12.74%
+  900099 | L 71.6 x 25.5, road 20.01 m, condo | 8,897.1 (16F, 51 m)  | 9,899.9 block 16F w0.85 d1 (51 m)          | +1,002.8 m2 | 11.27%
+  900075 | L 94.1 x 30.8, road 10 m, condo    | 9,995.1 (6F, 21 m)   | 10,940.6 podium 13F + tower 2F w1 (48 m)   |   +945.5 m2 |  9.46%
+  900039 | L 44.6 x 83.3, road 8 m, condo     | 8,958.6 (6F, 21 m)   | 9,742.5 block 6F w1 d0.95 (21 m)           |   +783.8 m2 |  8.75%
+  900061 | L 35.4 x 41.9, road 20 m, condo    | 6,027.1 (15F, 48 m)  | 6,521.8 block 16F w1 d0.85 (51 m)          |   +494.8 m2 |  8.21%
+  900135 | L 81.9 x 61.5, road 10 m, condo    | 23,587.5 (27F, 84 m) | 24,653.5 block 14F w1 d0.75 (45 m)         | +1,066.1 m2 |  4.52%
+(next: 900045 3.20%, 900106 3.00%, 900030 2.38%, 900021 2.19%, 900042 2.01%, 900149 1.55%,
+ 900159 1.15%; then 900134 0.06%, 900010 0.06%, 900098 0.01%.)
+
+
+Is the worst gap a real defect?  Yes.
+-----------------------------------
+Every fine-search winner is an ordinary candidate of the engine's own kind (a straight block or a
+two-tier podium + tower), built by the same bandPlate/stack code, measured by measureFloors and
+passing every check in runChecks under the same assumptions. The engine just never generates it.
+A knob-by-knob rerun of the worst 10 plots (each knob changed alone from the default) splits the
+misses into two causes; pruning is not one of them (default grid with pruning off gives the same A
+on all 10).
+
+Cause 1: podium height capped at 6 floors (verified by the knob rerun: 900164, 900143, 900087,
+900126, 900075, 900135; by the winner's shape, a podium over 6 floors: 900045, 900106, 900030,
+900149).
+  Shape the fine search found: a tall podium on the near face (13 to 15 floors) with a short
+  set-back tower on top (2 to 9 floors), e.g. 900164: 14-floor full-width podium + 2-floor tower,
+  51 m, 8,298.5 m2 vs A's 13-floor straight block, 42 m.
+  Why the default misses it: podiums are only tried at 2-6 floors. A straight block must set its
+  whole plate back to where the height line allows its full height, so every extra floor costs
+  depth on all floors; a podium as tall as the height line allows at its face keeps the deep plate
+  for most floors and only the top floors step back. Changing podium heights alone to 2..15
+  recovers the full fine result on 900164, 900143, 900087, 900126, 900075.
+  The fine grid's own ceiling of 15 is not the limit either: with podiums 1..40 (worst 10 only),
+  900143 rises to 11,851.0 (podium 16F + tower 5F, +24.1% over A), 900135 to 27,149.4 (podium 28F +
+  tower 5F, 102 m, +15.1% over A, vs 4.5% at podium <= 15); 900087 finds a different design of
+  equal area. So the gaps in the table above are lower bounds for these plots. A fix should try
+  every podium height below n (it is one more loop over floors, like n already is), or more tiers
+  (a stepped profile following the height line).
+
+Cause 2: width and depth fractions too coarse (verified by the knob rerun: 900181, 900099, 900039,
+900061, and 900135 at podium <= 15; by the winner's shape, w0.95 or d0.95: 900021, 900042, 900159).
+  Shape: a straight block at the same floor count with a plate 0.85-0.95 of the frontage span or
+  0.85-0.95 of the deepest depth, e.g. 900181: 6F block w0.9 d1, 7,639.3 vs A 6F w1 d0.8, 6,750.2.
+  Why the default misses it: the deepest plate D is solved on the area-profile estimate, right at
+  the open-ground limit. Measured exactly, the full-depth plate can land a hair over it and fail
+  (900181: w1 d1 = 7,930 m2 fails BMA-52-1 residential open space by 0.9 m2, 565.1 vs 566.0);
+  on 900039 no w1 d1 candidate survives at all. The next depth tried is 0.8 D (20% shallower) and the
+  next width 0.75 (25% narrower), so one near miss at the limit costs up to ~20% of the floor
+  area. A 0.95 step (or a re-solve of D on the exact measurement, shrinking until it passes)
+  recovers it. Fine widths/depths alone recover the full fine result on 900181, 900099, 900039,
+  900061.
+
+
+Runtime
+-------
+Default search, 200 plots (computeLocal, inside the script): 118 s total, ~0.6 s/plot.
+Fine search, 200 plots: 6,797 s total (mean 34 s/plot, max 482 s on one plot);
+whole script 6,916 s wall (1 h 55 min), 6,087 s CPU, on a heavily loaded machine (load
+average 18-35 from other jobs), so wall times are pessimistic. Roughly 60x the default.
+The knob-by-knob rerun of the worst 10 took 1,457 s.
+
+
+Default results unchanged
+-------------------------
+1. Fingerprint: for all 200 plots, JSON of computeLocal's error, capacity, designs, rejected,
+   disqualified and assumptionDrops, written before and after the change: byte-identical
+   (sha1 55b9914c9358db99fb7cbd2d4fb33a879230af81 both).
+2. Full suite (NO_COLOR=1 npx vitest run), machine heavily loaded both times:
+   before: Tests 5 failed | 531 passed | 6 skipped (542)
+   after:  Tests 7 failed | 529 passed | 7 skipped (543)  (+1 skipped = this new FINER-gated test)
+   After: all 7 failures were "Test timed out" (load; the fine run was going at the same time).
+   Rerun alone (--no-file-parallelism, same code): 6 files, 36 tests, 36 passed. So after: 536
+   passing + 7 skipped. Before: 531 + 5 failed = the same 536 tests; only the summary line of the
+   before run was kept, so which 5 timed out is not recorded (no assertion output was seen); with
+   the engine output byte-identical (1.) they cannot be a behaviour difference.
+3. npx tsc -b --noEmit: clean.

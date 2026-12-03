@@ -99,8 +99,10 @@ under 10 m only the small regime exists.
 Both designs come from one search in which every candidate runs every
 check, parking and planted ground included. Nothing is offered that has
 not passed. Then pick two that differ for a reason:
-- Design A: most floor area (the true maximum; designs within 1 m2 of it count as a tie,
-  and a tie goes to the lower building: ruling of 3 Dec)
+- Design A: the most floor area this search found (designs within 1 m2 of it count as a tie,
+  and a tie goes to the lower building: ruling of 3 Dec). It is not a proven maximum: on 200
+  random test plots a finer search found a larger legal design on 17 of 173, worst 19.4%
+  (docs/review-fixes/finer-search-200.txt; ruling of 4 Dec)
 - Design B: most planted ground among candidates within 10% of A's area
 Where both regimes are legal, prefer one design from each.
 

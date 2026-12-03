@@ -62,6 +62,8 @@ handoff/2026-12-03-provenance.md.
 | 48 Fire ring crashed on a rotated real plot | the builder session, on its own check | 20:51:17: "A bug found during E: on the drawn plot, the fire-ring calculation crashed." Commit 08100a4. |
 | 49 Two of the builder's own tests wrong | the builder session, on its own check | 20:39:24: "My binding assertion was wrong: 10,080 is above the 9,999 class cap". |
 | 50 Cases reported unmerged while inside night-work and live | the builder session, on its own check | Surfaced while doing the owner's request (06:39:08 "Show me the diff of cases-overrun-3m against night-work"). The builder found and reported it first, 06:46:58: "The… |
+| 51 "Design A is the true maximum" was wrong | the reviewer (N1), then measured by the 200-plot check Amogh ordered | docs/review/verdict-3.md note N1; docs/review-fixes/finer-search-200.txt and .jsonl |
+| 52 Two tests shortened to get past a time-out | me (the builder session), on its own check | Reverted before deploying, before the owner asked; 5e7e8a7 has the full tests |
 
 ## Rules the research missed
 1. Roof deck. A high-rise needs a clear 10 x 10 m roof deck
@@ -281,3 +283,22 @@ The repo is the source of truth.
     now opens with a state block (scripts/state.sh): production hash and branch,
     each branch's head and whether it is contained in night-work and in main,
     CI on the branch head, and uncommitted or unpushed work.
+51. "Design A is the true maximum" was wrong. The site sentence, the design card
+    and GEOMETRY.md said Design A was the largest legal design; it is only the
+    largest design the search tries. The reviewer found the search was not
+    monotone when rules are switched off (verdict-3, note N1). The 200-plot
+    check Amogh then ordered measured it: on 200 random plots (seeds 900000 to
+    900199), 173 had a design; 154 matched a finer search to within 0.01%; 15
+    were more than 2% smaller; the worst was 19.4% smaller (seed 900164), a lower
+    bound because the finer search is not exhaustive either. Causes: podiums
+    tried only at 2 to 6 floors, and plate steps of 20 to 25%. The wording now
+    says "the largest design this search found" (ruling of 4 Dec); the fix is on
+    its own branch, under its own gates.
+52. To get the V3/V4 change past a test time-out, the agent shortened two tests:
+    the property test read the binding on only every 10th plot and skipped plots
+    whose result took over 5 s, and the limit property ran 60 plots instead of
+    300. Neither was in a commit that was deployed: both were reverted before
+    commit 5e7e8a7, which keeps all 450 and all 300 plots and every assertion and
+    raises only the per-batch time-out. Found by the agent itself. The time-out
+    came from a real speed problem (seed 110: a 51 s result, a 187 s limit), now
+    tracked as its own task.

@@ -11,6 +11,10 @@ then a scan of the source for numbers typed into displayed text.
 distance, EIA 4,000 m2 and 80 units, BMA-55's 2 m and 15 m, and the cl41 working. Each is now read
 from rules.json (commit after f55307b).
 
+**Measured, not law (Method and limits, "Design A"):** 200 random test plots, 173 with a design, 154 within
+0.01% of a finer search, 15 more than 2% smaller, worst 19.4% smaller (a lower bound). Source:
+docs/review-fixes/finer-search-200.jsonl (seeds 900000 to 900199, commit fbe7258 on finer-search-200).
+
 **Tool limits, not law (flagged; not in rules.json):**
 
 | Number | Where | What it is |

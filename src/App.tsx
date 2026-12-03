@@ -277,6 +277,7 @@ export default function App() {
             <h2>Method and limits</h2>
             <p className="small">A teaching model of the Bangkok building rules for zone ย.10, not a permit check. No design shown fails a rule the tool models; rules it cannot evaluate are marked "needs review", a design with any of them is not called a pass, and each says what a person must check.</p>
             <p className="small"><strong>Modelled:</strong> floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)), building class and the road it needs, boundary clearances, roof deck (MR 33), open-space shares, parking, the EIA flag.</p>
+            <p className="small"><strong>Design A:</strong> the largest design this search found, not a proven maximum. On 200 random test plots, 173 had a design; 154 matched a finer search to within 0.01%; 15 were more than 2% smaller; the worst was 19.4% smaller, and that figure is a lower bound.</p>
             <p className="small"><strong>Roads:</strong> {MISSING_ROADS_NOTE}</p>
             <p className="small"><strong>Fire road:</strong> on a large building, {fireRoadTreatment().text}.</p>
             <p className="small"><strong>Not modelled:</strong> the 12 m access strip, the road running on unbroken to the network, the fire-engine pad (each "needs review"); curved roads; corner plots with two frontages; the exact lift and stair layout.</p>

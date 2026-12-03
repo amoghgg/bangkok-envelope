@@ -179,7 +179,7 @@ export function DesignPicker({ designs, shown, onShow, drops, loneNote, hidden }
         return (
           <div key={d.id} role="radio" aria-checked={d.id === shown} tabIndex={0} className="card" onClick={() => onShow(d.id)}
             onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); onShow(d.id) } }}>
-            <span className="head"><span className="sw" style={{ background: COLOR[d.id] }} />Design {d.id}<span className="faint" style={{ fontWeight: 400 }}>{d.id === 'A' ? 'most floor area' : 'an alternative'}</span></span>
+            <span className="head"><span className="sw" style={{ background: COLOR[d.id] }} />Design {d.id}<span className="faint" style={{ fontWeight: 400 }}>{d.id === 'A' ? 'most floor area found' : 'an alternative'}</span></span>
             <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
               <span>
                 <Fig d={d} k="area" onShow={onShow} className="big">{area(d.gfa)}</Fig>
