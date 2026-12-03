@@ -693,6 +693,19 @@ interface Candidate {
 const WIDTHS = [1, 0.75, 0.55];
 const DEPTHS = [1, 0.8, 0.6];
 
+/**
+ * The search's resolution. The default is what the engine uses; a finer one is used only by the
+ * review script scripts/finer-search.test.ts to check Design A against a denser search.
+ * widths: plate width as a fraction of the footprint's span along the road (centred);
+ * depths: plate depth as a fraction of the deepest plate that fits; podiumFloors: podium heights tried (ascending);
+ * towerWidths: tower width fractions over a full-width podium; prune: evaluate only the near-best
+ * estimates (24 best, 10 least ground, 12 lowest near the best) instead of every candidate.
+ */
+export interface SearchResolution { widths: number[]; depths: number[]; podiumFloors: number[]; towerWidths: number[]; prune: boolean }
+export const DEFAULT_RESOLUTION: SearchResolution = {
+  widths: WIDTHS, depths: DEPTHS, podiumFloors: [2, 3, 4, 5, 6], towerWidths: [1, WIDTHS[2]], prune: true,
+};
+
 function bandPlate(s: Site, fp: Ring, f: number, v0: number, v1: number): Ring | null {
   const b = boundsUV(s.front, fp);
   const half = ((b.u1 - b.u0) * f) / 2;
@@ -776,7 +789,7 @@ function trimToTarget(s: Site, floors: Design['floors'], target: number): Design
 /** A candidate dropped because a calculation failed or threw (decision 7). */
 export interface Disqualified { regime: Regime; floors: number; gfa: number; reason: string }
 
-export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejected: Candidate[]; disqualified: Disqualified[]; drops: AssumptionDrops } {
+export function search(s: Site, regime: Regime, res: SearchResolution = DEFAULT_RESOLUTION): { survivors: Candidate[]; rejected: Candidate[]; disqualified: Disqualified[]; drops: AssumptionDrops } {
   const rs = s.regime[regime];
   if (!rs) return { survivors: [], rejected: [], disqualified: [], drops: { minFloorPlate: 0, maxSlenderness: 0 } };
   const fp = rs.footprint;
@@ -794,10 +807,11 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
   if (regime === 'large' && s.on('R-33-road') && w < (paramsOf('R-33-road').minRoadOverLargeArea as number)) {
     cap = Math.min(cap, paramsOf('R-33-road').largeAreaOver as number);
   }
-  const profiles = WIDTHS.map((f) => {
+  const profileFor = new Map<number, ReturnType<typeof areaProfile>>();
+  for (const f of [...res.widths, 1, ...res.towerWidths]) if (!profileFor.has(f)) {
     const half = ((u1 - u0) * f) / 2, uc = (u0 + u1) / 2;
-    return areaProfile(s.front, fp, uc - half, uc + half);
-  });
+    profileFor.set(f, areaProfile(s.front, fp, uc - half, uc + half));
+  }
   let limitG = cap;
   const fits = (A: number, G: number, D = 0) => {
     const r = openRequired(s, regime, A, G, D);
@@ -820,10 +834,10 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
     const vf = faceFor(s.lineHeightOf(n));
     if (vf >= v1 - 1) break;
     // Straight blocks: every floor the same plate.
-    WIDTHS.forEach((f, wi) => {
-      const prof = profiles[wi];
+    res.widths.forEach((f) => {
+      const prof = profileFor.get(f)!;
       const D = maxDepth(v1 - vf, (d) => fits(prof.between(vf, vf + d), n * prof.between(vf, vf + d), d));
-      for (const k of DEPTHS) {
+      for (const k of res.depths) {
         if (D * k <= 3) continue;
         const A = prof.between(vf, vf + D * k);
         raw.push({
@@ -836,12 +850,12 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
       }
     });
     // Podium + tower: a lower podium nearer the road, the tower set back.
-    for (const p of [2, 3, 4, 5, 6]) {
+    for (const p of res.podiumFloors) {
       if (p >= n) break;
       const vp = faceFor(p * s.fh);
       const towerFloors = n - p;
-      for (const [fi, f] of [[0, 1], [2, WIDTHS[2]]] as [number, number][]) {
-        const pf = profiles[0], tf = profiles[fi];
+      for (const f of res.towerWidths) {
+        const pf = profileFor.get(1)!, tf = profileFor.get(f)!;
         const Dp = maxDepth(v1 - vp, (d) => {
           const Ap = pf.between(vp, vp + d);
           return fits(Ap, p * Ap + towerFloors * tf.between(Math.max(vf, vp), vp + d), d);
@@ -913,6 +927,10 @@ export function search(s: Site, regime: Regime): { survivors: Candidate[]; rejec
   // panel can say which rule rules it out.
   for (const c of capped) evaluate(c);
   const byG = [...raw].sort((a, b) => b.estG - a.estG || a.n - b.n);
+  if (!res.prune) {
+    for (const c of byG) evaluate(c);
+    return { survivors, rejected, disqualified, drops };
+  }
   const top = byG[0]?.estG ?? 0;
   const byPlanted = byG.filter((c) => c.estG >= 0.85 * top).sort((a, b) => a.estGround - b.estGround);
   for (const c of byG.slice(0, 24)) evaluate(c);
