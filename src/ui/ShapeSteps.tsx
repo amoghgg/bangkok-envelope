@@ -53,7 +53,12 @@ export function ShapeSteps({ input, regime }: { input: EngineInput; regime: 'sma
   const shown = useMemo(() => (allOn ? null : run(on)), [input, regime, on]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { useStore.getState().setStepMesh(shown?.mesh ?? null) }, [shown])
-  useEffect(() => () => { useStore.getState().setStepMesh(null); if (timer.current) clearTimeout(timer.current) }, [])
+  // Group A3: the cards say why the designs are hidden.
+  const NAMES: Record<ShapeStepKey, string> = { road: 'the road setback', boundary: 'the boundary clearance', height: 'the height line', class: 'the class cap' }
+  const offNames = SHAPE_STEPS.filter((s) => !on[s.key]).map((s) => NAMES[s.key])
+  const hiddenWhy = allOn ? null : step !== null ? 'replay' : offNames.join(' and ')
+  useEffect(() => { useStore.getState().setDesignsHidden(hiddenWhy) }, [hiddenWhy])
+  useEffect(() => () => { useStore.getState().setStepMesh(null); useStore.getState().setDesignsHidden(null); if (timer.current) clearTimeout(timer.current) }, [])
 
   const replay = () => {
     if (timer.current) clearTimeout(timer.current)

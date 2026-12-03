@@ -106,6 +106,9 @@ export interface AppState {
   /** Pillar 1c: the map was too far out to see small roads when the plot was checked. */
   roadCheckPending: boolean
   setRoadCheckPending(v: boolean): void
+  /** Group A3: why the designs are hidden ("the height line" switched off, or the replay), null when shown. */
+  designsHidden: string | null
+  setDesignsHidden(why: string | null): void
   /** Moment 1: the allowed space of one shape step, shown instead of the result's while set. */
   stepMesh: { positions: Float32Array; indices: Uint32Array } | null
   setStepMesh(m: { positions: Float32Array; indices: Uint32Array } | null): void
@@ -239,6 +242,8 @@ export const useStore = create<AppState>()((set, get) => ({
   setShowEnvelope: (showEnvelope) => set({ showEnvelope }),
   stepMesh: null,
   setStepMesh: (stepMesh) => set({ stepMesh }),
+  designsHidden: null,
+  setDesignsHidden: (designsHidden) => set({ designsHidden }),
   roadThrough: null,
   roadThroughConfirmed: false,
   roadThroughNote: null,

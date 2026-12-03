@@ -6,7 +6,7 @@ import type { DrawControl } from './map/draw'
 import { connectEngine, useStore, unmarkedRoadEdges, buildInput, type AppState } from './state/store'
 import { ShapeSteps } from './ui/ShapeSteps'
 import { useShallow } from 'zustand/react/shallow'
-import { capacitySentence, siteSentence } from './engine/display'
+import { farUseSentence, siteSentence } from './engine/display'
 import { pretty } from './ui/text'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings } from './ui/RoadWarnings'
@@ -44,6 +44,7 @@ export default function App() {
   const pickMode = useStore((s) => s.pickMode)
   // useShallow: the selector builds a new array; without it zustand re-renders forever (React #185).
   const roadThroughNote = useStore((s) => s.roadThroughNote)
+  const designsHidden = useStore((s) => s.designsHidden)
   const roadCheckPending = useStore((s) => s.roadCheckPending)
   const flagged = useStore(useShallow((s: AppState) => unmarkedRoadEdges(s).filter((e) => !s.sideRoads.some((r) => r.edge === e))))
   const [isTop, setIsTop] = useState(true)
@@ -154,9 +155,9 @@ export default function App() {
             </div>
           )}
           {output && output.designs.length > 0 && (
-            <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} drops={output.assumptionDrops} loneNote={loneNote ?? undefined} />
+            <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} drops={output.assumptionDrops} loneNote={loneNote ?? undefined} hidden={designsHidden} />
           )}
-          {output && output.error !== 'no-footprint' && <p className="small muted" style={{ marginTop: 8 }}>{pretty(capacitySentence(output.capacity))}</p>}
+          {output && output.designs.length > 0 && Number.isFinite(output.capacity.byFar) && <p className="small muted" style={{ marginTop: 8 }}>{pretty(farUseSentence(output.capacity.byFar, output.designs[0].gfa))}</p>}
 
           {output && output.designs.length > 0 && stepInput && (
             <ShapeSteps input={stepInput} regime={output.designs[0].regime} />

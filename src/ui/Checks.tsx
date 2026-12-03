@@ -128,8 +128,15 @@ function Stack({ d }: { d: Design }) {
 }
 
 /** Design A and B as cards side by side; click to show one. */
-export function DesignPicker({ designs, shown, onShow, drops, loneNote }: { designs: Design[]; shown: string; onShow: (id: 'A' | 'B') => void; drops?: { minFloorPlate: number; maxSlenderness: number }; loneNote?: string }) {
+export function DesignPicker({ designs, shown, onShow, drops, loneNote, hidden }: { designs: Design[]; shown: string; onShow: (id: 'A' | 'B') => void; drops?: { minFloorPlate: number; maxSlenderness: number }; loneNote?: string; hidden?: string | null }) {
   const plates = plateAssumptionText(drops)
+  // Group A3: while a rule is switched off (or the steps replay) no design is shown, so no figures or counts.
+  if (hidden) {
+    const text = hidden === 'replay'
+      ? 'Designs hidden while the rule steps replay. They return when it ends.'
+      : `Designs hidden: ${hidden} ${hidden.includes(' and ') ? 'are' : 'is'} switched off, so the space shown ignores ${hidden.includes(' and ') ? 'them' : 'it'}. Tick all four rules below to see the designs again.`
+    return <div className="cards"><div className="card empty" role="status" style={{ gridColumn: '1 / -1' }}>{text}</div></div>
+  }
   return (
     <div role="radiogroup" aria-label="Designs" className="cards">
       {designs.map((d) => {

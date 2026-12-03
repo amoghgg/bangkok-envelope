@@ -49,7 +49,7 @@ try {
   const n = await designDrawn()
   if (n === 0) problems.push('no design drawn on the map (design-floors is empty)')
   const panel = (await page.locator('aside').innerText()).trim()
-  if (panel.length < 200 || !/Capacity/.test(panel)) problems.push(`panel is empty or has no capacity sentence (${panel.length} chars)`)
+  if (panel.length < 200 || !/FAR alone would allow/.test(panel)) problems.push(`panel is empty or has no FAR line (${panel.length} chars)`)
   // Pillar 3: the example that opens shows no road warning (fd46439 opened blocked by one).
   if (/runs through this plot|Zoom in to street level|until you mark it as a road/.test(panel)) problems.push('the opening example shows a road warning')
   // Ruling (3 Dec): Soi 39 opens showing the road warning for Soi Phrom Sak, after another example.
