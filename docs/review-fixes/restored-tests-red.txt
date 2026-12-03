@@ -1,0 +1,25 @@
+== 1. Design B search test vs 'any B accepted' (pick keeps B with no qualifying difference)
+1005:  const pool = all.filter((c) => c !== A && bDifference(A, c).length > 0);
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+     × B differs meaningfully from A and says how; across classes at 12 m
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 3 skipped (4)
+== 2a. 150-flat test vs the flat-count guard removed (engine.ts F1 guard)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+     × 150 flats entered: every offered design has room for them and requires at least one space each
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 6 skipped (7)
+== 2b. ruled-figure test vs S6 defect (every flat charged a space)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+     × with an average flat size, the parking required is the ruled figure
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 6 skipped (7)
+== 3. lane test vs the near-road flag ignored by the height check
+ 1 file changed, 1 deletion(-)
+     × a lane behind the plot, found by the map-road detection: the rear edge is flagged, the height check needs review, no design has every check passing
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 7 skipped (8)
+== restored code: the restored tests pass; the one failure is the ruling-4 equality test (provided = required), the open question in the report
+     × with an average flat size, parking provided equals required, sits inside the floor area, and the total stays within FAR and the class line
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 18 passed (19)

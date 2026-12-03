@@ -3,10 +3,7 @@
 // compute. Each test fails on night-work 29663d3.
 import { describe, expect, it } from 'vitest'
 import { buildInput, useStore, unmarkedRoadEdges } from '../../store'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { RoadWarnings } from '../../../ui/RoadWarnings'
-import { ChecksList, DesignPicker, checkCountSentence } from '../../../ui/Checks'
+import { edgesNearLines } from '../../roadsNear'
 import { compute } from '../../../engine/engine'
 import { toLngLat, toLocal } from '../../localFrame'
 import { normaliseRing } from '../../geom'
@@ -41,26 +38,26 @@ describe('F2 a lane behind the plot never reaches the height line', () => {
   // tiles show a road near an unmarked edge, the app warns, the height check reads
   // "needs review", and no overall pass appears. (Once the lane is marked the cap
   // applies: src/state/__tests__/roads.test.ts, "F2 path".)
-  it('map shows a road along the unmarked rear edge: the app warns, height check needs review, no overall pass', () => {
+  // Restored (review 2, (1) 10db9cc): the lane is found by the map-road detection itself (edgesNearLines on
+  // a lane line 2 m behind the rear boundary), not injected as an edge; the assertions are on statuses and
+  // values, never on words shown on screen.
+  it('a lane behind the plot, found by the map-road detection: the rear edge is flagged, the height check needs review, no design has every check passing', () => {
     const { st } = drawAndRun(local, 0, 8)
     expect(st.zone?.id).toBe('ย.10')
-    const ring = toLocal(st.plotRing!).ring
+    const ring = toLocal(st.plotRing!).ring as P[]
     const rear = ring.map((_, i) => (ring[i][1] + ring[(i + 1) % ring.length][1]) / 2).reduce((b, y, i, a) => (y > a[b] ? i : b), 0)
-    useStore.getState().setMapRoadEdges([rear])
+    const yMax = Math.max(...ring.map((p) => p[1]))
+    const found = edgesNearLines(ring, [[[-200, yMax + 2], [200, yMax + 2]]])
+    expect(found).toContain(rear)
+    useStore.getState().setMapRoadEdges(found)
     const s2 = useStore.getState()
-    const warn = renderToStaticMarkup(createElement(RoadWarnings, { edges: unmarkedRoadEdges(s2), onMark: () => {}, onClear: () => {} }))
-    expect(warn).toMatch(new RegExp(`The map shows a road along edge ${rear + 1}`))
+    expect(unmarkedRoadEdges(s2)).toContain(rear)
     const out = compute(buildInput(s2)!)
     expect(out.designs.length).toBeGreaterThan(0)
     for (const d of out.designs) {
-      const h = d.checks.find((c) => c.ruleId === 'R-55-cl44')!
-      expect(h.status).toBe('manual')
-      expect(h.label).toMatch(/needs review/)
-      expect(checkCountSentence(d.checks)).toMatch(/need/)
+      expect(d.checks.find((c) => c.ruleId === 'R-55-cl44')!.status).toBe('manual')
+      expect(d.checks.every((c) => c.status === 'pass')).toBe(false)
     }
-    const panel = renderToStaticMarkup(createElement(DesignPicker, { designs: out.designs as never, shown: 'A', onShow: () => {} }))
-      + renderToStaticMarkup(createElement(ChecksList, { checks: out.designs[0].checks }))
-    expect(panel).not.toMatch(/all checks pass|passes every rule|compliant|all pass/i)
   })
 })
 
