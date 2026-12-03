@@ -18,6 +18,11 @@ import { parameterDefaults } from './rules/schema'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
 import type { Use } from './state/engineClient'
 import { PRESETS, edgeNearest, type Preset } from './state/presets'
+import { UndoRedo } from './ui/UndoRedo'
+import { FirstRunStrip } from './ui/FirstRunStrip'
+import { LinkSync } from './ui/LinkSync'
+import { CopySummary } from './ui/CopySummary'
+import { HowToUse } from './ui/HowToUse'
 
 const SUGGESTED_WIDTH = 8
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
@@ -77,6 +82,12 @@ export default function App() {
   useEffect(() => {
     if (plotSeq !== presetSeq.current) { setWidthText(''); setPresetId(null) }
   }, [plotSeq])
+  // Pillar 3: after undo, redo or a link, the width box shows the restored width.
+  const restoreSeq = useStore((s) => s.restoreSeq)
+  useEffect(() => {
+    const w = useStore.getState().frontWidth
+    setWidthText((t) => (t.trim() !== '' && Number(t) === w) || (t.trim() === '' && w === null) ? t : w === null ? '' : String(w))
+  }, [restoreSeq, plotSeq])
   const loadPreset = (p: Preset) => {
     if (!drawRef.current) return
     camera.frame(p.ring)
@@ -150,12 +161,14 @@ export default function App() {
         <button type="button" className="btn small" disabled={!drawReady} aria-pressed={!presetId && !!plotRing} onClick={startNewPlot}>Draw your own plot</button>
         <span className="spacer" />
         {UNDER_REVIEW && <span className="review-strip" role="status"><span aria-hidden>!</span>Engine under review: results unverified</span>}
+        <HowToUse />
         <a className="btn quiet" href="#method">Method and limits</a>
       </header>
       <div className="body">
         <aside className="panel">
           <p className="sentence" aria-live="polite">{pretty(headline)}</p>
           {preset && <p className="example-note">{pretty(preset.blurb)}</p>}
+          <LinkSync draw={drawReady ? drawRef.current : null} onExample={(id) => { const p = PRESETS.find((x) => x.id === id); if (p) loadPreset(p); return !!p }} />
           {(warnings.length > 0 || roadThroughNote || flagged.length > 0 || pendingRoads.length > 0 || (widthToConfirm && frontWidth !== null)) && (
             <div aria-label="Warnings" style={{ margin: '0 0 12px' }}>
               {warnings.map((w, i) => (
@@ -182,6 +195,7 @@ export default function App() {
           )}
           {output && output.designs.length > 0 && Number.isFinite(output.capacity.byFar) && <p className="small muted" style={{ marginTop: 8 }}>{pretty(farUseSentence(output.capacity.byFar, output.designs[0].gfa))}</p>}
           {output && output.designs.length > 0 && <p className="xs muted" style={{ marginTop: 8 }}>{MISSING_ROADS_NOTE}</p>}
+          <CopySummary underReview={UNDER_REVIEW} />
           {output && confirmations.length > 0 && (
             <div className="small" aria-label="Your answers this result relies on" style={{ marginTop: 8 }}>
               <strong>Your answers this result relies on:</strong>
@@ -209,6 +223,7 @@ export default function App() {
                 {isTop ? '3D view' : 'Top view'}
               </button>
               <button type="button" className="btn quiet" disabled={!drawReady} onClick={() => camera.demoArea()}>Go to demo area</button>
+              <UndoRedo draw={drawReady ? drawRef.current : null} />
             </div>
             {plotRing && <p className="small muted">{step}</p>}
             {plotRing && zone && <p className="small">Zone {zone.id}: FAR {zone.far}, open space {zone.osr * 100}% of floor area.</p>}
@@ -225,7 +240,7 @@ export default function App() {
                 <span className="help">The height line uses the lowest over all the roads.</span>
                 {sideRoads.length === 0 && <span className="small faint">None marked.</span>}
                 {sideRoads.map((r) => (
-                  <span key={`${r.edge}-${r.width === null ? 'pending' : 'set'}`} className="btn-row">
+                  <span key={`${r.edge}-${r.width === null ? 'pending' : 'set'}-${restoreSeq}`} className="btn-row">
                     <label className="small" htmlFor={`rw-${r.edge}`}>{cap(sideLabel(useStore.getState(), r.edge))}</label>
                     <span className="input"><input id={`rw-${r.edge}`} type="number" min={0} step={0.1} placeholder="confirm" defaultValue={r.width ?? ''}
                       onChange={(e) => useStore.getState().setRoadWidth(r.edge, e.target.value === '' ? null : Number(e.target.value))} /><span className="unit">m</span></span>
@@ -295,6 +310,7 @@ export default function App() {
         </aside>
         <main className="map" aria-busy={!drawReady}>
           {!drawReady && <div className="map-loading" role="status"><span className="spinner" aria-hidden />Loading the map…</div>}
+          <FirstRunStrip />
           <MapView
             onReady={(d) => {
               drawRef.current = d
