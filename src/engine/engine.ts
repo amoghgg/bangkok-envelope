@@ -706,10 +706,29 @@ export interface SearchResolution {
   /** Review only (finer-search-ext): with prune off, evaluate in falling estimate order and stop once the
    *  estimate is below bestFirst x the best survivor's exact floor area (branch and bound). */
   bestFirst?: number;
+  /** Search fix (ruling 4 Dec): a plate that fails only open-ground / area rules, while the next smaller
+   *  step of the same plate passes, is solved for the plate that just fits (bisection of that scale). */
+  refine?: boolean;
 }
-export const DEFAULT_RESOLUTION: SearchResolution = {
+/** The search before the 4 Dec fix: podiums of 2 to 6 floors, whole steps only. Kept for comparison. */
+export const LEGACY_RESOLUTION: SearchResolution = {
   widths: WIDTHS, depths: DEPTHS, podiumFloors: [2, 3, 4, 5, 6], towerWidths: [1, WIDTHS[2]], prune: true,
 };
+/** Ruling (4 Dec): every podium height below the building height; plates that just fit an area rule. */
+export const DEFAULT_RESOLUTION: SearchResolution = {
+  widths: WIDTHS, depths: DEPTHS, podiumFloors: 'all', towerWidths: [1, WIDTHS[2]], prune: true, refine: true,
+};
+let searchDefault: SearchResolution = DEFAULT_RESOLUTION;
+/** Review scripts only: the resolution computeLocal's searches use (returns the previous one). */
+export function setSearchResolution(r: SearchResolution): SearchResolution {
+  const prev = searchDefault;
+  searchDefault = r;
+  return prev;
+}
+/** The rules a plate can fail by its size alone (open ground and planted ground): the refine step's trigger. */
+const AREA_RULES: ReadonlySet<string> = new Set(['Z10-OSR', 'Z10-PLANTED', 'R-33-cl6', 'R-55-cl33', 'BMA-52-1']);
+/** Bisection steps when solving for the plate that just fits (a step of 0.2 resolved to 0.2 / 2^7). */
+const REFINE_STEPS = 7;
 
 function bandPlate(s: Site, fp: Ring, f: number, v0: number, v1: number): Ring | null {
   const b = boundsUV(s.front, fp);
@@ -795,7 +814,7 @@ function trimToTarget(s: Site, floors: Design['floors'], target: number): Design
 export interface Disqualified { regime: Regime; floors: number; gfa: number; reason: string }
 
 export interface SearchStats { evaluated: number; maxOverEstimate: number }
-export function search(s: Site, regime: Regime, res: SearchResolution = DEFAULT_RESOLUTION): { survivors: Candidate[]; rejected: Candidate[]; disqualified: Disqualified[]; drops: AssumptionDrops; stats?: SearchStats } {
+export function search(s: Site, regime: Regime, res: SearchResolution = searchDefault): { survivors: Candidate[]; rejected: Candidate[]; disqualified: Disqualified[]; drops: AssumptionDrops; stats?: SearchStats } {
   const rs = s.regime[regime];
   if (!rs) return { survivors: [], rejected: [], disqualified: [], drops: { minFloorPlate: 0, maxSlenderness: 0 } };
   const fp = rs.footprint;
@@ -826,7 +845,9 @@ export function search(s: Site, regime: Regime, res: SearchResolution = DEFAULT_
   };
   // Candidates are generated as cheap estimates (area profiles); only the
   // best ones are clipped exactly and checked.
-  interface Raw { kind: string; estG: number; estGround: number; n: number; build(): Design['floors'] | null }
+  // refine: the next smaller step of this plate (lo) and a candidate at any scale t between it and this one (hi).
+  interface Refiner { lo: number; hi: number; at(t: number): Raw }
+  interface Raw { kind: string; estG: number; estGround: number; n: number; build(): Design['floors'] | null; refine?: Refiner[] }
   const raw: Raw[] = [];
   const faceFor = (h: number) => Math.max(v0, s.faceForHeight(h));
 
@@ -840,45 +861,67 @@ export function search(s: Site, regime: Regime, res: SearchResolution = DEFAULT_
     const vf = faceFor(s.lineHeightOf(n));
     if (vf >= v1 - 1) break;
     // Straight blocks: every floor the same plate.
-    res.widths.forEach((f) => {
+    res.widths.forEach((f, wi) => {
       const prof = profileFor.get(f)!;
       const D = maxDepth(v1 - vf, (d) => fits(prof.between(vf, vf + d), n * prof.between(vf, vf + d), d));
-      for (const k of res.depths) {
-        if (D * k <= 3) continue;
+      // A block of width fraction fw and depth dd (m) from the height-line face.
+      const block = (kind: string, fw: number, dd: number, estG: number, estGround: number): Raw => ({
+        kind, estG, estGround, n,
+        build: () => {
+          const plate = bandPlate(s, fp, fw, vf, vf + dd);
+          return plate ? stack(s, [{ ring: plate, n }]) : null;
+        },
+      });
+      res.depths.forEach((k, ki) => {
+        if (D * k <= 3) return;
         const A = prof.between(vf, vf + D * k);
-        raw.push({
-          kind: `block ${n}F w${f} d${k}`, estG: n * A, estGround: A, n,
-          build: () => {
-            const plate = bandPlate(s, fp, f, vf, vf + D * k);
-            return plate ? stack(s, [{ ring: plate, n }]) : null;
-          },
-        });
-      }
+        const c = block(`block ${n}F w${f} d${k}`, f, D * k, n * A, A);
+        if (res.refine) {
+          c.refine = [];
+          const kLo = res.depths[ki + 1], fLo = res.widths[wi + 1];
+          // Depth: between the next smaller depth step and this one, same width.
+          if (kLo !== undefined && D * kLo > 3) c.refine.push({ lo: kLo, hi: k, at: (t) => block(`block ${n}F w${f} d${+t.toFixed(4)}`, f, D * t, c.estG, A) });
+          // Width: between the next smaller width step and this one, same depth.
+          if (fLo !== undefined) c.refine.push({ lo: fLo, hi: f, at: (t) => block(`block ${n}F w${+t.toFixed(4)} d${k}`, t, D * k, c.estG, A) });
+        }
+        raw.push(c);
+      });
     });
     // Podium + tower: a lower podium nearer the road, the tower set back.
     for (const p of res.podiumFloors === 'all' ? Array.from({ length: n - 1 }, (_, i) => i + 1) : res.podiumFloors) {
       if (p >= n) break;
       const vp = faceFor(p * s.fh);
       const towerFloors = n - p;
-      for (const f of res.towerWidths) {
+      res.towerWidths.forEach((f, fi) => {
         const pf = profileFor.get(1)!, tf = profileFor.get(f)!;
         const Dp = maxDepth(v1 - vp, (d) => {
           const Ap = pf.between(vp, vp + d);
           return fits(Ap, p * Ap + towerFloors * tf.between(Math.max(vf, vp), vp + d), d);
         });
-        if (Dp <= 3) continue;
+        if (Dp <= 3) return;
         const Ap = pf.between(vp, vp + Dp);
         const At = tf.between(Math.max(vf, vp), vp + Dp);
-        if (At < 36) continue;
-        raw.push({
-          kind: `podium ${p}F + tower ${towerFloors}F w${f}`, estG: p * Ap + towerFloors * At, estGround: Ap, n,
+        if (At < 36) return;
+        // A full-width podium dd (m) deep from its face, the tower of width fraction tw on it.
+        const two = (kind: string, tw: number, dd: number, estG: number): Raw => ({
+          kind, estG, estGround: Ap, n,
           build: () => {
-            const podium = bandPlate(s, fp, 1, vp, vp + Dp);
-            const tower = podium ? bandPlate(s, podium, f, vf, vp + Dp) : null;
+            const podium = bandPlate(s, fp, 1, vp, vp + dd);
+            const tower = podium ? bandPlate(s, podium, tw, vf, vp + dd) : null;
             return podium && tower && area(tower) >= 36 ? stack(s, [{ ring: podium, n: p }, { ring: tower, n: towerFloors }]) : null;
           },
         });
-      }
+        const c = two(`podium ${p}F + tower ${towerFloors}F w${f}`, f, Dp, p * Ap + towerFloors * At);
+        if (res.refine) {
+          c.refine = [];
+          // Depth of podium and tower together: between the next smaller depth step and the deepest.
+          const kLo = res.depths[1], fLo = res.towerWidths[fi + 1];
+          if (kLo !== undefined && Dp * kLo > 3) c.refine.push({ lo: kLo, hi: 1, at: (t) => two(`podium ${p}F d${+t.toFixed(4)} + tower ${towerFloors}F w${f}`, f, Dp * t, c.estG) });
+          // Tower width: between the next smaller tower width and this one.
+          if (fLo !== undefined) c.refine.push({ lo: fLo, hi: f, at: (t) => two(`podium ${p}F + tower ${towerFloors}F w${+t.toFixed(4)}`, t, Dp, c.estG) });
+        }
+        raw.push(c);
+      });
     }
   }
 
@@ -889,42 +932,44 @@ export function search(s: Site, regime: Regime, res: SearchResolution = DEFAULT_
   const rejected: Candidate[] = [];
   const disqualified: Disqualified[] = [];
   const drops: AssumptionDrops = { minFloorPlate: 0, maxSlenderness: 0 };
-  const done = new Set<Raw>();
-  const evaluate = (c: Raw) => {
-    if (done.has(c)) return;
-    done.add(c);
+  const done = new Map<Raw, Candidate | null>();
+  const evaluate = (c: Raw): Candidate | null => {
+    if (done.has(c)) return done.get(c)!;
+    done.set(c, null);
     let floors: Design['floors'] | null, m: Measure, checks: Check[];
     try {
       floors = c.build();
-      if (!floors) return;
+      if (!floors) return null;
       m = measureFloors(s, floors);
-      if (m.regime !== regime) return; // class must match the regime it was built for
+      if (m.regime !== regime) return null; // class must match the regime it was built for
       // Block 2: the exact area must meet the target the candidate was built for.
       // Exact clipping can land a little over the estimate: trim the top floor.
       const target = capped.includes(c) ? uncapped : cap;
       if (!withinTarget(m.gfa, target)) {
         floors = trimToTarget(s, floors, target);
-        if (!floors) return;
+        if (!floors) return null;
         m = measureFloors(s, floors);
-        if (m.regime !== regime || !withinTarget(m.gfa, target)) return;
+        if (m.regime !== regime || !withinTarget(m.gfa, target)) return null;
       }
       checks = runChecks(s, m);
     } catch (err) {
       // Decision 7: a calculation that throws disqualifies the candidate; never a silent 'manual'.
       disqualified.push({ regime, floors: c.n, gfa: c.estG, reason: `calculation threw: ${err instanceof Error ? err.message : String(err)}` });
-      return;
+      return null;
     }
     if (m.failures.length) {
       disqualified.push({ regime, floors: m.storeys, gfa: m.gfa, reason: m.failures.join('; ') });
-      return;
+      return null;
     }
     // Design assumptions (not law): such a design is simply not generated.
     const br = breaksAssumptions(floors, m.height, s.assumptionsOff);
     if (br.minFloorPlate) drops.minFloorPlate++;
     if (br.maxSlenderness) drops.maxSlenderness++;
-    if (br.minFloorPlate || br.maxSlenderness) return;
+    if (br.minFloorPlate || br.maxSlenderness) return null;
     const cand = { regime, floors, m, checks, kind: c.kind };
     (checks.some((k) => k.status === 'fail') ? rejected : survivors).push(cand);
+    done.set(c, cand);
+    return cand;
   };
   // Drop candidates whose estimated class belongs to the other regime.
   const matches = (c: Raw) => regimeOf(classify(s.heightOf(c.n), c.estG)) === regime;
@@ -960,7 +1005,32 @@ export function search(s: Site, regime: Regime, res: SearchResolution = DEFAULT_
   // Among the near-equal best, also try the lowest buildings (pick() prefers them).
   const bestS = Math.max(0, ...survivors.map((c) => c.m.gfa));
   for (const c of byG.filter((x) => x.estG >= 0.97 * bestS && x.estG <= 1.01 * bestS).sort((a, b) => a.n - b.n).slice(0, 12)) evaluate(c);
+  if (res.refine) refine();
   return { survivors, rejected, disqualified, drops };
+
+  /**
+   * Ruling (4 Dec): a plate larger than the best legal design that fails only open-ground / area rules,
+   * while the next smaller step of the same plate passes, is solved for the plate that just fits: the
+   * scale between the two steps is bisected (every point measured and checked exactly). The three
+   * largest such plates are refined, each along each of its scales.
+   */
+  function refine() {
+    const passes = (x: Candidate | null) => x !== null && !x.checks.some((k) => k.status === 'fail');
+    const best = () => Math.max(0, ...survivors.map((c) => c.m.gfa));
+    const near = [...done].filter(([c, x]) => c.refine?.length && x && !passes(x) && x.m.gfa > best()
+      && x.checks.every((k) => k.status !== 'fail' || AREA_RULES.has(k.ruleId)))
+      .sort((a, b) => b[1]!.m.gfa - a[1]!.m.gfa).slice(0, 3);
+    for (const [c, x] of near) for (const rf of c.refine!) {
+      if (x!.m.gfa <= best()) break;
+      if (!passes(evaluate(rf.at(rf.lo)))) continue;
+      let lo = rf.lo, hi = rf.hi;
+      for (let i = 0; i < REFINE_STEPS; i++) {
+        const mid = (lo + hi) / 2;
+        if (passes(evaluate(rf.at(mid)))) lo = mid;
+        else hi = mid;
+      }
+    }
+  }
 }
 
 /**
