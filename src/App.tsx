@@ -19,6 +19,7 @@ import { UndoRedo } from './ui/UndoRedo'
 import { FirstRunStrip } from './ui/FirstRunStrip'
 import { LinkSync } from './ui/LinkSync'
 import { CopySummary } from './ui/CopySummary'
+import { HowToUse } from './ui/HowToUse'
 
 const SUGGESTED_WIDTH = 8
 /** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
@@ -149,6 +150,7 @@ export default function App() {
         </div>
         <span className="spacer" />
         {UNDER_REVIEW && <span className="review-strip" role="status"><span aria-hidden>!</span>Engine under review: results unverified</span>}
+        <HowToUse />
         <a className="btn quiet" href="#method">Method and limits</a>
       </header>
       <div className="body">

@@ -11,9 +11,10 @@
 .first-run .n { font: 600 var(--t-xs)/16px var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
 /* How to use: a plain sheet over the panel's edge, hairline border, no shadow tint. */
-.howto { position: fixed; z-index: 20; top: 56px; right: 16px; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 72px); overflow-y: auto;
-  margin: 0; padding: var(--s4) var(--s5) var(--s5); background: var(--paper); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 4px;
+.howto { position: fixed; z-index: 20; inset: 56px 16px auto auto; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 72px); overflow-y: auto;
+  margin: 0; padding: 0; background: var(--paper); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 4px;
   box-shadow: 0 8px 24px rgba(22, 24, 29, .12); }
+.howto .sheet { padding: var(--s4) var(--s5) var(--s5); }
 .howto::backdrop { background: rgba(22, 24, 29, .18); }
 .howto h2 { font-size: var(--t-lg); line-height: 22px; font-weight: 600; margin: 0; }
 .howto .top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s3); }

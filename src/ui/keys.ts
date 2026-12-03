@@ -1,5 +1,5 @@
 // Pillar 3: one Esc for the whole page. Each open thing registers a handler with a priority; Esc runs
-// the highest-priority one that says it acted (a drawing in progress, then a panel, then the strip).
+// the highest-priority one that says it acted (an open panel, then a drawing in progress, then the strip).
 type Handler = { prio: number; fn: () => boolean }
 const handlers = new Set<Handler>()
 let listening = false
@@ -11,7 +11,7 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
-export const ESC = { drawing: 30, panel: 20, strip: 10 } as const
+export const ESC = { panel: 30, drawing: 20, strip: 10 } as const
 
 export function onEscape(prio: number, fn: () => boolean): () => void {
   if (!listening && typeof window !== 'undefined') { window.addEventListener('keydown', onKey); listening = true }
