@@ -1,0 +1,128 @@
+# condo-12m: road 12 m, condo, plot beside Soi 39 ([[100.572336,13.737099],[100.572343,13.73746],[100.571788,13.73747],[100.57179,13.737289],[100.571781,13.737109]])
+Examples:Soi 39, 8 m roadSoi 39, 12 m roadBlocked: 6 m lot
+A plot of about 2,388 m2 on Soi Sukhumvit 39, condo, with the road taken as 8 m wide.
+New plot Clear
+Top view Go to demo area
+Zone: ย.10 (FAR 8, open space 4% of floor area)
+Road frontage: edges 3, 4 (near-straight, grouped)
+Road right-of-way width (m) 
+Other public roads at this plot (the height line uses the lowest over all of them):
+None marked.
+Mark another road edge
+The map shows a road along edge 1 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+The map shows a road along edge 2 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+Average flat size (m2) 
+Each design counts its own flats: its flat floor area divided by this size, rounded up. Parking is 1 space per flat of 60 m2 or more; every flat is counted, so parking is never understated. Leave it empty and parking and the EIA flag stay "needs review".
+Floor-to-floor (m)  Lift overrun (m) 
+Engine: idle, request 4
+●Design A 18,901 m2 · 18 floors · 57.0 m
+Class: high-rise and extra-large
+●Design B 9,998 m2 · 6 floors · 21.0 m
+Class: under 23 m and under 10,000 m2
+Design A: Most floor area: 18,901 m2 in 18 floors, 57.0 m, high-rise.
+Engine under review: results unverified.
+This plot is limited by its floor area ratio: FAR 8 allows at most 19,104 m2 of floor area.
+Design A: 18 floors, 57.0 m high, 18,901 m2 of floor area, high-rise and extra-large.
+Design B: 6 floors, 21.0 m high, 9,998 m2 of floor area, neither high-rise nor extra-large (under 23 m and under 10,000 m2).
+Capacity: about 19,104 m2, set by the floor area ratio (FAR). FAR alone would allow 19,104 m2; the allowed space could hold about 35,492 m2.
+ Show the allowed space (translucent blue): the most the rules allow for design A's size class
+How the rules cut the space Replay
+All four applied: the blue space is what the rules allow.
+Without them: the whole plot (2,388.1 m2), drawn to 144 m, where the height line reaches at the back of the plot.
+ Road setback: 1.2 m from the front boundary on this 12 m road (MR55 ข้อ 41).
+ Boundary clearance: 6 m from every boundary, the road side included, for a large building (MR33 ข้อ 4).
+ Height line: at most 2 x the distance to the far side of the road, 36 m at the front face (MR55 ข้อ 44).
+ Class cap: none here. This road allows large buildings (MR33 ข้อ 2 (as amended by ฉบับ 50, 2540)).
+Design assumptions, not law: every floor plate at least 400 m2; height at most 8 x the narrowest plate width; designs outside them are not offered. Candidates set aside: 0 by the floor-plate limit, 0 by the slenderness limit (a candidate can break both). This design: smallest plate 1,050 m2, height 2.04 x its narrowest plate width (28 m).
+19 checks: 12 pass, 7 need review.
+Result
+Check and clause
+Measured / limit
+✓ pass
+Floor area within FAR 8
+CP2556 ข้อ 17 · Z10-FAR
+18,901.51
+≤ 19,104.96 m2
+✓ pass
+Open space at least 4% of floor area
+CP2556 ข้อ 17 · Z10-OSR
+1,338.03
+≥ 756.06 m2
+✓ pass
+Planted ground at least 50% of the required open space (4% of floor area)
+CP2556 ข้อ 17; open-space definition MR55 ข้อ 1 / MR33 ข้อ 1 · Z10-PLANTED
+≥ 378.03 m2
+✓ pass
+Road right-of-way at least 10 m
+MR33 ข้อ 2 (as amended by ฉบับ 50, 2540) · R-33-road
+≥ 10 m
+✓ pass
+Frontage on that road at least 12 m
+MR33 ข้อ 2 (as amended by ฉบับ 50, 2540) · R-33-road
+≥ 12 m
+! needs review
+The road connects onward to a road at least as wide (check on site)
+MR33 ข้อ 2 · R-33-onward
+–
+no limit
+! needs review
+A strip at least 12.0 m wide runs from the road to the building (check the access layout)
+MR33 ข้อ 2 ¶3; CHALLENGE.md C.12 · R-33-strip
+–
+≥ 12 m
+! needs review
+A 6.0 m fire road reaches the building (kept clear of planting in this design)
+MR33 ข้อ 3 · R-33-cl3
+–
+≥ 6 m
+✓ pass
+6 m from every boundary, road side included (above ground; the rule includes basements, the tool models none)
+MR33 ข้อ 4 · R-33-cl4
+≥ 6 m
+✓ pass
+Open ground at least 30% of the plot (large building)
+MR33 ข้อ 6 · R-33-cl6
+1,338.03
+≥ 716.43 m2
+✓ pass (assumes a 50 m2 lift core)
+Clear roof deck at least 10 x 10 m (side of the largest square), beside a lift core of 50 m2 (design assumption, not law)
+MR33 ข้อ 29 · R-33-roof
+≥ 10 m
+! needs review
+Fire-engine pad 3 x 10 m and ambulance bay 2.4 x 7 m within 60 m of the fire lift
+MR33 ข้อ 29/1 (amendment 69, 2564) · R-33-2021
+–
+no limit
+✓ pass
+Road setback from the boundary (road 12.0 m)
+MR55 ข้อ 41 · R-55-cl41
+≥ 1.2 m
+! needs review
+Height within 2 x distance to the far side of the road; needs review: the map shows a road near an unmarked edge; mark it or confirm there is none
+MR55 ข้อ 44 · R-55-cl44
+≤ 57 m
+✓ pass
+Open ground at least 30% of the largest floor
+MR55 ข้อ 33 · R-55-cl33
+1,338.03
+≥ 315.02 m2
+✓ pass
+Open ground at least 30% of the plot (Bangkok, residential)
+BMA 2544 ข้อ 52(1) · BMA-52-1 · medium confidence
+1,338.03
+≥ 716.43 m2
+✓ pass
+Over 15 m: 2 m from every boundary
+BMA 2544 ข้อ 55 · BMA-55 · medium confidence
+≥ 2 m
+! needs review
+Parking inside the building: 128 of 128 spaces required (3,584 m2, counted in floor area); over 2,000 m2 of total floor area (assumed reading): at least 1 space per 120 m2 of non-parking floor area; the per-unit part needs the unit count
+BMA 2544 ข้อ 84(16), 84(3) · PARK-BMA · medium confidence
+≥ 128 spaces
+! needs review
+EIA report required (4,000 m2 or 80 units or more)
+MoNRE notification (No. 2) 2561 under NEQA s.48 (ONEP); research/regulations.md E1 and §8 call 14 · EIA-FLAG · medium confidence
+18,901.51
+< 4,000 m2
+Rules that apply here (21)
+Production build: commit f3ba7969d2b0 from night-work

@@ -1,0 +1,96 @@
+# Playwright run on production, 03 Dec 14:30 IST
+
+## 1. smoke (e2e/smoke.mjs)
+smoke: https://assignment.amoghbajpai.com build f3ba7969d2b0; result on open; 6 floor features drawn
+SMOKE PASSED
+exit 0
+
+## 2. presets
+== on open
+Examples:Soi 39, 8 m roadSoi 39, 12 m roadBlocked: 6 m lot
+A plot of about 2,388 m2 on Soi Sukhumvit 39, condo, with the road taken as 8 m wide.
+Zone: ย.10 (FAR 8, open space 4% of floor area)
+Road frontage: edges 3, 4 (near-straight, grouped)
+The map shows a road along edge 1 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+The map shows a road along edge 2 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+Design A: Most floor area: 9,998 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2.
+Design A: 6 floors, 21.0 m high, 9,998 m2 of floor area, neither high-rise nor extra-large (under 23 m and under 10,000 m2).
+Capacity: just under 10,000 m2, set by the road: it only allows a building under 23 m and under 10,000 m2. FAR alone would allow 19,104 m2; the allowed space could hold about 10,030 m2.
+== soi39-12
+Examples:Soi 39, 8 m roadSoi 39, 12 m roadBlocked: 6 m lot
+The same plot with the road taken as 12 m wide: tall buildings become possible.
+Zone: ย.10 (FAR 8, open space 4% of floor area)
+Road frontage: edges 3, 4 (near-straight, grouped)
+The map shows a road along edge 1 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+The map shows a road along edge 2 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+Design A: Most floor area: 18,901 m2 in 18 floors, 57.0 m, high-rise.
+Design A: 18 floors, 57.0 m high, 18,901 m2 of floor area, high-rise and extra-large.
+Capacity: about 19,104 m2, set by the floor area ratio (FAR). FAR alone would allow 19,104 m2; the allowed space could hold about 35,492 m2.
+== narrow-lot
+Examples:Soi 39, 8 m roadSoi 39, 12 m roadBlocked: 6 m lot
+A 6 m wide, 30 m deep lot on the same soi (8 m road): the side distances leave nothing to build on.
+Zone: ย.10 (FAR 8, open space 4% of floor area)
+Road frontage: edge 4
+After the road setback and the boundary distances nothing buildable is left. Draw a larger or wider plot.
+Capacity: about 0 m2, set by the allowed space (setbacks and the height line). FAR alone would allow 1,437 m2; the allowed space could hold about 0 m2.
+== soi39-8
+Examples:Soi 39, 8 m roadSoi 39, 12 m roadBlocked: 6 m lot
+A plot of about 2,388 m2 on Soi Sukhumvit 39, condo, with the road taken as 8 m wide.
+Zone: ย.10 (FAR 8, open space 4% of floor area)
+Road frontage: edges 3, 4 (near-straight, grouped)
+The map shows a road along edge 1 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+The map shows a road along edge 2 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+Design A: Most floor area: 9,998 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2.
+Design A: 6 floors, 21.0 m high, 9,998 m2 of floor area, neither high-rise nor extra-large (under 23 m and under 10,000 m2).
+Capacity: just under 10,000 m2, set by the road: it only allows a building under 23 m and under 10,000 m2. FAR alone would allow 19,104 m2; the allowed space could hold about 10,030 m2.
+
+## 3. moment 1 replay (8 m)
+[0 on] No rules yet: the whole plot.
+[1 on] Road setback: 2 m from the front boundary on this 8 m road (MR55 ข้อ 41).
+[2 on] Boundary clearance: 3 m from the boundaries not on the road (MR55 ข้อ 50 / BMA 2544 ข้อ 54 (walls with openings above 9 m); BMA 2544 ข้อ 55).
+[3 on] Height line: at most 2 x the distance to the far side of the road, 20 m at the front face (MR55 ข้อ 44).
+[4 on] Class cap: under 23 m, because a road under 10 m allows only small buildings (MR33 ข้อ 2 (as amended by ฉบับ 50, 2540)).
+[4 on] All four applied: the blue space is what the rules allow.
+--- switches:
+
+## 4. Soi 39 scenarios, second road, near-road warning (a plot drawn by hand beside Soi 39)
+Road frontage: edges 3, 4 (near-straight, grouped)
+==== condo-8m
+Design A: Most floor area: 9,998 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2.
+Design A: 6 floors, 21.0 m high, 9,998 m2 of floor area, neither high-rise nor extra-large (under 23 m and under 10,000 m2).
+Capacity: just under 10,000 m2, set by the road: it only allows a building under 23 m and under 10,000 m2. FAR alone would allow 19,104 m2; the allowed space could hold about 10,030 m2.
+==== condo-12m
+Design A: Most floor area: 18,901 m2 in 18 floors, 57.0 m, high-rise.
+Design A: 18 floors, 57.0 m high, 18,901 m2 of floor area, high-rise and extra-large.
+Capacity: about 19,104 m2, set by the floor area ratio (FAR). FAR alone would allow 19,104 m2; the allowed space could hold about 35,492 m2.
+==== office-10m
+Design A: Most floor area: 9,998 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2.
+Design A: 6 floors, 21.0 m high, 9,998 m2 of floor area, neither high-rise nor extra-large (under 23 m and under 10,000 m2).
+Capacity: about 10,000 m2, set by the office rule: over 10,000 m2 needs a 12 m road or a station within 500 m. FAR alone would allow 19,104 m2; the allowed space could hold about 33,722 m2.
+The map shows a road along edge 1 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+The map shows a road along edge 2 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+==== second road
+Edge 1, right-of-way width (m)  Remove
+Design A: Most floor area: 9,998 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2.
+Design A: 6 floors, 21.0 m high, 9,998 m2 of floor area, neither high-rise nor extra-large (under 23 m and under 10,000 m2).
+Capacity: just under 10,000 m2, set by the road: it only allows a building under 23 m and under 10,000 m2. FAR alone would allow 19,104 m2; the allowed space could hold about 10,030 m2.
+Height within 2 x distance to the far side of the lowest over 2 roads; needs review: clauses 45 and 46 may allow more (corner or two-road plot, computed conservatively); needs review: the map shows a road near an unmarked edge; mark it or confirm there is none
+==== front moved to the rear edge
+Road frontage: edge 1
+The map shows a road along edge 2 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+The map shows a road along edge 3 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+The map shows a road along edge 4 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+Design A: Most floor area: 9,998 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2.
+Design A: 6 floors, 21.0 m high, 9,998 m2 of floor area, neither high-rise nor extra-large (under 23 m and under 10,000 m2).
+Height within 2 x distance to the far side of the road; needs review: the map shows a road near an unmarked edge; mark it or confirm there is none
+Production build: commit f3ba7969d2b0 from night-work
+
+## 5. Not a public road
+BEFORE
+The map shows a road along edge 1 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+The map shows a road along edge 2 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+Height within 2 x distance to the far side of the road; needs review: the map shows a road near an unmarked edge; mark it or confirm there is none
+AFTER
+The map shows a road along edge 2 (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road. Mark as road Not a public road
+Height within 2 x distance to the far side of the road; needs review: the map shows a road near an unmarked edge; mark it or confirm there is none; edge 1 confirmed by user as not a public road
+Production build: commit f3ba7969d2b0 from night-work
