@@ -6,7 +6,7 @@ git fetch -q origin
 LIVE=$(curl -s https://assignment.amoghbajpai.com | sed -n 's/.*name="build-commit" content="\([^"]*\)".*/\1/p')
 LIVEB=$(curl -s https://assignment.amoghbajpai.com | sed -n 's/.*name="build-branch" content="\([^"]*\)".*/\1/p')
 echo "production: ${LIVE:-unknown} from ${LIVEB:-unknown}"
-for b in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin | grep -v HEAD); do
+for b in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin | grep -v HEAD | grep -vx origin); do
   h=$(git rev-parse --short "$b")
   inN=$(git merge-base --is-ancestor "$b" origin/night-work && echo yes || echo no)
   inM=$(git merge-base --is-ancestor "$b" origin/main && echo yes || echo no)
