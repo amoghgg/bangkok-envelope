@@ -14,7 +14,7 @@ const [w, h] = size.split('x').map(Number)
   const titles = await p.locator('[aria-label=Examples] button').allInnerTexts()
   for (const [i, t] of titles.entries()) {
     await p.locator('[aria-label=Examples] button').nth(i).click()
-    await p.waitForTimeout(i === 0 ? 4000 : 11000) // replay and camera ease
+    await p.waitForTimeout(11000) // the replay (4 steps x 1.6 s) and the camera ease
     const slug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')
     await p.screenshot({ path: `${out}/${size}-${i + 1}-${slug}.png` })
     console.log(`${size} ${t}: ${(await p.locator('.sentence').innerText()).slice(0, 120)}`)

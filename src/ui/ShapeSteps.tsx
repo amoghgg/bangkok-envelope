@@ -77,7 +77,7 @@ export function ShapeSteps({ input, regime }: { input: EngineInput; regime: 'sma
   return (
     <section aria-label="How the rules shape this site" className="section">
       <h2>How the rules shape this site <button type="button" className="btn small" onClick={replay}>Replay</button></h2>
-      <p role="status" aria-live="polite" className="small" style={{ minHeight: 36 }}>{pretty(current ?? (allOn ? 'All four applied: the blue space is what the rules allow.' : 'Some rules are switched off: the blue space ignores them, and no design is shown.'))}</p>
+      <p role="status" aria-live="polite" className="small" style={{ minHeight: 36 }}>{gloss(pretty(current ?? (allOn ? 'All four applied: the blue space is what the rules allow.' : 'Some rules are switched off: the blue space ignores them, and no design is shown.')))}</p>
       <p className="xs muted">
         Without them: the whole plot ({pretty(`${a(unconstrained.shape?.footprintArea)} m2`)}), drawn to {pretty(`${m(unconstrained.shape?.refHeight)} m`)}, where the height line reaches at the back of the plot. Untick a rule to see the space without it.
       </p>
