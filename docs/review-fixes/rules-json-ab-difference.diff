@@ -1,0 +1,12 @@
+--- /private/tmp/claude-501/-Users-amoghbajpai/63c41d0d-3f7a-4b35-ac89-e41b202ea371/scratchpad/rules.before.json	2026-12-03 16:14:21
++++ src/rules/rules.json	2026-12-03 16:14:21
+@@ -150,6 +150,9 @@
+       "source": "Amogh, decision 5 (3 Dec): stops pencil towers. Not in any regulation.",
+       "status": "DESIGN ASSUMPTION, NOT LAW"
+     },
++    { "id": "bMinFloorsDiff", "name": "Design B is shown only if its floor count differs from A's by at least this", "value": 2, "unit": "floors", "source": "Amogh, ruling of 3 Dec (A/B minimum difference). Not in any regulation.", "status": "DESIGN ASSUMPTION, NOT LAW" },
++    { "id": "bMinPlantedDiff", "name": "... or its planted ground differs from A's by at least this share of A's", "value": 0.1, "unit": "share", "source": "Amogh, ruling of 3 Dec (A/B minimum difference). Not in any regulation.", "status": "DESIGN ASSUMPTION, NOT LAW" },
++    { "id": "bMinPlateDiff", "name": "... or its largest floor plate differs from A's by at least this share of A's", "value": 0.1, "unit": "share", "source": "Amogh, ruling of 3 Dec (A/B minimum difference). Not in any regulation.", "status": "DESIGN ASSUMPTION, NOT LAW" },
+     {
+       "id": "minAvgFlatSize",
+       "name": "Smallest average flat size the tool accepts",
