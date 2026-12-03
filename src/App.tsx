@@ -10,7 +10,7 @@ import { farUseSentence, siteSentence } from './engine/display'
 import { fireRoadTreatment } from './engine/formulas'
 import { pretty } from './ui/text'
 import { ChecksList, DesignPicker } from './ui/Checks'
-import { RoadWarnings } from './ui/RoadWarnings'
+import { RoadWarnings, MISSING_ROADS_NOTE } from './ui/RoadWarnings'
 import { stepText, webglNote } from './ui/deadEnds'
 import { parameterDefaults } from './rules/schema'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
@@ -166,6 +166,7 @@ export default function App() {
             <DesignPicker designs={output.designs} shown={shownDesign} onShow={(id) => useStore.getState().setShownDesign(id)} drops={output.assumptionDrops} loneNote={loneNote ?? undefined} hidden={designsHidden} />
           )}
           {output && output.designs.length > 0 && Number.isFinite(output.capacity.byFar) && <p className="small muted" style={{ marginTop: 8 }}>{pretty(farUseSentence(output.capacity.byFar, output.designs[0].gfa))}</p>}
+          {output && output.designs.length > 0 && <p className="xs muted" style={{ marginTop: 8 }}>{MISSING_ROADS_NOTE}</p>}
           {output && confirmations.length > 0 && (
             <div className="small" aria-label="Your answers this result relies on" style={{ marginTop: 8 }}>
               <strong>Your answers this result relies on:</strong>
@@ -265,6 +266,7 @@ export default function App() {
             <h2>Method and limits</h2>
             <p className="small">A teaching model of the Bangkok building rules for zone ย.10, not a permit check. No design shown fails a rule the tool models; rules it cannot evaluate are marked "needs review", a design with any of them is not called a pass, and each says what a person must check.</p>
             <p className="small"><strong>Modelled:</strong> floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)), building class and the road it needs, boundary clearances, roof deck (MR 33), open-space shares, parking, the EIA flag.</p>
+            <p className="small"><strong>Roads:</strong> {MISSING_ROADS_NOTE}</p>
             <p className="small"><strong>Fire road:</strong> on a large building, {fireRoadTreatment().text}.</p>
             <p className="small"><strong>Not modelled:</strong> the 12 m access strip, the road running on unbroken to the network, the fire-engine pad (each "needs review"); curved roads; corner plots with two frontages; the exact lift and stair layout.</p>
             {design && output && <AssumptionsNote design={design} drops={output.assumptionDrops} />}

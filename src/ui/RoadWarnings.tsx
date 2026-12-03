@@ -1,3 +1,6 @@
+/** Supplement (3 Dec): the road check only sees roads that are on the map. */
+export const MISSING_ROADS_NOTE = 'Roads are read from OpenStreetMap, so a road missing from the map cannot be ruled out. If a road runs along your plot that the map does not show, click that side and mark it as a road.'
+
 // Decision 1: edges the map shows a road along that the user has neither marked
 // as a road nor cleared. Each blocks a height-check pass until answered.
 export function RoadWarnings({ edges, onMark, onClear, name }: { edges: number[]; onMark: (e: number) => void; onClear: (e: number) => void; name?: (e: number) => string }) {
