@@ -1,0 +1,14 @@
+     × 900164: a 14-floor podium with 2 set-back floors (finer search 8,298.5 m2; was 6,949.4) 4468ms
+     × 900143: a 15-floor podium (finer search 11,367.0 m2; was 9,552.5) 481ms
+     × 900087: a 15-floor podium (finer search 15,364.6 m2; was 13,397.4) 401ms
+     × 900181: the plate that just fits the open-ground rule 155ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/engine/__tests__/search-fix.test.ts > search fix: podium heights and plates that just fit > 900164: a 14-floor podium with 2 set-back floors (finer search 8,298.5 m2; was 6,949.4)
+AssertionError: expected 6949.365941873904 to be greater than or equal to 8298
+ FAIL  src/engine/__tests__/search-fix.test.ts > search fix: podium heights and plates that just fit > 900143: a 15-floor podium (finer search 11,367.0 m2; was 9,552.5)
+AssertionError: expected 9552.453066220862 to be greater than or equal to 11367
+ FAIL  src/engine/__tests__/search-fix.test.ts > search fix: podium heights and plates that just fit > 900087: a 15-floor podium (finer search 15,364.6 m2; was 13,397.4)
+AssertionError: expected 13397.444159999992 to be greater than or equal to 15364
+ FAIL  src/engine/__tests__/search-fix.test.ts > search fix: podium heights and plates that just fit > 900181: the plate that just fits the open-ground rule
+AssertionError: expected 6750.191693399795 to be greater than or equal to 7562.8773
+      Tests  4 failed (4)
