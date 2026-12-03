@@ -17,6 +17,7 @@ import type { Use } from './state/engineClient'
 import { PRESETS, edgeNearest, type Preset } from './state/presets'
 import { UndoRedo } from './ui/UndoRedo'
 import { FirstRunStrip } from './ui/FirstRunStrip'
+import { LinkSync } from './ui/LinkSync'
 
 const SUGGESTED_WIDTH = 8
 /** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
@@ -153,6 +154,7 @@ export default function App() {
         <aside className="panel">
           <p className="sentence" aria-live="polite">{pretty(headline)}</p>
           {preset && <p className="example-note">{pretty(preset.blurb)}</p>}
+          <LinkSync draw={drawReady ? drawRef.current : null} onExample={(id) => { const p = PRESETS.find((x) => x.id === id); if (p) loadPreset(p); return !!p }} />
           {(warnings.length > 0 || roadThroughNote || flagged.length > 0) && (
             <div aria-label="Warnings" style={{ margin: '0 0 12px' }}>
               {warnings.map((w, i) => (
