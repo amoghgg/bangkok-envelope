@@ -80,6 +80,10 @@ export interface Options {
   unmarkedRoadNear?: boolean;
   /** Ruling 3: edges the user confirmed are not public roads. */
   clearedEdges?: number[];
+  /** Moment 1: return only the allowed space for `meshRegime` (no design search). In this
+   *  mode the height line (R-55-cl44) and the class cap (R-33-road) can be switched off. */
+  meshOnly?: boolean;
+  meshRegime?: Regime;
   nearestStationM: number | null;
   zone?: Input['zone'];
   floorHeight?: number;
@@ -918,8 +922,19 @@ function goalOf(c: Candidate, role: 'A' | 'B', A?: Candidate): string {
 /** A linear height function h(p) = a·p + b over the plan. */
 interface Plane { a: [number, number]; b: number }
 
-function planesOf(s: Site, regime: Regime): Plane[] {
+function planesOf(s: Site, regime: Regime, shapeSwitches = false): Plane[] {
   const ratio = paramsOf('R-55-cl44').ratio as number;
+  if (shapeSwitches) {
+    // Moment 1: each shape rule can be off. With no height rule left, the block is
+    // drawn flat at the height the height line reaches at the back of the plot.
+    const planes: Plane[] = s.on('R-55-cl44') ? s.heightFrames.map((f) => ({
+      a: [ratio * f.n[0], ratio * f.n[1]] as [number, number],
+      b: ratio * (f.width - (f.n[0] * f.o[0] + f.n[1] * f.o[1])),
+    })) : [];
+    if (regime === 'small' && s.on('R-33-road')) planes.push({ a: [0, 0], b: PRM.highRiseMin() });
+    if (!planes.length) planes.push({ a: [0, 0], b: refHeight(s) });
+    return planes;
+  }
   const planes: Plane[] = s.heightFrames.map((f) => ({
     // ratio * (n·(p - o) + width)
     a: [ratio * f.n[0], ratio * f.n[1]],
@@ -930,6 +945,11 @@ function planesOf(s: Site, regime: Regime): Plane[] {
 }
 
 const hAt = (pl: Plane, p: [number, number]) => pl.a[0] * p[0] + pl.a[1] * p[1] + pl.b;
+
+/** Moment 1: the reference height of the unconstrained block: the height line at the plot's furthest corner. */
+function refHeight(s: Site): number {
+  return Math.max(...s.ring.map((p) => s.limitAt(p)));
+}
 
 /** Half-plane { p : g(p) <= 0 } for g = c·p + d, as a big rectangle; null = everywhere / nowhere. */
 function halfPlaneLE(c: [number, number], d: number): Ring | 'all' | 'none' {
@@ -950,11 +970,11 @@ function halfPlaneLE(c: [number, number], d: number): Ring | 'all' | 'none' {
  * with a vertex wherever the governing plane changes along an edge.
  * Positions are local metres (x east, y north, z up).
  */
-export function envelopeMesh(s: Site, regime: Regime): { positions: Float32Array; indices: Uint32Array } | null {
+export function envelopeMesh(s: Site, regime: Regime, shapeSwitches = false): { positions: Float32Array; indices: Uint32Array } | null {
   const rs = s.regime[regime];
   if (!rs) return null;
   const fp = rs.footprint;
-  const planes = planesOf(s, regime);
+  const planes = planesOf(s, regime, shapeSwitches);
   const pos: number[] = [];
   const idx: number[] = [];
   const top = (p: [number, number]) => Math.min(...planes.map((pl) => hAt(pl, p)));
@@ -1103,6 +1123,26 @@ export function computeLocal(ring: Ring, roads: Road[], o: Options): EngineResul
   }
   // Decision 4 (3 Dec): hotels are out of scope. Their rules stay in rules.json.
   if (s.use === 'hotel') return empty('no-legal-design', s);
+  if (o.meshOnly) {
+    // Moment 1: one step of the rules cutting the space. No design search.
+    const regime = o.meshRegime ?? 'small';
+    const rs = s.regime[regime];
+    const ratio = paramsOf('R-55-cl44').ratio as number;
+    return {
+      ...empty(rs ? (null as never) : 'no-footprint', s),
+      error: rs ? null : 'no-footprint',
+      mesh: rs ? envelopeMesh(s, regime, true) : null,
+      shape: {
+        regime,
+        frontSetback: rs?.dFront ?? null,
+        otherClearance: rs?.dOther ?? null,
+        footprintArea: rs?.area ?? 0,
+        heightAtFrontFace: s.on('R-55-cl44') && rs ? ratio * (s.frontRoad.width + rs.dFront) : null,
+        classCap: regime === 'small' && s.on('R-33-road') ? PRM.highRiseMin() : null,
+        refHeight: refHeight(s),
+      },
+    };
+  }
   if (!s.regime.small) return empty('no-footprint', s);
   const survivors: Candidate[] = [];
   const rejected: Candidate[] = [];
@@ -1150,6 +1190,7 @@ export function compute(input: Input): EngineResult {
   const out = computeLocal(ring, input.roads, {
     use: input.use, units: input.units, avgFlatSize: input.avgFlatSize ?? null, unmarkedRoadNear: input.unmarkedRoadNear ?? false, clearedEdges: input.clearedEdges ?? [], nearestStationM: input.nearestStationM, zone: input.zone,
     floorHeight: input.floorHeight, overrun: input.overrun, active: input.active,
+    meshOnly: input.meshOnly, meshRegime: input.meshRegime,
   });
   return { ...out, origin };
 }

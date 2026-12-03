@@ -276,11 +276,12 @@ export default function MapView({ onReady }: MapViewProps) {
             const run = () => { if (useStore.getState().plotRing === ring) useStore.getState().setMapRoadEdges(detectMapRoads(m, ring)) }
             if (m.areTilesLoaded()) run(); else m.once('idle', run)
           }
-          if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing) {
-            setData(m, 'design-floors', floorsGeoJSON(s))
+          // Moment 1: while a shape step is shown, the map shows that step's space and no design.
+          if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing || s.stepMesh !== p.stepMesh) {
+            setData(m, 'design-floors', s.stepMesh ? EMPTY : floorsGeoJSON(s))
           }
-          if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope) {
-            envelope?.set(s.output?.mesh ?? null, s.output?.origin ?? null, s.showEnvelope)
+          if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope || s.stepMesh !== p.stepMesh) {
+            envelope?.set(s.stepMesh ?? s.output?.mesh ?? null, s.output?.origin ?? null, s.stepMesh ? true : s.showEnvelope)
           }
         }
         render(useStore.getState())

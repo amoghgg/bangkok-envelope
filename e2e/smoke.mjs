@@ -43,7 +43,8 @@ try {
     await page.getByPlaceholder('e.g. 8').fill('12')
   }
   try { await page.waitForFunction(() => document.querySelector('aside')?.textContent?.includes('Design A'), null, { timeout: 30000 }) } catch { problems.push('no result: "Design A" never appeared in the panel') }
-  await page.waitForTimeout(1000)
+  // The steps replay on preset load (moment 1); the design is drawn once they finish.
+  try { await page.waitForFunction(() => (window.__map.getSource('design-floors')?.serialize().data.features || []).length > 0, null, { timeout: 30000 }) } catch {}
   if (!(await designShown())) problems.push('panel shows no design')
   const n = await designDrawn()
   if (n === 0) problems.push('no design drawn on the map (design-floors is empty)')

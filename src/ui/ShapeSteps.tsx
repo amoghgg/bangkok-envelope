@@ -1,0 +1,96 @@
+// Moment 1 (3 Dec): the rules cut the space. Each step is a real compute() result
+// (meshOnly, the later shape rules switched off); each rule is also a manual switch.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { compute, type EngineResult } from '../engine/engine'
+import { ruleOf } from '../engine/formulas'
+import { SHAPE_STEPS, activeFor, type ShapeStepKey } from '../engine/steps'
+import type { EngineInput } from '../state/engineClient'
+import { useStore } from '../state/store'
+
+type On = Record<ShapeStepKey, boolean>
+const ALL: On = { road: true, boundary: true, height: true, class: true }
+const upTo = (k: number): On => Object.fromEntries(SHAPE_STEPS.map((s, i) => [s.key, i < k])) as On
+const m = (x: number | null | undefined) => (x == null ? '-' : x.toLocaleString('en-GB', { maximumFractionDigits: 1 }))
+const STEP_MS = 1600
+// The last replay request served; module-level so a request made before this panel mounts
+// (a preset loads before its result arrives) is still served once.
+let servedSeq = 0
+
+/** The caption of step `key`: the rule's name, its number for this plot and its clause. */
+export function stepCaption(key: ShapeStepKey, r: EngineResult, roadWidth: number): string {
+  const sh = r.shape!
+  const src = (id: Parameters<typeof ruleOf>[0]) => ruleOf(id).source
+  switch (key) {
+    case 'road':
+      return `Road setback: ${m(sh.frontSetback)} m from the front boundary on this ${m(roadWidth)} m road (${src('R-55-cl41')}).`
+    case 'boundary':
+      return sh.regime === 'large'
+        ? `Boundary clearance: ${m(sh.otherClearance)} m from every boundary, the road side included, for a large building (${src('R-33-cl4')}).`
+        : `Boundary clearance: ${m(sh.otherClearance)} m from the boundaries not on the road (${src('R-SMALL-SIDE')}; ${src('BMA-55')}).`
+    case 'height':
+      return `Height line: at most 2 x the distance to the far side of the road, ${m(sh.heightAtFrontFace)} m at the front face (${src('R-55-cl44')}).`
+    case 'class':
+      return sh.classCap !== null
+        ? `Class cap: under ${m(sh.classCap)} m, because a road under 10 m allows only small buildings (${src('R-33-road')}).`
+        : `Class cap: none here. This road allows large buildings (${src('R-33-road')}).`
+  }
+}
+
+export function ShapeSteps({ input, regime }: { input: EngineInput; regime: 'small' | 'large' }) {
+  const [on, setOn] = useState<On>(ALL)
+  const [step, setStep] = useState<number | null>(null) // replay position, null when not replaying
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const replaySeq = useStore((s) => s.replaySeq)
+  const run = (o: On) => compute({ ...input, active: activeFor(o, input.active), meshOnly: true, meshRegime: regime })
+
+  // One real compute() per cumulative step, for the captions (step k = the first k rules applied).
+  const steps = useMemo(() => SHAPE_STEPS.map((_, i) => run(upTo(i + 1))), [input, regime]) // eslint-disable-line react-hooks/exhaustive-deps
+  const unconstrained = useMemo(() => run(upTo(0)), [input, regime]) // eslint-disable-line react-hooks/exhaustive-deps
+  const allOn = SHAPE_STEPS.every((s) => on[s.key])
+  const shown = useMemo(() => (allOn ? null : run(on)), [input, regime, on]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { useStore.getState().setStepMesh(shown?.mesh ?? null) }, [shown])
+  useEffect(() => () => { useStore.getState().setStepMesh(null); if (timer.current) clearTimeout(timer.current) }, [])
+
+  const replay = () => {
+    if (timer.current) clearTimeout(timer.current)
+    const go = (k: number) => {
+      setStep(k)
+      setOn(upTo(k))
+      if (k < SHAPE_STEPS.length) timer.current = setTimeout(() => go(k + 1), STEP_MS)
+      else timer.current = setTimeout(() => setStep(null), STEP_MS)
+    }
+    go(0)
+  }
+  // Replay when a preset loads.
+  useEffect(() => {
+    if (replaySeq > servedSeq) { servedSeq = replaySeq; replay() }
+  }, [replaySeq]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggle = (k: ShapeStepKey) => { if (timer.current) clearTimeout(timer.current); setStep(null); setOn({ ...on, [k]: !on[k] }) }
+  const w = input.roads.find((r) => r.fronting)?.width ?? input.roads[0].width
+  const current = step === null ? null : step === 0 ? 'No rules yet: the whole plot.' : stepCaption(SHAPE_STEPS[step - 1].key, steps[step - 1], w)
+
+  return (
+    <section aria-label="How the rules cut the space" style={{ margin: '10px 0', paddingTop: 8, borderTop: '1px solid #ddd' }}>
+      <p style={{ margin: '0 0 4px', fontWeight: 600 }}>
+        How the rules cut the space{' '}
+        <button type="button" onClick={replay} style={{ fontWeight: 400, marginLeft: 6 }}>Replay</button>
+      </p>
+      <p role="status" aria-live="polite" style={{ margin: '0 0 6px', minHeight: 18, color: '#1a1a1a' }}>{current ?? (allOn ? 'All four applied: the blue space is what the rules allow.' : 'Some rules are switched off: the blue space ignores them, and no design is shown.')}</p>
+      <p style={{ margin: '0 0 4px', fontSize: 12, color: '#555' }}>
+        Without them: the whole plot ({m(unconstrained.shape?.footprintArea)} m2), drawn to {m(unconstrained.shape?.refHeight)} m, where the height line reaches at the back of the plot.
+      </p>
+      <ol style={{ margin: 0, paddingLeft: 18 }}>
+        {SHAPE_STEPS.map((s, i) => (
+          <li key={s.key} style={{ marginBottom: 4, fontWeight: step === i + 1 ? 600 : 400 }}>
+            <label>
+              <input type="checkbox" checked={on[s.key]} onChange={() => toggle(s.key)} />{' '}
+              {stepCaption(s.key, steps[i], w)}
+            </label>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

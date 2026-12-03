@@ -96,6 +96,12 @@ export interface AppState {
   /** Draw the allowed-space solid. */
   showEnvelope: boolean
   setShowEnvelope(v: boolean): void
+  /** Moment 1: the allowed space of one shape step, shown instead of the result's while set. */
+  stepMesh: { positions: Float32Array; indices: Uint32Array } | null
+  setStepMesh(m: { positions: Float32Array; indices: Uint32Array } | null): void
+  /** Moment 1: bumped when a preset loads, so the steps replay. */
+  replaySeq: number
+  requestReplay(): void
   setFloorHeight(h: number): void
   setOverrun(h: number): void
   setShownDesign(d: 'A' | 'B' | 'none'): void
@@ -166,6 +172,7 @@ export const useStore = create<AppState>()((set, get) => ({
     const z = zoneFor(ring)
     const newPlot = !ring || !prev || prev.length !== ring.length
     set({
+      stepMesh: null,
       nearestStationM: stationFor(ring),
       zone: z.zone,
       zoneNote: z.note,
@@ -219,6 +226,10 @@ export const useStore = create<AppState>()((set, get) => ({
   setAvgFlatSize: (m2) => set({ avgFlatSize: m2 !== null && Number.isFinite(m2) && m2 > 0 ? m2 : null }),
   showEnvelope: true,
   setShowEnvelope: (showEnvelope) => set({ showEnvelope }),
+  stepMesh: null,
+  setStepMesh: (stepMesh) => set({ stepMesh }),
+  replaySeq: 0,
+  requestReplay: () => set({ replaySeq: get().replaySeq + 1 }),
   setFloorHeight: (floorHeight) => set({ floorHeight }),
   setOverrun: (overrun) => set({ overrun }),
   setShownDesign: (shownDesign) => set({ shownDesign }),

@@ -1,0 +1,4 @@
+# Moment 1, tests written first
+Error: Cannot find module '../steps' imported from /Users/amoghbajpai/Projects/gm-assignment/src/engine/__tests__/steps.test.ts
+      Tests  no tests
+# After: steps.test 7 passed (step 0 flatness check shown to fail when the height line is forced on); shape-steps.test 1 passed.

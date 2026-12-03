@@ -91,6 +91,9 @@ export interface Input {
   /** ADDED (ruling 3). Edge indices the map shows a road along that the user
    *  confirmed are not public roads. Recorded on the result. */
   clearedEdges?: number[];
+  /** ADDED (moment 1). Only the allowed space for meshRegime, shape rules switchable. */
+  meshOnly?: boolean;
+  meshRegime?: Regime;
 }
 
 export interface AppliedRule {
@@ -163,6 +166,16 @@ export interface Output {
   origin: [number, number];
   /** ADDED. Set when compute short-circuits (LLD section 11). */
   error: EngineError | null;
+  /** ADDED (moment 1). The figures of one shape step, when computed with meshOnly. */
+  shape?: {
+    regime: Regime;
+    frontSetback: number | null;
+    otherClearance: number | null;
+    footprintArea: number;
+    heightAtFrontFace: number | null;
+    classCap: number | null;
+    refHeight: number;
+  };
 }
 
 

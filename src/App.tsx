@@ -1,9 +1,10 @@
 // The tool: map, drawing, road edge + width, engine worker, and the result
 // panel (src/ui/Checks.tsx: one row per check, designs with their class).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
 import type { DrawControl } from './map/draw'
-import { connectEngine, useStore, unmarkedRoadEdges, type AppState } from './state/store'
+import { connectEngine, useStore, unmarkedRoadEdges, buildInput, type AppState } from './state/store'
+import { ShapeSteps } from './ui/ShapeSteps'
 import { useShallow } from 'zustand/react/shallow'
 import { capacitySentence, siteSentence, designSentence } from './engine/display'
 import { ChecksList, DesignPicker } from './ui/Checks'
@@ -67,6 +68,7 @@ export default function App() {
     useStore.getState().setFrontEdge(edgeNearest(ring, p.frontNear))
     applyWidth(String(p.width))
     setPresetId(p.id)
+    useStore.getState().requestReplay() // moment 1: replay the steps on preset load
   }
   // The first preset loads on page open, unless a plot is already there.
   const openedWithPreset = useRef(false)
@@ -81,6 +83,8 @@ export default function App() {
     if (presetId && plotRing && PRESETS.find((p) => p.id === presetId)!.ring.length !== plotRing.length) setPresetId(null)
   }, [plotRing, presetId])
   const preset = PRESETS.find((p) => p.id === presetId)
+  // Moment 1: the input the steps recompute, rebuilt only when the result changes.
+  const stepInput = useMemo(() => (output ? buildInput(useStore.getState()) : null), [output])
 
   // Tilt to 3D once, when the first real result with a design arrives.
   const hasResult = !!output && output.designs.length > 0
@@ -249,6 +253,9 @@ export default function App() {
               Show the allowed space (translucent blue): the most the rules allow for design A's size class
             </label>
           </p>
+        )}
+        {output && output.designs.length > 0 && stepInput && (
+          <ShapeSteps input={stepInput} regime={output.designs[0].regime} />
         )}
         {design && output && <AssumptionsNote design={design} drops={output.assumptionDrops} />}
         {output && <DisqualifiedNote list={output.disqualified} />}
