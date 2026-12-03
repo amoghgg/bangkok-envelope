@@ -45,7 +45,7 @@
       zone: { id: string; far: number; osr: number; plantedShare: number };
       use: Use;
       floorHeight: number;                 // default 3.0
-      overrun: number;                     // default 1.5, counted in height
+      overrun: number;                     // default rules.json overrun (3 m, decision 1), counted in height
       active: Record<RuleId, boolean>;
     }
 
@@ -166,7 +166,7 @@ selectRules filters by `when`, then drops any rule switched off.
         plate depth, plate width, position and floor count; optional
         podium + tower with a top plate of at least 10 x 10 m.
       For each candidate: derive class; reject if class does not match
-        the regime; size parking (gfa / 120 spaces x 28 m2) into podium
+        the regime; size parking (ceil(non-parking floor area / 120) spaces x 28 m2, decision 6) into podium
         or basement; compute open and planted ground; run ALL checks.
       A = most floor area among survivors.
       B = most planted ground among survivors within 10% of A's area;
