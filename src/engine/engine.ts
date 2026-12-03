@@ -961,7 +961,9 @@ function goalOf(c: Candidate, role: 'A' | 'B', A?: Candidate): string {
   const offText = off.length ? ` Checked with ${off.length} rule${off.length === 1 ? '' : 's'} switched off: ${off.join(', ')}.` : '';
   if (role === 'A') return `Most floor area: ${base}.${offText}`;
   if (A && c.regime !== A.regime) return `Best design in the other size class: ${base}.${offText}`;
-  return `Most planted ground within 10% of A's area: ${base}.${offText}`;
+  // A/B ruling: B may come from beyond the 10% band; say which.
+  if (A && c.m.gfa >= 0.9 * A.m.gfa - 1e-6) return `Most planted ground within 10% of A's area: ${base}.${offText}`;
+  return `Most planted ground among the designs that differ from A: ${base}.${offText}`;
 }
 
 // --------------------------------------------------------------------- mesh

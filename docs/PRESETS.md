@@ -28,18 +28,28 @@ its side and rear edges, and none through it; checked in the app (no warning on 
 | 4 | Design B (other class) | the 8 m figures: 6 floors, 21 m, just under 10,000 m2 | 9,998 m2 |
 | 5 | Envelope room | well above FAR | about 35,626 m2 |
 
-## 3. Soi 39, lanes nearby (condo, 8 m road; was "Soi 39, 8 m road")
+## 3. Soi 39, second road alongside (condo, 8 m road assumed)
 
-No longer opens first (3 Dec): the map shows Soi Phrom Sak (`minor`) crossing the plot about 10 m
-inside its north edge, and service ways beside edges 1 and 2. It opens blocked by the road-through
-sentence until the user confirms; its figures below are those after confirming.
+Ruling of 3 Dec. The plot drawn on the live site had Soi Phrom Sak (`minor`) crossing it about 10 m
+inside its north edge. Moved south: the north side now runs 4 m off the soi's mapped centreline, the
+west side stays on Soi 39 (drawn as two edges). It opens with the road warning on the north edge;
+neither road is marked or confirmed by the tool. Figures below are with nothing marked.
 
+Local corners (metres, east and north of the south-east corner): (0, 0), (0.48, 23.92),
+(-59.06, 27.36), (-59.00, 21.10), (-60.00, 1.10). Soi Phrom Sak as mapped runs from (-63.3, 31.6)
+to (56.2, 24.7): at x = 0.48 it is at y = 27.88 and at x = -59.06 at y = 31.36, 3.96 m off the north
+edge at both ends.
 
-1. Plot area about 2,388.12 m2, so FAR allows 8 x 2,388.12 = 19,104.96 m2 (panel: "FAR alone would allow 19,104 m2").
-2. Road 8 m < 10 m (MR33 ข้อ 2): only a building under 23 m and under 10,000 m2. The capacity is just under 10,000, set by the road.
-3. Height: 6 floors x 3 + 3 = 21 m < 23. 7 floors would be 24 m, high-rise, so not allowed. Design A has 6 floors at 21.0 m.
-4. Road setback for a building over 2 storeys on a road under 10 m (MR55 ข้อ 41): 6 m from the centreline - 8 / 2 = 2 m from the boundary.
-5. Open ground 30% of the plot (BMA 52(1)): 0.30 x 2,388.12 = 716.44 m2. So a plate is at most 2,388.12 - 716.44 = 1,671.7 m2, and 6 plates hold up to 10,030 m2 ("the allowed space could hold about 10,030 m2"). Design A is 9,998 m2.
+| # | Figure | By hand | Engine |
+|---|---|---|---|
+| 1 | Plot area | shoelace of the corners above = 1,497.3 m2 | 1,497.3 m2 (11,978.7 / 8) |
+| 2 | FAR cap | 8 x 1,497.3 = 11,978 m2 | 11,978.7 m2 |
+| 3 | Road setback, 8 m soi (MR55 ข้อ 41) | 6 - 8 / 2 = 2 m | 2 m |
+| 4 | Footprint after 2 m front, 3 m sides and rear | length 59.5 - 2 - 3 = 54.5 m; mean depth (23.9 + 26.3) / 2 - 3 - 3 = 19.1 m; 54.5 x 19.1 = 1,041 m2 | 1,044.2 m2 |
+| 5 | Height line at the front face; what binds | 2 x (8 + 2) = 20 m at the face; 6 floors x 1,044 = 6,265 m2 at 21 m, under the class line (9,999) and FAR (11,978), so the allowed space binds | capacity 6,256 m2, binding envelope; Design A 6 floors, 21.0 m, 6,258 m2 |
+
+Design B (3,957 m2, 6 floors) is shown because it differs from A by 85% more planted ground and a
+37% smaller floor plate (A/B ruling, 3 Dec).
 
 ## (retired) Soi 39, 12 m road: replaced by Soi 35 at 12 m
 
