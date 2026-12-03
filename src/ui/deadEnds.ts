@@ -27,5 +27,6 @@ export function headlineFor(h: { ready: boolean; site: string | null; err: strin
   if (!h.ready) return FIRST_LOAD
   // V2: a width to confirm comes before any result.
   if (h.confirmWidth != null) return 'Confirm the road width to see the result: the plot moved since it was entered.'
-  return h.site ?? h.err ?? (h.computing ? 'Computing the allowed space and the designs…' : h.step)
+  // B.4: while a new result computes, the previous sentence or error is stale: say it is computing.
+  return h.computing ? 'Computing the allowed space and the designs…' : (h.site ?? h.err ?? h.step)
 }
