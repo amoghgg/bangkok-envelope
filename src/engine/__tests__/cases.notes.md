@@ -195,3 +195,16 @@ Case B design B: plate x -17..17, y -26.5..11.5 = 34 x 38 = 1,292; 7 floors -> 9
 Case B capacity.byEnvelope: slices k = 1..6 full 1,870, k = 7 (z 21) y >= -27.5 -> 34 x 54.5 = 1,853;
 k = 8 is z 24 >= 23, stop. Each slice capped at coverage 1,680 -> 7 x 1,680 = 11,760. byClass 9,999, binding class.
 Case B mesh: top z = min(2 (y + 38), 23): 20 at y -28, 23 from y -26.5 to 27.
+
+## Case E, planted-ground margin (review 2 ruling, 3 Dec)
+Before: plate 28 x 42 (y -24..18): open 2,400 - 1,176 = 1,224, fire road (28 + 12) x (42 + 12) - 1,176 = 984,
+planted 240 against 50% x 4% x 12,000 = 240: a pass only at equality. Now the plate is 28 x 40 (y -24..16):
+- plate 28 x 40 = 1,120; floors 10 x 1,120 + the 8 x 30 = 240 top floor = 11,440 m2; height 11 x 3 + 3 = 36 (high-rise)
+- open ground 2,400 - 1,120 = 1,280; fire road (28 + 12) x (40 + 12) - 1,120 = 2,080 - 1,120 = 960 (x -20..20,
+  y -30..22, inside the plot)
+- planted 1,280 - 960 = 320 >= 50% x 4% x 11,440 = 228.8: a margin of 91.2
+- OSR 4% x 11,440 = 457.6 <= 1,280; BMA-52-1 and R-33-cl6 720 <= 1,280; R-55-cl33 30% x 1,120 = 336 <= 1,280
+- clearances front 6, sides 6, rear 30 - 16 = 14 (R-33-cl4 pass); R-55-cl44 2 x (12 + 6) = 36 >= 36 (unchanged)
+- FAR 19,200 >= 11,440; R-33-road 12 >= 10 and 11,440 <= 30,000
+- roof: top plate 8 x 30, square 8 < 10 -> R-33-roof fail, the case's one fail (unchanged)
+- engine (measureBlock): open 1,280, planted 320, limit 228.8, fails R-33-roof only.
