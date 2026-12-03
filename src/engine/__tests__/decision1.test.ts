@@ -35,7 +35,7 @@ describe('decision 1: lowest line over every road', () => {
   it('a road on the map near an unmarked edge: height check needs review until the user confirms', () => {
     const o = computeLocal(rect, [front], { ...opts, unmarkedRoadNear: true })
     expect(cl44(o).status).toBe('manual')
-    expect(cl44(o).label).toMatch(/road .*near an unmarked edge/i)
+    expect(cl44(o).label).toMatch(/road along a side not marked as a road/i) // C8 wording
   })
   it('a height line breach still fails (needs review never hides a fail)', () => {
     const o = computeLocal(rect, [front, east], { ...opts, active: {} })
