@@ -8,6 +8,9 @@
 //   - a rule switched off with `active`, one rules.json rule at a time (not the engine's groups);
 //   - the height line also relaxed through its own parameter (ratio 50), not only `active`;
 //   - a design assumption relaxed by deleting its parameter, not through `assumptionsOff`.
+// Every engine effect on the first M plots: my relaxation of the same key vs the engine's recorded gain;
+// a difference over 1 percentage point is listed as DISAGREE.
+// Sentences naming three or more keys are kept in full (rows marked 3+).
 // All N plots: the named rules relaxed together must let A grow by more than 1% (the sentence's claim).
 // First M plots: each named key relaxed alone grows A by more than 1%; each rules.json rule left out,
 // relaxed alone, grows A by 1% or less (and so do the unnamed road, other-road and assumption relaxations).
@@ -28,7 +31,7 @@ const T = 0.01
 it.skipIf(!process.env.OUT)('limit definition checked from outside', () => {
   const N = Number(process.env.N ?? 300), M = Number(process.env.M ?? 50)
   const rows: string[] = []; const bad: string[] = []
-  let checked = 0, togetherN = 0, sentenceWrong = 0, namedNoGrow = 0, leftOutGrows = 0, perRulePlots = 0, errors = 0
+  let disagree = 0, three = 0, checked = 0, togetherN = 0, sentenceWrong = 0, namedNoGrow = 0, leftOutGrows = 0, perRulePlots = 0, errors = 0
   for (let t = 0; t < N; t++) {
     const W = 15 + rnd() * 75, D = 20 + rnd() * 75, w = [6, 8, 9.99, 10, 12, 15, 18, 25][Math.floor(rnd() * 8)]
     const shape = rnd(); const deg = Math.floor(rnd() * 360)
@@ -56,7 +59,7 @@ it.skipIf(!process.env.OUT)('limit definition checked from outside', () => {
     const noAssume = (k: string) => () => { const v = parameterDefaults[k]; delete parameterDefaults[k]; return () => { parameterDefaults[k] = v } }
     // My relaxation of one engine key, from its name and rule ids only.
     const relax = (key: string, ruleIds: string[]): number => {
-      if (key.startsWith('road-')) return gfa(R([frontAt(Number(key.slice(5))), ...others]))
+      if (/^road-\d/.test(key)) return gfa(R([frontAt(Number(key.slice(5))), ...others]))
       if (key.startsWith('other-road-')) { const i = Number(key.slice(11)); return gfa(roads.filter((_, j) => j !== i)) }
       if (key.startsWith('assume-')) return gfa(roads, {}, noAssume(key.slice(7)))
       if (key === 'height') return gfa(roads, offIds(ruleIds), height50)
@@ -66,8 +69,8 @@ it.skipIf(!process.env.OUT)('limit definition checked from outside', () => {
     const namedIds = new Set(lim.keys.flatMap((k) => eff(k)?.ruleIds ?? []))
     // (a) all named relaxed together
     const together = (() => {
-      const ids = lim.keys.flatMap((k) => (k.startsWith('road-') || k.startsWith('other-road-') || k.startsWith('assume-') ? [] : eff(k).ruleIds))
-      const road = lim.keys.find((k) => k.startsWith('road-'))
+      const ids = lim.keys.flatMap((k) => (/^road-\d/.test(k) || k.startsWith('other-road-') || k.startsWith('assume-') ? [] : eff(k).ruleIds))
+      const road = lim.keys.find((k) => /^road-\d/.test(k))
       const drop = lim.keys.filter((k) => k.startsWith('other-road-')).map((k) => Number(k.slice(11)))
       const keep = others.filter((_, j) => !drop.includes(j + 1))
       const rs = R([road ? frontAt(Number(road.slice(5))) : frontAt(w), ...keep])
@@ -88,7 +91,7 @@ it.skipIf(!process.env.OUT)('limit definition checked from outside', () => {
         parts.push(`${k} ${(100 * g).toFixed(1)}%`)
         if (g <= T) { namedNoGrow++; bad.push(`NAMED-NO-GROWTH ${tag} | ${k} relaxed alone by me: ${(100 * g).toFixed(1)}% (engine said ${(100 * eff(k).gain).toFixed(1)}%)`) }
       }
-      const roadNamed = lim.keys.some((k) => k.startsWith('road-'))
+      const roadNamed = lim.keys.some((k) => /^road-\d/.test(k))
       for (const id of ALL) {
         if (namedIds.has(id) || (id === 'R-33-road' && roadNamed)) continue
         const g = gfa(roads, offIds([id]), id === 'R-55-cl44' ? height50 : undefined) / A - 1
@@ -99,11 +102,16 @@ it.skipIf(!process.env.OUT)('limit definition checked from outside', () => {
       if (!roadNamed && thr.length) { const g = relax(`road-${thr[0]}`, []) / A - 1; if (g > T) { leftOutGrows++; bad.push(`LEFT-OUT-GROWS ${tag} | road widened to ${thr[0]} m by me: +${(100 * g).toFixed(1)}%`) } }
       others.forEach((_, j) => { const k = `other-road-${j + 1}`; if (!lim.keys.includes(k)) { const g = relax(k, []) / A - 1; if (g > T) { leftOutGrows++; bad.push(`LEFT-OUT-GROWS ${tag} | other road removed by me: +${(100 * g).toFixed(1)}%`) } } })
       for (const k of ['minFloorPlate', 'maxSlenderness']) if (!lim.keys.includes(`assume-${k}`)) { const g = relax(`assume-${k}`, []) / A - 1; if (g > T) { leftOutGrows++; bad.push(`LEFT-OUT-GROWS ${tag} | assumption ${k} deleted by me: +${(100 * g).toFixed(1)}%`) } }
+      for (const e of lim.effects) {
+        const mine = relax(e.key, e.ruleIds) / A - 1
+        if (Math.abs(mine - e.gain) > 0.01) { disagree++; bad.push(`DISAGREE ${tag} | ${e.key}: engine ${(100 * e.gain).toFixed(1)}%, mine ${(100 * mine).toFixed(1)}%`) }
+      }
       line += ` | alone: ${parts.join(', ')}`
     }
+    if (lim.keys.length >= 3) { three++; line = `3+ ${line} | "${siteSentence(base as never, w)}"` }
     rows.push(line)
   }
-  const sum = `plots ${N}, error/no design ${errors}, checked ${checked} (together ${togetherN}); named-together no growth ${sentenceWrong}; per-rule plots ${perRulePlots}: named alone no growth ${namedNoGrow}, left-out rule grows ${leftOutGrows}`
+  const sum = `plots ${N}, error/no design ${errors}, checked ${checked} (together ${togetherN}); named-together no growth ${sentenceWrong}; per-rule plots ${perRulePlots}: named alone no growth ${namedNoGrow}, left-out rule grows ${leftOutGrows}, my relaxation vs engine gain >1 point ${disagree}; sentences naming 3+ ${three}`
   writeFileSync(process.env.OUT!, sum + '\n\n' + bad.join('\n') + '\n\n' + rows.join('\n'))
   console.log(sum)
 }, 14_400_000)

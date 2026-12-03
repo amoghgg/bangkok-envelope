@@ -70,12 +70,12 @@ for (const c of CASES) {
     ;(c.extra ?? []).forEach((_, j) => { mine[`other-road-${j + 1}`] = gfa(roads.filter((__, k) => k !== j + 1)) / A - 1 })
     for (const k of ['minFloorPlate', 'maxSlenderness']) mine[`assume-${k}`] = gfa(roads, {}, () => { const v = parameterDefaults[k]; delete parameterDefaults[k]; return () => { parameterDefaults[k] = v } }) / A - 1
     const namedIds = new Set<string>([...lim.ruleIds, ...lim.keys.filter((k) => /^(road-|other-road-|assume-)/.test(k))])
-    const roadNamed = lim.keys.some((k) => k.startsWith('road-'))
+    const roadNamed = lim.keys.some((k) => /^road-\d/.test(k))
     const pct = (g: number) => `${(100 * g).toFixed(1)}%`
 
     it('every rule that grows Design A by more than 1% when I relax it alone is named', () => {
       const missed = Object.entries(mine).filter(([k, g]) => g > T && !namedIds.has(k) && !(k === 'R-33-road' && roadNamed)
-        && !(k.startsWith('road-') && roadNamed)).map(([k, g]) => `${k} +${pct(g)}`)
+        && !(/^road-\d/.test(k) && roadNamed)).map(([k, g]) => `${k} +${pct(g)}`)
       expect(missed, `named: ${lim.keys.join(', ')}`).toEqual([])
     })
     it('every named rule grows Design A by more than 1% when I relax it alone (or the pair, when "together")', () => {
