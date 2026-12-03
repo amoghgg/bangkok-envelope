@@ -112,11 +112,12 @@ describe('M10 candidates dropped because a calculation failed are never shown to
   // 50 x 60 m plot, 12 m road, rotated 17 degrees: 5 large candidates are disqualified
   // ("fire-road ground could not be modelled"). The only trace is console.warn
   // (engine.ts:856); no rule note, error or design line says the search was cut short.
-  it('the result tells the reader that candidates were dropped', () => {
+  // Ruling 5 (3 Dec): after M1 nothing fails at 17 degrees. Assert that; the display of
+  // dropped candidates is tested in src/engine/__tests__/dropped-visible.test.ts.
+  it('no candidate is dropped at 17 degrees', () => {
     const ring = rotate(rect(50, 60) as P[], 17) as Ring
     const out = computeLocal(ring, [rotateRoad(road(12), 17)], condo)
-    expect(out.disqualified.length).toBeGreaterThan(0) // precondition
-    const visible = JSON.stringify({ rules: out.rules, error: out.error, goals: out.designs.map((d) => d.goal) })
-    expect(visible).toMatch(/could not be modelled|disqualified|dropped/i)
+    expect(out.disqualified).toEqual([])
+    expect(out.designs.some((d) => d.regime === 'large')).toBe(true)
   })
 })
