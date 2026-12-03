@@ -460,7 +460,8 @@ export function unmarkedRoadEdges(s: AppState): number[] {
  * whenever an engine input changes. Returns a disposer.
  */
 export function connectEngine(): () => void {
-  const worker = new Worker(new URL('../engine/worker.ts', import.meta.url), { type: 'module' })
+  const makeWorker = () => new Worker(new URL('../engine/worker.ts', import.meta.url), { type: 'module' })
+  const worker = makeWorker()
   const client = createEngineClient(
     worker,
     (output) => {
@@ -480,6 +481,8 @@ export function connectEngine(): () => void {
       if (!out || out.requestId !== requestId) return
       useStore.setState({ output: { ...out, limit, limitPending: false, capacity: binding ? { ...out.capacity, binding } : out.capacity } })
     },
+    // B.4: a newer plot or answer while the worker is busy ends that worker; the request goes to a new one.
+    makeWorker,
   )
 
   let frame = 0
