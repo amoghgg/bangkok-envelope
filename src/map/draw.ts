@@ -28,6 +28,8 @@ export interface DrawCallbacks {
 
 export interface DrawControl {
   startDrawing(): void
+  /** Block 7: put a ready-made plot on the map, editable like a drawn one. */
+  load(ring: LngLat[]): void
   clear(): void
   /** performance.now() of the last finished polygon; the closing click must not pick an edge. */
   lastFinishAt(): number
@@ -133,6 +135,21 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
       cb.onPlot(null)
       cb.onReject(null)
       draw.setMode('select')
+    },
+    load(ring) {
+      draw.clear()
+      plotId = null
+      draw.setMode('select')
+      const [r] = draw.addFeatures([{
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]]] },
+        properties: { mode: 'polygon' },
+      }] as GeoJSONStoreFeatures[])
+      if (!r || !r.valid || r.id === undefined) { cb.onReject('The example plot could not be loaded.'); return }
+      plotId = r.id
+      draw.selectFeature(r.id)
+      cb.onReject(null)
+      publish(r.id)
     },
     lastFinishAt: () => finishedAt,
     stop() {

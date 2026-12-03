@@ -40,6 +40,12 @@ export const camera = {
   demoArea() {
     mapRef?.flyTo({ center: CENTER, zoom: 16.5, pitch: 0, bearing: 0, duration: 1200 })
   },
+  /** Block 7: jump (no animation) to frame a ring, top view, before a preset is loaded. */
+  frame(ring: [number, number][]) {
+    if (!mapRef) return
+    const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1])
+    mapRef.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 120, maxZoom: 18.3, pitch: 0, bearing: 0, duration: 0 })
+  },
   onPitch(fn: (top: boolean) => void) {
     if (!mapRef) return () => {}
     const m = mapRef

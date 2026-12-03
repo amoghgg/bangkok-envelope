@@ -11,6 +11,7 @@ import { RoadWarnings } from './ui/RoadWarnings'
 import { parameterDefaults } from './rules/schema'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
 import type { Use } from './state/engineClient'
+import { PRESETS, edgeNearest, type Preset } from './state/presets'
 
 const SUGGESTED_WIDTH = 8
 /** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
@@ -53,6 +54,34 @@ export default function App() {
     useStore.getState().setFrontWidth(ok ? w : null)
   }
 
+  // Block 7: presets. The camera moves first, so the map-road check reads the new tiles.
+  const [presetId, setPresetId] = useState<string | null>(null)
+  const loadPreset = (p: Preset) => {
+    if (!drawRef.current) return
+    camera.frame(p.ring)
+    const st = useStore.getState()
+    st.setUse(p.use)
+    drawRef.current.load(p.ring)
+    const ring = useStore.getState().plotRing
+    if (!ring) return
+    useStore.getState().setFrontEdge(edgeNearest(ring, p.frontNear))
+    applyWidth(String(p.width))
+    setPresetId(p.id)
+  }
+  // The first preset loads on page open, unless a plot is already there.
+  const openedWithPreset = useRef(false)
+  useEffect(() => {
+    if (!drawReady || openedWithPreset.current) return
+    openedWithPreset.current = true
+    if (!useStore.getState().plotRing) loadPreset(PRESETS[0])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawReady])
+  // A plot drawn or reshaped by hand is no longer the preset.
+  useEffect(() => {
+    if (presetId && plotRing && PRESETS.find((p) => p.id === presetId)!.ring.length !== plotRing.length) setPresetId(null)
+  }, [plotRing, presetId])
+  const preset = PRESETS.find((p) => p.id === presetId)
+
   // Tilt to 3D once, when the first real result with a design arrives.
   const hasResult = !!output && output.designs.length > 0
   const tilted = useRef(false)
@@ -77,6 +106,14 @@ export default function App() {
     <div style={{ display: 'flex', height: '100vh' }}>
       <aside style={{ width: 440, flexShrink: 0, overflowY: 'auto', padding: '12px 16px', boxSizing: 'border-box', borderRight: '1px solid #d0d0d0', font: '13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif', color: '#1a1a1a' }}>
         <h1 style={{ fontSize: 18, margin: '0 0 8px' }}>Bangkok envelope</h1>
+        <div role="group" aria-label="Examples" style={{ margin: '0 0 8px' }}>
+          <span style={{ marginRight: 6 }}>Examples:</span>
+          {PRESETS.map((p) => (
+            <button key={p.id} type="button" disabled={!drawReady} aria-pressed={presetId === p.id} onClick={() => loadPreset(p)}
+              style={{ marginRight: 4, fontWeight: presetId === p.id ? 600 : 400 }}>{p.title}</button>
+          ))}
+          {preset && <p style={{ margin: '4px 0 0', color: '#555' }}>{preset.blurb}</p>}
+        </div>
         <p>{step}</p>
         <p>
           <button type="button" disabled={!drawReady} onClick={() => {
