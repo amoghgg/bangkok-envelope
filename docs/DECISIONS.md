@@ -200,8 +200,9 @@ Two numbering schemes appear in the sources: the night decisions (NIGHT-REPORT.m
 - **Decision:** OSM tags only, bundled as `data/heights.json`. Overture was checked:
   all 254 of its heights in the area come from OSM (data/SOURCES.md).
 - **Reasons:** Overture adds nothing here.
-- **Consequences:** most neighbours are drawn at an estimated height
-  (`src/data/heights.ts`). They are not yet labelled as estimated in the 3D view
+- **Consequences:** the file and its location join are built and tested, but at
+  75a758d the map does not use them: it draws the tile's `render_height`, or 6 m
+  (`src/map/MapView.tsx`). Estimated heights are not yet labelled in the 3D view
   (STATUS.md, Pillar 2 not done). See LIMITATIONS.md.
 - **Who decided:** AI proposal, accepted (Agent 8a; AI-MISSES 34 corrected the
   research agent's figures).
