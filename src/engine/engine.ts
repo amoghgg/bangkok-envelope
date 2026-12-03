@@ -1,5 +1,6 @@
 // The engine: docs/LLD.md §4 (classify, footprint, height field, search,
 // checks, compute) and docs/GEOMETRY.md. Pure: no map, no UI, no DOM.
+import { plateCacheFor, plateCached } from './plateCache';
 import { ledger, parameterDefaults } from '../rules/schema';
 import { selectRules } from '../rules/select';
 import {
@@ -312,7 +313,9 @@ function fireRoadArea(s: Site, regime: Regime, ground: Ring): number | null {
   switch (PRM.fireRoadGround()) {
     case 'none': return 0;
     case 'widthTimesFrontage': return w * s.frontage;
-    case 'ringRoundBuilding': return fireRingArea(ground, s.ring, s.front, w);
+    case 'ringRoundBuilding':
+      plateCacheFor(s.ring, s.front);
+      return plateCached('fire', ground, [w, 'ringRoundBuilding'], () => fireRingArea(ground, s.ring, s.front, w));
   }
 }
 
@@ -431,12 +434,13 @@ function measureFloors(s: Site, floors: Design['floors'], asCls?: ReturnType<typ
   // does not apply to the class.
   const applies = roofApplies(cls);
   const minSide = paramsOf('R-33-roof').minSide as number;
-  const topFits = applies && squareFits(s.front, topRing, minSide - 1e-6);
+  plateCacheFor(s.ring, s.front);
+  const topFits = applies && plateCached('fits', topRing, [minSide], () => squareFits(s.front, topRing, minSide - 1e-6));
   const deckCore = applies ? deckCoreOf(s.front, topRing, topFits) : 'n/a';
   let exact: number | undefined;
   const out: Measure = {
     regime, cls, gfa, height, storeys, ground, largestFloor, openGround, planted, frontDist, otherDist,
-    get topSquare() { return (exact ??= applies ? largestSquare(s.front, topRing, 60, minSide) : 0); },
+    get topSquare() { return (exact ??= applies ? (plateCacheFor(s.ring, s.front), plateCached('square', topRing, [minSide], () => largestSquare(s.front, topRing, 60, minSide))) : 0); },
     deckCore,
     heightLine: { measured: worst.measured, limit: worst.limit },
     classArea, plantedKnown: fire !== null, parking,
