@@ -1,0 +1,9 @@
+     × drops "not a public road"
+     × drops a marked side road and its width
+     × drops the road-through confirmation
+     × a slow 30 m drag keeps the number but asks for it again, and computes nothing until answered
+     × "Change": entering a width answers it
+     × a drag onto another street (the mapped road at the front changes) asks again
+     × moving only the other corners keeps the width without asking
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  7 failed | 1 passed (8)

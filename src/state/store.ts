@@ -69,6 +69,14 @@ export interface AppState {
   clearedFor: Record<number, { road: string | null; at: [LngLat, LngLat] }>
   /** S3: the road the through-the-plot confirmation was given for. */
   roadThroughConfirmedFor: string | null
+  /** V1: the plot's corners when the road-through confirmation was given. */
+  roadThroughAt: LngLat[] | null
+  /** V2: the front side's corners and the mapped road at it when the width was entered. */
+  frontWidthFor: { at: [LngLat, LngLat]; road: string | null } | null
+  /** V2: the front side moved over 1 m, or its mapped road changed, since the width was entered: the
+   *  number is kept but must be confirmed; nothing is computed until it is. */
+  widthToConfirm: boolean
+  confirmFrontWidth(): void
   roads: Road[]
   zone: Zone | null
   /** Why the plot cannot be assessed (outside the demo area, two zones, wrong zone). */
@@ -148,6 +156,7 @@ const PLOT_STATE = () => ({
   sideRoads: [] as AppState['sideRoads'], mapRoadEdges: [] as number[], mapRoadNames: {}, clearedEdges: [] as number[], clearedFor: {},
   roads: [] as Road[],
   roadThrough: null, roadThroughConfirmed: false, roadThroughConfirmedFor: null, roadThroughNote: null, roadCheckPending: false, roadJustInside: false,
+  roadThroughAt: null, frontWidthFor: null, widthToConfirm: false,
   use: 'condo' as Use, avgFlatSize: null, units: null,
   floorHeight: parameterDefaults.floorHeight as number, overrun: parameterDefaults.overrun as number,
   active: {},
@@ -158,16 +167,20 @@ const PLOT_STATE = () => ({
 const cornersOf = (ring: LngLat[] | null, i: number): [LngLat, LngLat] =>
   ring ? [ring[i], ring[(i + 1) % ring.length]] : [[0, 0], [0, 0]]
 
-/** S3: edges with a corner that moved more than 1 m (same vertex count). */
-function edgesMoved(prev: LngLat[], next: LngLat[]): Set<number> {
-  const both = toLocal([...prev, ...next])
-  const m = both.ring as [number, number][]
-  const n = prev.length
-  const movedV = prev.map((_, k) => Math.hypot(m[k][0] - m[n + k][0], m[k][1] - m[n + k][1]) > 1)
-  const out = new Set<number>()
-  for (let i = 0; i < n; i++) if (movedV[i] || movedV[(i + 1) % n]) out.add(i)
-  return out
+/** V1 (verdict-3): side `i` of `ring` ends more than 1 m from where it was (`at`), at either corner. */
+function sideAway(at: [LngLat, LngLat] | undefined, ring: LngLat[], i: number): boolean {
+  if (!at) return true
+  const now = cornersOf(ring, i)
+  const m = toLocal([at[0], at[1], now[0], now[1]]).ring as [number, number][]
+  return Math.hypot(m[0][0] - m[2][0], m[0][1] - m[2][1]) > 1 || Math.hypot(m[1][0] - m[3][0], m[1][1] - m[3][1]) > 1
 }
+/** V1: any corner of `ring` more than 1 m from the same corner of `at`. */
+function plotAway(at: LngLat[] | null, ring: LngLat[]): boolean {
+  if (!at || at.length !== ring.length) return true
+  const m = toLocal([...at, ...ring]).ring as [number, number][]
+  return at.some((_, k) => Math.hypot(m[k][0] - m[at.length + k][0], m[k][1] - m[at.length + k][1]) > 1)
+}
+
 
 /** S3: the answers the result relies on, in words, with the side named by direction and the road by name. */
 export function confirmationsInForce(s: AppState): string[] {
@@ -237,6 +250,9 @@ export const useStore = create<AppState>()((set, get) => ({
   clearedEdges: [],
   clearedFor: {},
   roadThroughConfirmedFor: null,
+  roadThroughAt: null,
+  frontWidthFor: null,
+  widthToConfirm: false,
   plotSeq: 0,
   roads: [],
   zone: ZONE_Y10,
@@ -271,15 +287,19 @@ export const useStore = create<AppState>()((set, get) => ({
       })
       return
     }
-    // S3: an edit keeps an answer only if its side moved 1 m or less; any side moving more clears the
-    // confirmation for a road through the plot (the plot was redrawn).
-    const movedEdges = edgesMoved(prev!, ring!)
+    // V1 (verdict-3): each answer is compared with where its side was when it was given, not with the
+    // previous frame, so a slow drag (one small step per pointer move) cannot carry it anywhere.
     const s = get()
-    const keep = (e: number) => !movedEdges.has(e)
-    const sideRoads = s.sideRoads.filter((r) => keep(r.edge))
-    const clearedEdges = s.clearedEdges.filter(keep)
-    const clearedFor = Object.fromEntries(Object.entries(s.clearedFor).filter(([e]) => keep(Number(e))))
-    const through = movedEdges.size === 0 ? {} : { roadThroughConfirmed: false, roadThroughConfirmedFor: null, roadThroughNote: s.roadThrough === null ? null : throughNote(s.roadThrough) }
+    const r = ring!
+    const sideRoads = s.sideRoads.filter((x) => !sideAway(x.at, r, x.edge))
+    const clearedEdges = s.clearedEdges.filter((e) => !sideAway(s.clearedFor[e]?.at, r, e))
+    const clearedFor = Object.fromEntries(Object.entries(s.clearedFor).filter(([e]) => clearedEdges.includes(Number(e))))
+    const through = s.roadThroughConfirmed && plotAway(s.roadThroughAt, r)
+      ? { roadThroughConfirmed: false, roadThroughConfirmedFor: null, roadThroughAt: null, roadThroughNote: s.roadThrough === null ? null : throughNote(s.roadThrough) }
+      : {}
+    // V2: the front width holds for the road it was entered for; a front side over 1 m from there asks again.
+    const ask = s.frontWidth !== null && s.frontEdge !== null && !s.widthToConfirm && sideAway(s.frontWidthFor?.at, r, s.frontEdge)
+    const widthToConfirm = s.widthToConfirm || ask
     set({
       stepMesh: null,
       nearestStationM: stationFor(ring),
@@ -292,17 +312,29 @@ export const useStore = create<AppState>()((set, get) => ({
       clearedEdges,
       clearedFor,
       ...through,
+      widthToConfirm,
       roads: deriveRoads(ring, s.frontEdge, s.frontWidth, sideRoads),
-      output: z.zone ? s.output : null,
+      output: z.zone && !widthToConfirm ? s.output : null,
     })
   },
   setFrontEdge(i) {
-    const fe = groupFor(get().plotRing, i)
-    const side = get().sideRoads.filter((r) => !fe.includes(r.edge))
-    set({ frontEdge: i, frontEdges: fe, sideRoads: side, roads: deriveRoads(get().plotRing, i, get().frontWidth, side) })
+    const s = get()
+    const fe = groupFor(s.plotRing, i)
+    const side = s.sideRoads.filter((r) => !fe.includes(r.edge))
+    // V2: a width entered for another side is asked again.
+    const moved = s.frontWidth !== null && s.frontEdge !== null && s.frontEdge !== i && !fe.includes(s.frontEdge)
+    set({ frontEdge: i, frontEdges: fe, sideRoads: side, roads: deriveRoads(s.plotRing, i, s.frontWidth, side), ...(moved ? { widthToConfirm: true, output: null } : {}) })
   },
   setFrontWidth(w) {
-    set({ frontWidth: w, roads: deriveRoads(get().plotRing, get().frontEdge, w, get().sideRoads) })
+    const s = get()
+    // V2: the width is tied to the front side's corners and the mapped road there.
+    const frontWidthFor = w !== null && s.frontEdge !== null && s.plotRing ? { at: cornersOf(s.plotRing, s.frontEdge), road: s.mapRoadNames[s.frontEdge] ?? null } : null
+    set({ frontWidth: w, frontWidthFor, widthToConfirm: false, roads: deriveRoads(s.plotRing, s.frontEdge, w, s.sideRoads) })
+  },
+  confirmFrontWidth() {
+    const s = get()
+    if (s.frontWidth === null) return
+    s.setFrontWidth(s.frontWidth)
   },
   addRoadEdge(i) {
     const s = get()
@@ -330,7 +362,13 @@ export const useStore = create<AppState>()((set, get) => ({
     })
     const clearedEdges = s.clearedEdges.filter((e) => !stale.includes(e))
     const clearedFor = Object.fromEntries(Object.entries(s.clearedFor).filter(([e]) => !stale.includes(Number(e))))
-    set({ mapRoadEdges, mapRoadNames: names, ...(stale.length ? { clearedEdges, clearedFor } : {}) })
+    // V2: the width was entered for the mapped road at the front; a different road there asks again.
+    // A name that becomes known only now is taken as the road the width was entered for.
+    const fe = s.frontEdge, was = s.frontWidthFor
+    const now = fe !== null ? names[fe] : undefined
+    const roadChanged = !!was && was.road !== null && now !== undefined && now !== '' && now !== was.road
+    const adopt = !!was && was.road === null && now ? { frontWidthFor: { ...was, road: now } } : {}
+    set({ mapRoadEdges, mapRoadNames: names, ...(stale.length ? { clearedEdges, clearedFor } : {}), ...adopt, ...(roadChanged && !s.widthToConfirm ? { widthToConfirm: true, output: null } : {}) })
   },
   pickMode: 'front',
   setPickMode: (pickMode) => set({ pickMode }),
@@ -363,7 +401,7 @@ export const useStore = create<AppState>()((set, get) => ({
       roadThroughNote: name === null || confirmed ? null : throughNote(name),
     })
   },
-  confirmRoadThroughNotPublic: () => set({ roadThroughConfirmed: true, roadThroughConfirmedFor: get().roadThrough, roadThroughNote: null }),
+  confirmRoadThroughNotPublic: () => set({ roadThroughConfirmed: true, roadThroughConfirmedFor: get().roadThrough, roadThroughAt: get().plotRing, roadThroughNote: null }),
   roadCheckPending: false,
   roadJustInside: false,
   setRoadJustInside: (roadJustInside) => set({ roadJustInside }),
@@ -381,6 +419,8 @@ export function buildInput(s: AppState): EngineInput | null {
   if (!s.plot || !s.zone || s.roads.length === 0) return null
   // Pillar 1c: a public road through the plot blocks the result until the user says it is not public.
   if (s.roadThrough !== null && !s.roadThroughConfirmed) return null
+  // V2: a width that must be confirmed computes nothing until it is.
+  if (s.widthToConfirm) return null
   return {
     plot: s.plot,
     roads: s.roads.map(({ line, width, fronting, edges }) => ({ line, width, fronting, ...(edges ? { edges } : {}) })),
@@ -425,6 +465,9 @@ export function connectEngine(): () => void {
     worker,
     (output) => {
       const s = useStore.getState()
+      // V2: a result that arrives after the inputs stopped being computable (a width to confirm, a road
+      // through the plot) is dropped, so it can never show for inputs the user has not confirmed.
+      if (!buildInput(s)) return
       const shown = s.shownDesign !== 'none' && output.designs.some((d) => d.id === s.shownDesign)
         ? s.shownDesign
         : (output.designs[0]?.id ?? 'none')
@@ -454,7 +497,7 @@ export function connectEngine(): () => void {
         s.nearestStationM !== p.nearestStationM || s.avgFlatSize !== p.avgFlatSize ||
         s.sideRoads !== p.sideRoads || s.mapRoadEdges !== p.mapRoadEdges || s.clearedEdges !== p.clearedEdges ||
         s.roadThrough !== p.roadThrough || s.roadThroughConfirmed !== p.roadThroughConfirmed ||
-        s.roadCheckPending !== p.roadCheckPending || s.roadJustInside !== p.roadJustInside) {
+        s.roadCheckPending !== p.roadCheckPending || s.roadJustInside !== p.roadJustInside || s.widthToConfirm !== p.widthToConfirm) {
       schedule()
     }
   })

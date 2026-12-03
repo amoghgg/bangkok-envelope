@@ -12,6 +12,7 @@ import { pretty } from './ui/text'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings, MISSING_ROADS_NOTE } from './ui/RoadWarnings'
 import { PendingRoads } from './ui/PendingRoads'
+import { ConfirmWidth } from './ui/ConfirmWidth'
 import { stepText, webglNote, headlineFor } from './ui/deadEnds'
 import { parameterDefaults } from './rules/schema'
 import { RulesList, errorSentence, AssumptionsNote, DisqualifiedNote } from './ui/Result'
@@ -126,7 +127,8 @@ export default function App() {
   const err = output ? errorSentence(output) : null
   const loneNote = output?.designs.length === 1 ? /Only one design is shown: [^.]*\([^)]*\)\./.exec(output.designs[0].goal)?.[0] ?? null : null
   const computing = !!plotRing && frontEdge !== null && frontWidth !== null && (!output || status === 'computing')
-  const headline = headlineFor({ ready: drawReady, site, err, computing, step })
+  const widthToConfirm = useStore((s) => s.widthToConfirm)
+  const headline = headlineFor({ ready: drawReady, site, err, computing, step, confirmWidth: widthToConfirm ? frontWidth : null })
   const warnings = [
     noWebgl && { kind: 'alert', text: noWebgl },
     message && { kind: 'alert', text: message },
@@ -154,7 +156,7 @@ export default function App() {
         <aside className="panel">
           <p className="sentence" aria-live="polite">{pretty(headline)}</p>
           {preset && <p className="example-note">{pretty(preset.blurb)}</p>}
-          {(warnings.length > 0 || roadThroughNote || flagged.length > 0 || pendingRoads.length > 0) && (
+          {(warnings.length > 0 || roadThroughNote || flagged.length > 0 || pendingRoads.length > 0 || (widthToConfirm && frontWidth !== null)) && (
             <div aria-label="Warnings" style={{ margin: '0 0 12px' }}>
               {warnings.map((w, i) => (
                 <div key={i} className={`warn ${w.kind}`} role={w.kind === 'info' ? 'status' : 'alert'}>
@@ -166,6 +168,10 @@ export default function App() {
                   <span className="ic" aria-hidden>!</span>
                   <div>{roadThroughNote}<div className="actions"><button type="button" className="btn small" onClick={() => useStore.getState().confirmRoadThroughNotPublic()}>Not a public road</button></div></div>
                 </div>
+              )}
+              {widthToConfirm && frontWidth !== null && frontEdge !== null && (
+                <ConfirmWidth width={frontWidth} side={sideLabel(useStore.getState(), frontEdge)} onYes={() => useStore.getState().confirmFrontWidth()}
+                  onChange={() => { const el = document.getElementById('road-width') as HTMLInputElement | null; el?.focus(); el?.select() }} />
               )}
               <PendingRoads pending={pendingRoads} onWidth={(e, w) => useStore.getState().setRoadWidth(e, w)} />
               <RoadWarnings edges={flagged} name={(e) => sideLabel(useStore.getState(), e)} onMark={(e) => useStore.getState().addRoadEdge(e)} onClear={(e) => useStore.getState().clearRoadEdge(e)} />

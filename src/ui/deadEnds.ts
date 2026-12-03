@@ -23,7 +23,9 @@ export function webglNote(getContext: () => unknown = () => document.createEleme
 export const FIRST_LOAD = 'Loading the map and the first example…'
 
 /** The panel headline: loading, then the result, else the error, else computing, else the next step. */
-export function headlineFor(h: { ready: boolean; site: string | null; err: string | null; computing: boolean; step: string }): string {
+export function headlineFor(h: { ready: boolean; site: string | null; err: string | null; computing: boolean; step: string; confirmWidth?: number | null }): string {
   if (!h.ready) return FIRST_LOAD
+  // V2: a width to confirm comes before any result.
+  if (h.confirmWidth != null) return 'Confirm the road width to see the result: the plot moved since it was entered.'
   return h.site ?? h.err ?? (h.computing ? 'Computing the allowed space and the designs…' : h.step)
 }
