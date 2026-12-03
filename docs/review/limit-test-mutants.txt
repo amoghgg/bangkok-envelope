@@ -1,0 +1,66 @@
+# limit.test.ts (5e7e8a7) vs engine mutants. Builder's property test run on its first 40 plots (seeds 424200-424239; the only edit to the test file: 300 -> 40 and 'named > 100' -> '> 10'). Each mutant is one edit to src/engine/engine.ts, reverted after the run.
+
+== M1 relaxing the height line changes nothing
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+      Tests  1 passed | 3 skipped (4)
+== M2 the boundary distances are never tried
+ 1 file changed, 1 deletion(-)
+      Tests  1 passed | 3 skipped (4)
+== M3 the road is 'widened' to its own width
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+      Tests  1 passed | 3 skipped (4)
+== M4 threshold 5% instead of 1%
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: plot 6: open left out: expected 0.023552302823017346 to be less than or equal to 0.01
+== M5 the sentence's rules come from the first effect only
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+      Tests  1 passed | 3 skipped (4)
+DONE
+
+# The reviewer's fourth-pass.test.ts against the same mutants (13 tests; 3 already fail on unmutated night-work: V5)
+
+== baseline (night-work 5e7e8a7, no mutation)
+     × with R-55-cl44 switched off, Design A is larger (relaxing the ratio gives 13,632 m2 = FAR)
+     × the limit names the height line
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 10 passed (13)
+== M1 relaxing the height line changes nothing
+     × with R-55-cl44 switched off, Design A is larger (relaxing the ratio gives 13,632 m2 = FAR)
+     × the limit names the height line
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  5 failed | 8 passed (13)
+== M2 the boundary distances are never tried
+     × with R-55-cl44 switched off, Design A is larger (relaxing the ratio gives 13,632 m2 = FAR)
+     × the limit names the height line
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  4 failed | 9 passed (13)
+== M3 the road is 'widened' to its own width
+     × with R-55-cl44 switched off, Design A is larger (relaxing the ratio gives 13,632 m2 = FAR)
+     × the limit names the height line
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  4 failed | 9 passed (13)
+== M4 threshold 5% instead of 1%
+     × with R-55-cl44 switched off, Design A is larger (relaxing the ratio gives 13,632 m2 = FAR)
+     × the limit names the height line
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  5 failed | 8 passed (13)
+== M5 the sentence's rules come from the first effect only
+     × with R-55-cl44 switched off, Design A is larger (relaxing the ratio gives 13,632 m2 = FAR)
+     × the limit names the height line
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+     × every rule that grows Design A by more than 1% when I relax it alone is named
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  5 failed | 8 passed (13)
