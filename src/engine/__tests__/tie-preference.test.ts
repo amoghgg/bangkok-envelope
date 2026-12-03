@@ -5,6 +5,7 @@ import { readFileSync } from 'fs'
 import { computeLocal, compute, pick, setSearchResolution, LEGACY_RESOLUTION, DEFAULT_RESOLUTION, TIE_PREFERENCE, type EngineResult } from '../engine'
 import raw from './cases.json'
 import { parseCases } from '../../rules/casesSchema'
+import { siteSentence } from '../display'
 import { PRESETS, edgeNearest } from '../../state/presets'
 import { useStore, buildInput } from '../../state/store'
 import { normaliseRing } from '../../state/geom'
@@ -37,14 +38,21 @@ describe('tie preference (design assumption, not law)', () => {
   })
 })
 
-// The designs and the limit are byte-identical to the search before the fix. (capacity.byEnvelope, the
-// allowed space, is a separate search with FAR and the office rule off; it does move: search-fix.md.)
+// The designs, the named limit and the limit sentence are byte-identical to the search before the fix.
+// Not compared: the relaxed searches' own floor areas (limit.effects[].gfa / gain) and capacity.byEnvelope
+// (the allowed space): both search with a rule switched off, where the new search finds larger designs
+// (docs/review-fixes/search-fix.md).
 describe('tie preference keeps these results as before the search fix', () => {
   const file = parseCases(raw)
-  const same = (run: () => EngineResult) => {
+  const same = (run: () => EngineResult, w: number) => {
     const at = (r: typeof LEGACY_RESOLUTION) => {
       setSearchResolution(r)
-      try { const o = run(); return JSON.stringify({ designs: o.designs, limit: o.limit }) } finally { setSearchResolution(DEFAULT_RESOLUTION) }
+      try {
+        const o = run()
+        const L = o.limit
+        const named = L && { ruleIds: L.ruleIds, labels: L.labels, assumptions: L.assumptions, together: L.together, keys: L.keys }
+        return JSON.stringify({ designs: o.designs, named, sentence: siteSentence(o, w) })
+      } finally { setSearchResolution(DEFAULT_RESOLUTION) }
     }
     expect(at(DEFAULT_RESOLUTION)).toBe(at(LEGACY_RESOLUTION))
   }
@@ -52,7 +60,7 @@ describe('tie preference keeps these results as before the search fix', () => {
     it(`golden ${id}`, () => {
       const g = file.golden.find((x) => x.id === id)!
       const k = g.input as unknown as { plot: Ring; roads: Road[]; use: Use; units: number | null; nearestStationM: number | null }
-      same(() => computeLocal(k.plot, k.roads, { use: k.use, units: k.units, nearestStationM: k.nearestStationM, floorHeight: file.defaults.floorHeight as number, overrun: file.defaults.overrun as number }))
+      same(() => computeLocal(k.plot, k.roads, { use: k.use, units: k.units, nearestStationM: k.nearestStationM, floorHeight: file.defaults.floorHeight as number, overrun: file.defaults.overrun as number }), k.roads[0].width)
     }, 60_000)
   }
   it('preset Soi 35, 12 m', () => {
@@ -61,6 +69,6 @@ describe('tie preference keeps these results as before the search fix', () => {
     st.setMapRoadEdges([]); st.setPlot(null); st.setPlot(normaliseRing(p.ring)); st.setUse(p.use)
     st.setFrontEdge(edgeNearest(useStore.getState().plotRing!, p.frontNear)); st.setFrontWidth(p.width)
     const input = buildInput(useStore.getState())!
-    same(() => compute(input))
+    same(() => compute(input), p.width)
   }, 60_000)
 })

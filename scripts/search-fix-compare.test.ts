@@ -5,7 +5,7 @@
 //         golden (cases.json inputs), presets (src/state/presets.ts), n1 (the reviewer's three N1 plots)
 import { it } from 'vitest'
 import { writeFileSync, appendFileSync } from 'fs'
-import { analyse, computeLocal, compute, search, setSearchResolution, LEGACY_RESOLUTION, DEFAULT_RESOLUTION, type Options, type SearchResolution, type EngineResult } from '../src/engine/engine'
+import { analyse, computeLocal, compute, computeLimit, computeLimitLocal, search, setSearchResolution, LEGACY_RESOLUTION, DEFAULT_RESOLUTION, type Options, type SearchResolution, type EngineResult } from '../src/engine/engine'
 import { randomPlot } from '../src/engine/__tests__/randomPlots'
 import raw from '../src/engine/__tests__/cases.json'
 import { parseCases } from '../src/rules/casesSchema'
@@ -16,7 +16,7 @@ import type { Input, Ring, Road, RuleId, Use } from '../src/engine/types'
 import { FINE_EXT } from './finer-search-ext.test'
 
 type P = [number, number]
-interface Item { id: string; run: () => EngineResult; relaxed?: (ids: RuleId[]) => EngineResult; local?: { ring: Ring; roads: Road[]; o: Options } }
+interface Item { id: string; run: () => EngineResult; limit: () => ReturnType<typeof computeLimit>; relaxed?: (ids: RuleId[]) => EngineResult; local?: { ring: Ring; roads: Road[]; o: Options } }
 
 // The reviewer's sweep generator (src/engine/__tests__/adversarial/sweep-limits.test.ts), copied line for
 // line: that file keeps it inside its test body, so it cannot be imported. Same seed, same order.
@@ -45,9 +45,21 @@ const N1 = ['30.4x38.5 shape0.80 rot209 road 9.99', '52.0x21.4 shape0.88 rot285 
 
 function items(set: string): Item[] {
   const local = (id: string, ring: Ring, roads: Road[], o: Options): Item => ({
-    id, local: { ring, roads, o }, run: () => computeLocal(ring, roads, o),
+    // The main result as the worker posts it first (limits 'later'), and the limit it posts second.
+    id, local: { ring, roads, o }, run: () => computeLocal(ring, roads, { ...o, limits: 'later' }), limit: () => computeLimitLocal(ring, roads, o),
     relaxed: (ids) => computeLocal(ring, roads, { ...o, active: Object.fromEntries(ids.map((i) => [i, false])) }),
   })
+  if (set === 'seeds') return process.env.CMP_SEEDS!.split(',').map(Number).map((seed) => {
+    const p = randomPlot(seed)
+    return local(String(seed), p.ring, [p.road], { use: p.use, units: null, nearestStationM: p.station, overrun: 3, floorHeight: 3 })
+  })
+  if (set === 'prop') {
+    // The property tests' plots (src/engine/__tests__/property.test.ts, BASE 0): seeds 1..CMP_N.
+    return Array.from({ length: Number(process.env.CMP_N ?? 500) }, (_, i) => {
+      const p = randomPlot(i + 1)
+      return local(String(i + 1), p.ring, [p.road], { use: p.use, units: null, nearestStationM: p.station, overrun: 3, floorHeight: 3 })
+    })
+  }
   if (set === 'p900' || set === 'p901') {
     const from = set === 'p900' ? 900000 : 901000
     return Array.from({ length: 200 }, (_, i) => {
@@ -74,36 +86,41 @@ function items(set: string): Item[] {
       st.setFrontEdge(edgeNearest(useStore.getState().plotRing!, p.frontNear))
       st.setFrontWidth(p.width)
       const input: Input = buildInput(useStore.getState())!
-      return { id: p.id, run: () => compute(input) }
+      return { id: p.id, run: () => compute({ ...input, limits: 'later' }), limit: () => computeLimit(input) }
     })
   }
   throw new Error(`unknown set ${set}`)
 }
 
-const summary = (r: EngineResult, ms: number) => {
+const summary = (r: EngineResult, ms: number, L: { r: ReturnType<typeof computeLimit>; ms: number } | null) => {
   const A = r.designs[0]
   return {
-    ms: +ms.toFixed(1), error: r.error,
+    ms: +ms.toFixed(1), limitMs: L ? +L.ms.toFixed(1) : null, error: r.error,
     A: A ? { gfa: A.gfa, floors: A.floors.length, height: A.height, tiers: new Set(A.floors.map((f) => JSON.stringify(f.ring))).size, checks: A.checks.map((k) => [k.ruleId, k.status]) } : null,
     B: r.designs[1] ? { gfa: r.designs[1].gfa, floors: r.designs[1].floors.length } : null,
-    limit: r.limit ? r.limit.ruleIds : null,
+    limit: L ? L.r.limit : null, binding: L ? L.r.binding : null,
+    tiers: A?.tiers ?? null,
     capacity: r.capacity,
   }
 }
-const timed = (res: SearchResolution, f: () => EngineResult) => {
+const timed = <T,>(res: SearchResolution, f: () => T) => {
   setSearchResolution(res)
   try { const t = performance.now(); const r = f(); return { r, ms: performance.now() - t } } finally { setSearchResolution(DEFAULT_RESOLUTION) }
 }
+// CMP_LIMIT=0 skips the limit (only the result is timed and compared).
+const withLimit = process.env.CMP_LIMIT !== '0'
 
 it.skipIf(!process.env.CMP)('old vs new search', () => {
   const set = process.env.CMP!, out = process.env.CMP_OUT ?? `docs/review-fixes/search-fix-${set}.jsonl`
   writeFileSync(out, '')
   for (const it of items(set)) {
-    const o = timed(LEGACY_RESOLUTION, it.run), n = timed(DEFAULT_RESOLUTION, it.run)
-    const row: Record<string, unknown> = { id: it.id, old: summary(o.r, o.ms), new: summary(n.r, n.ms) }
+    // One at a time: old result, old limit, new result, new limit.
+    const o = timed(LEGACY_RESOLUTION, it.run), oL = withLimit ? timed(LEGACY_RESOLUTION, it.limit) : null
+    const n = timed(DEFAULT_RESOLUTION, it.run), nL = withLimit ? timed(DEFAULT_RESOLUTION, it.limit) : null
+    const row: Record<string, unknown> = { id: it.id, old: summary(o.r, o.ms, oL), new: summary(n.r, n.ms, nL) }
     if (set === 'n1' && it.local && it.relaxed) {
       // The reviewer's check: switch off the named rules together and search again, old and new.
-      const ids = (o.r.limit?.ruleIds ?? []) as RuleId[], idsN = (n.r.limit?.ruleIds ?? []) as RuleId[]
+      const ids = (oL?.r.limit?.ruleIds ?? []) as RuleId[], idsN = (nL?.r.limit?.ruleIds ?? []) as RuleId[]
       row.oldRelaxed = { named: ids, gfa: timed(LEGACY_RESOLUTION, () => it.relaxed!(ids)).r.designs[0]?.gfa ?? null }
       row.newRelaxed = { named: idsN, gfa: timed(DEFAULT_RESOLUTION, () => it.relaxed!(idsN)).r.designs[0]?.gfa ?? null }
       // The extended finer search on the same plot (every regime, best survivor).

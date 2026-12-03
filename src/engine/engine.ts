@@ -1239,14 +1239,19 @@ function bindingOf(s: Site, limit: LimitResult): Output['capacity']['binding'] {
 export function computeLimit(input: Input): { limit: LimitResult | null; binding: Output['capacity']['binding'] | null } {
   const open = input.plot.coordinates[0].slice(0, -1) as LngLat[];
   const { ring } = toLocal(open);
-  const o: Options = optionsOf(input, 'now');
-  const s = analyse(ring, input.roads, o);
+  return computeLimitLocal(ring, input.roads, optionsOf(input, 'now'));
+}
+
+/** computeLimit on a plot already in local metres (review scripts time it on the random plots). */
+export function computeLimitLocal(ring: Ring, roads: Road[], o: Options): { limit: LimitResult | null; binding: Output['capacity']['binding'] | null } {
+  o = { ...o, limits: 'now' };
+  const s = analyse(ring, roads, o);
   if (!s.regime.small) return { limit: null, binding: null };
   const surv: Candidate[] = [];
   for (const r of s.regimes) surv.push(...search(s, r).survivors);
   const A = pick(surv, searchDefault.tiePreference === true)[0];
   if (!A) return { limit: null, binding: null };
-  const limit = limitByRelaxation(ring, input.roads, o, s, A);
+  const limit = limitByRelaxation(ring, roads, o, s, A);
   return { limit, binding: bindingOf(s, limit) };
 }
 
