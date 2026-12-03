@@ -18,9 +18,16 @@ search-fix-v34, 6e24514). Earlier, coarser run over all 200 seeds (15 over 2%, w
 docs/review-fixes/finer-search-200.jsonl (commit fbe7258 on finer-search-200).
 
 **The limit sentence (what limits this plot):** evidence is src/engine/__tests__/adversarial/fourth-pass.test.ts
-(the reviewer relaxes each rule itself, on fixed plots) and src/engine/__tests__/rule-off-audit.test.ts (every
-rule's off state). src/engine/__tests__/limit.test.ts is kept but is not evidence for the sentence: it reads the
+(the reviewer relaxes each rule itself, on fixed plots). src/engine/__tests__/limit.test.ts is kept but is not evidence for the sentence: it reads the
 engine's own gains back (review 4, docs/review/limit-test-4.md).
+
+**Each rule's off switch is honoured by the search and the allowed space:** evidence is the reviewer's
+src/engine/__tests__/adversarial/off-switch.test.ts (each space-shaping rule switched off must give the same
+Design A and allowed space as the rule neutralised by its own parameters). src/engine/__tests__/rule-off-audit.test.ts
+is not evidence for this claim: the reviewer planted four bugs where the search ignores an off switch
+(R-33-cl4, BMA-52-1, R-55-cl41, and the allowed space dropping the user's switches) and rule-off-audit passed
+all four; off-switch.test.ts failed on each (docs/review/planted-4.txt, planted-4-offswitch.txt). The audit is
+kept for what it does check: an off rule's row reads 'off' and its status is never pass or fail.
 
 **Tool limits, not law (flagged; not in rules.json):**
 
