@@ -647,7 +647,9 @@ export function runChecks(s: Site, m: Measure): Check[] {
           ? `; over ${fmt(over)} m2 of total floor area (assumed reading): at least 1 space per ${fmt(per)} m2 of non-parking floor area`
           : `; not over ${fmt(over)} m2 of total floor area (assumed reading)`;
         const unknownRate = (paramsOf(id).perUse as Record<string, unknown>)[s.use] === null ? `; ${paramsOf(id).perUseUnknown as string}` : '';
-        const label = `Parking inside the building: ${pk.provided} spaces provided, ${pk.required} required (${fmt(pk.area)} m2, counted in floor area${flats})${perFlat}${line}${unknownRate}`;
+        // Ruling (3 Dec): every square metre that is not parking counts, so the split can leave 1 spare space.
+        const spare = pk.provided > pk.required ? `, ${pk.provided - pk.required} spare space${pk.provided - pk.required === 1 ? '' : 's'} (no exact split: one space fewer would leave it short)` : '';
+        const label = `Parking inside the building: ${pk.provided} spaces provided, ${pk.required} required${spare} (${fmt(pk.area)} m2, counted in floor area${flats})${perFlat}${line}${unknownRate}`;
         const minUnit = ((paramsOf(id).perUse as Record<string, { minUnitArea: number } | null>).condo?.minUnitArea) ?? 0;
         if (s.use === 'condo' && s.units !== null && !s.avgFlatSize && pk.flats < s.units * minUnit) {
           // Every flat entered is counted at minUnitArea or more (condoPerUnitParking note): they must fit.
