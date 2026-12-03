@@ -2,7 +2,7 @@
 // (meshOnly, the later shape rules switched off); each rule is also a manual switch.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { compute, type EngineResult } from '../engine/engine'
-import { ruleOf } from '../engine/formulas'
+import { ruleOf, paramsOf } from '../engine/formulas'
 import { SHAPE_STEPS, activeFor, type ShapeStepKey } from '../engine/steps'
 import type { EngineInput } from '../state/engineClient'
 import { useStore } from '../state/store'
@@ -31,7 +31,7 @@ export function stepCaption(key: ShapeStepKey, r: EngineResult, roadWidth: numbe
       return `Height line: at most 2 x the distance to the far side of the road, ${m(sh.heightAtFrontFace)} m at the front face (${src('R-55-cl44')}).`
     case 'class':
       return sh.classCap !== null
-        ? `Class cap: under ${m(sh.classCap)} m, because a road under 10 m allows only small buildings (${src('R-33-road')}).`
+        ? `Class cap: under ${m(sh.classCap)} m, because a road under ${m(paramsOf('R-33-road').minRoad as number)} m allows only small buildings (${src('R-33-road')}).`
         : `Class cap: none here. This road allows large buildings (${src('R-33-road')}).`
   }
 }

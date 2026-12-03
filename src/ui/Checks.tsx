@@ -4,6 +4,7 @@
 import type { Check, DesignClass, RuleId } from '../state/engineClient'
 import type { EngineOutput } from '../state/engineClient'
 import { ledger, parameterDefaults } from '../rules/schema'
+import { paramsOf } from '../engine/formulas'
 import { areaText, rowValues } from './format'
 import { heightText } from '../engine/display'
 
@@ -18,9 +19,11 @@ export const STATUS: Record<Check['status'], { icon: string; word: string; color
 
 export function classText(c: DesignClass): string {
   if (c.highRise && c.extraLarge) return 'high-rise and extra-large'
-  if (c.highRise) return 'high-rise (23 m or more)'
-  if (c.extraLarge) return 'extra-large (10,000 m2 or more)'
-  return 'under 23 m and under 10,000 m2'
+  const hi = (paramsOf('R-CLASS-HIGH').highRiseMinHeight as number).toLocaleString('en-GB')
+  const xl = (paramsOf('R-CLASS-XL').extraLargeMinArea as number).toLocaleString('en-GB')
+  if (c.highRise) return `high-rise (${hi} m or more)`
+  if (c.extraLarge) return `extra-large (${xl} m2 or more)`
+  return `under ${hi} m and under ${xl} m2`
 }
 
 /** How sure the rule is, from rules.json status. Only the uncertain ones are labelled. */

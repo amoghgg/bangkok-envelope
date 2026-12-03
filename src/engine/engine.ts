@@ -454,6 +454,23 @@ export function measureBlock(s: Site, d: { floors: number; gfa: number; height: 
   };
 }
 
+/** R-55-cl41's working for this road width, from its bands in rules.json. */
+function cl41Formula(w: number): string {
+  const p = paramsOf('R-55-cl41') as { tallBands: { roadUnder?: number; roadTo?: number; fromCentreline?: number; fromBoundaryShareOfWidth?: number; fromBoundary?: number }[] };
+  const [b1, b2, b3] = p.tallBands;
+  if (w < b1.roadUnder!) return `${fmt(b1.fromCentreline!, 0)} - ${fmt(w, 1)} / 2`;
+  if (w <= b2.roadTo!) return `${fmt(w, 1)} x ${fmt(b2.fromBoundaryShareOfWidth! * 100, 0)}%`;
+  return `${fmt(b3.fromBoundary!, 0)} m`;
+}
+
+/** Pillar 1e: legal figures in labels come from rules.json, never typed in. */
+const LAW = {
+  hi: () => fmt(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 0),
+  xl: () => fmt(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0),
+  minRoad: () => fmt(paramsOf('R-33-road').minRoad as number, 0),
+  minFrontage: () => fmt(paramsOf('R-33-road').minFrontage as number, 0),
+};
+
 // ------------------------------------------------------------------- checks
 
 /** A number as typed in rules.json: up to 2 decimals, no padding. */
@@ -502,20 +519,20 @@ export function runChecks(s: Site, m: Measure): Check[] {
           else row(id, `${what} ${needs}: not over ${fmt(up.roomsOver as number)} rooms`, 'pass', s.units, up.roomsOver as number, 'rooms', '<=');
         } else {
           const stn = s.nearestStationM === null ? 'station distance unknown' : `nearest station ${fmt(s.nearestStationM)} m`;
-          row(id, `${what} needs a 12 m road or a station within 500 m (${stn})`, u.status, w, u.minRoad, 'm', '>=');
+          row(id, `${what} needs a ${fmt(u.minRoad, 0)} m road or a station within ${fmt(u.station, 0)} m (${stn})`, u.status, w, u.minRoad, 'm', '>=');
         }
         break;
       }
       case 'R-CLASS-HIGH':
-        if (m.regime === 'small') test(id, 'Under 23 m (not high-rise), to the highest part', m.height, paramsOf(id).highRiseMinHeight as number, 'm', '<');
+        if (m.regime === 'small') test(id, `Under ${LAW.hi()} m (not high-rise), to the highest part`, m.height, paramsOf(id).highRiseMinHeight as number, 'm', '<');
         break;
       case 'R-CLASS-XL':
-        if (m.regime === 'small') test(id, 'Under 10,000 m2 (not extra-large)', m.classArea, paramsOf(id).extraLargeMinArea as number, 'm2', '<');
+        if (m.regime === 'small') test(id, `Under ${LAW.xl()} m2 (not extra-large)`, m.classArea, paramsOf(id).extraLargeMinArea as number, 'm2', '<');
         break;
       case 'R-33-road': {
         const rr = r33Road(w, s.frontage, m.gfa);
         test(id, `Road right-of-way at least ${rr.minRoad} m`, w, rr.minRoad, 'm', '>=');
-        test(id, 'Frontage on that road at least 12 m', s.frontage, rr.minFrontage, 'm', '>=');
+        test(id, `Frontage on that road at least ${fmt(rr.minFrontage, 0)} m`, s.frontage, rr.minFrontage, 'm', '>=');
         break;
       }
       case 'R-33-onward':
@@ -549,7 +566,7 @@ export function runChecks(s: Site, m: Measure): Check[] {
       case 'R-33-roof':
         if (roofApplies(m.cls)) {
           const min = paramsOf(id).minSide as number;
-          const deckText = 'Clear roof deck at least 10 x 10 m (side of the largest square)';
+          const deckText = `Clear roof deck at least ${fmt(min, 0)} x ${fmt(min, 0)} m (side of the largest square)`;
           const core = liftCoreArea();
           const coreText = core === null ? 'the assumed' : `${fmt(core)} m2`;
           // Decision 2: the deck must fit beside a lift core (a DESIGN ASSUMPTION, not law).
@@ -605,7 +622,7 @@ export function runChecks(s: Site, m: Measure): Check[] {
         break;
       }
       case 'R-SMALL-SIDE':
-        test(id, '3 m from side and rear boundaries (assumed)', m.otherDist, paramsOf(id).distance as number, 'm', '>=');
+        test(id, `${fmt(paramsOf(id).distance as number, 0)} m from side and rear boundaries (assumed)`, m.otherDist, paramsOf(id).distance as number, 'm', '>=');
         break;
       case 'PARK-BMA': {
         // Review F1: spaces PROVIDED inside the design against spaces REQUIRED; can fail.
@@ -628,9 +645,10 @@ export function runChecks(s: Site, m: Measure): Check[] {
       }
       case 'EIA-FLAG': {
         const e = eiaFlag(m.parking.units, m.gfa);
-        const what = e.flag ? 'EIA report required (4,000 m2 or 80 units or more)'
+        const ep = paramsOf(id);
+        const what = e.flag ? `EIA report required (${fmt(ep.areaAtLeast as number, 0)} m2 or ${fmt(ep.unitsAtLeast as number, 0)} units or more)`
           : m.parking.units === null ? 'EIA report: needs the unit count'
-          : `No EIA report needed (under 4,000 m2 and ${m.parking.units} units, under 80)`;
+          : `No EIA report needed (under ${fmt(ep.areaAtLeast as number, 0)} m2 and ${m.parking.units} units, under ${fmt(ep.unitsAtLeast as number, 0)})`;
         row(id, what, e.status, m.gfa, paramsOf(id).areaAtLeast as number, 'm2', '<');
         break;
       }
@@ -914,7 +932,7 @@ function toDesign(c: Candidate, id: 'A' | 'B', goal: string, toWorld: (p: Pt) =>
 }
 
 function goalOf(c: Candidate, role: 'A' | 'B', A?: Candidate): string {
-  const cls = c.m.cls.highRise ? 'high-rise' : c.m.cls.extraLarge ? 'extra-large' : 'under 23 m and under 10,000 m2';
+  const cls = c.m.cls.highRise ? 'high-rise' : c.m.cls.extraLarge ? 'extra-large' : `under ${LAW.hi()} m and under ${LAW.xl()} m2`;
   const base = `${areaText(c.m.gfa)} m2 in ${c.m.storeys} floors, ${heightText(c.m.height, c.m.cls.highRise, PRM.highRiseMin())} m, ${cls}`;
   // Review M6: a design checked with any rule switched off says so.
   const off = [...new Set(c.checks.filter((k) => k.status === 'off').map((k) => k.ruleId))];
@@ -1079,14 +1097,14 @@ function appliedRules(s: Site, rejected: Candidate | null): AppliedRule[] {
       case 'R-CLASS-XL': value = paramsOf(id).extraLargeMinArea as number; unit = 'm2'; formula = 'total floor area'; break;
       case 'R-33-road': value = paramsOf(id).minRoad as number; unit = 'm'; formula = `road ${fmt(w, 1)} m, frontage ${fmt(s.frontage, 1)} m`; break;
       case 'R-33-cl4': value = paramsOf(id).distance as number; unit = 'm'; formula = 'from every boundary'; break;
-      case 'R-55-cl41': value = cl41Setback(w, 3, 10).fromBoundary; unit = 'm from the boundary'; formula = w < 10 ? `6 - ${fmt(w, 1)} / 2` : w <= 20 ? `${fmt(w, 1)} / 10` : '2 m'; break;
+      case 'R-55-cl41': value = cl41Setback(w, 3, 10).fromBoundary; unit = 'm from the boundary'; formula = cl41Formula(w); break;
       case 'R-55-cl44': value = s.heightAtV(0); unit = 'm at the boundary'; formula = `2 x (road ${fmt(w, 1)} m + distance back)`; break;
       case 'R-SMALL-SIDE': value = paramsOf(id).distance as number; unit = 'm'; formula = 'side and rear (assumed)'; break;
-      case 'BMA-55': value = paramsOf(id).distance as number; unit = 'm'; formula = 'over 15 m, all round'; break;
+      case 'BMA-55': value = paramsOf(id).distance as number; unit = 'm'; formula = `over ${fmt(paramsOf(id).heightOver as number, 0)} m, all round`; break;
       default: break;
     }
     if (r.when.regime.length === 1 && r.when.regime[0] === 'large' && !s.regimes.includes('large')) {
-      note = `Not applicable here: road ${fmt(w, 1)} m${s.frontage < 12 ? `, frontage ${fmt(s.frontage, 1)} m` : ''} rules out buildings of 23 m or 10,000 m2 and more (MR33 ข้อ 2).`;
+      note = `Not applicable here: road ${fmt(w, 1)} m${s.frontage < (paramsOf('R-33-road').minFrontage as number) ? `, frontage ${fmt(s.frontage, 1)} m` : ''} rules out buildings of ${LAW.hi()} m or ${LAW.xl()} m2 and more (MR33 ข้อ 2).`;
     }
     if (s.use === 'hotel' && id === 'Z10-USE-HOTEL') note = 'Hotels are out of scope for this tool: no hotel design is searched or offered.';
     const f = fails.get(id);
