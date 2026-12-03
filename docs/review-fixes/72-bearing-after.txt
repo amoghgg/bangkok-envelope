@@ -1,0 +1,7 @@
+ ✓ src/engine/__tests__/adversarial/misleading.test.ts > M1 the same plot loses its footprint at about half of all orientations > precondition: at 0 degrees both footprints exist and a high-rise is offered
+ ✓ src/engine/__tests__/adversarial/misleading.test.ts > M1 the same plot loses its footprint at about half of all orientations > at 37 degrees the small footprint is not lost ("no-footprint: draw a larger plot")
+ ✓ src/engine/__tests__/orientation.test.ts > orientation does not change the result (72 bearings) > 50 x 60 m plot, 12 m road: same designs at every bearing, both classes offered
+ ✓ src/engine/__tests__/adversarial/misleading.test.ts > M1 the same plot loses its footprint at about half of all orientations > at 180 degrees the large footprint is not lost (high-rise silently dropped)
+ ✓ src/engine/__tests__/adversarial/misleading.test.ts > M1 the same plot loses its footprint at about half of all orientations > across 0..355 degrees in 5 degree steps, every orientation keeps both footprints
+ ✓ src/engine/__tests__/orientation.test.ts > orientation does not change the result (72 bearings) > the Soi 39 plot (irregular, five corners), 8 m road on its west side: same designs at every bearing
+      Tests  6 passed | 8 skipped (14)

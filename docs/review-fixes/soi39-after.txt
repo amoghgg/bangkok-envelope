@@ -1,0 +1,102 @@
+=== condo-8m: front edges 3, 4; error null
+Capacity: just under 10,000 m2, set by the road: it only allows a building under 23 m and under 10,000 m2. FAR alone would allow 19,104 m2; the allowed space could hold about 10,030 m2.
+Design A: Most floor area: 9,998 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2.
+  pass   Z10-FAR         9998.98 <= 19104.96 m2  | Floor area within FAR 8
+  pass   Z10-OSR         720.55 >= 399.96 m2  | Open space at least 4% of floor area
+  pass   Z10-PLANTED     720.55 >= 199.98 m2  | Planted ground at least 50% of the required open space (4% of floor area)
+  pass   R-CLASS-HIGH    21 < 23 m  | Under 23 m (not high-rise), to the highest part
+  pass   R-CLASS-XL      9998.98 < 10000 m2  | Under 10,000 m2 (not extra-large)
+  pass   R-55-cl41       2.09 >= 2 m  | Road setback from the boundary (road 8.0 m)
+  pass   R-55-cl44       21 <= 21 m  | Height within 2 x distance to the far side of the road
+  pass   R-55-cl33       720.55 >= 500.27 m2  | Open ground at least 30% of the largest floor
+  pass   BMA-52-1        720.55 >= 716.44 m2  | Open ground at least 30% of the plot (Bangkok, residential)
+  pass   BMA-55          2.09 >= 2 m  | Over 15 m: 2 m from every boundary
+  pass   R-SMALL-SIDE    3 >= 3 m  | 3 m from side and rear boundaries (assumed)
+  manual PARK-BMA        68 >= 68 spaces  | Parking inside the building: 68 of 68 spaces required (1,904 m2, counted in floor area); over 2,000 m2 of total floor area (assumed reading): at least 1 space per 120 m2 of non-parking floor area; the per-unit part needs the unit count
+  manual EIA-FLAG        9998.98 < 4000 m2  | EIA report required (4,000 m2 or 80 units or more)
+Design B: Most planted ground within 10% of A's area: 6,113 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2.
+  pass   Z10-FAR         6113.15 <= 19104.96 m2  | Floor area within FAR 8
+  pass   Z10-OSR         1369.26 >= 244.53 m2  | Open space at least 4% of floor area
+  pass   Z10-PLANTED     1369.26 >= 122.26 m2  | Planted ground at least 50% of the required open space (4% of floor area)
+  pass   R-CLASS-HIGH    21 < 23 m  | Under 23 m (not high-rise), to the highest part
+  pass   R-CLASS-XL      6113.15 < 10000 m2  | Under 10,000 m2 (not extra-large)
+  pass   R-55-cl41       2.5 >= 2 m  | Road setback from the boundary (road 8.0 m)
+  pass   R-55-cl44       21 <= 21 m  | Height within 2 x distance to the far side of the road
+  pass   R-55-cl33       1369.26 >= 305.66 m2  | Open ground at least 30% of the largest floor
+  pass   BMA-52-1        1369.26 >= 716.44 m2  | Open ground at least 30% of the plot (Bangkok, residential)
+  pass   BMA-55          2.5 >= 2 m  | Over 15 m: 2 m from every boundary
+  pass   R-SMALL-SIDE    3 >= 3 m  | 3 m from side and rear boundaries (assumed)
+  manual PARK-BMA        42 >= 42 spaces  | Parking inside the building: 42 of 42 spaces required (1,176 m2, counted in floor area); over 2,000 m2 of total floor area (assumed reading): at least 1 space per 120 m2 of non-parking floor area; the per-unit part needs the unit count
+  manual EIA-FLAG        6113.15 < 4000 m2  | EIA report required (4,000 m2 or 80 units or more)
+=== condo-12m: front edges 3, 4; error null
+Capacity: about 19,104 m2, set by the floor area ratio (FAR). FAR alone would allow 19,104 m2; the allowed space could hold about 35,492 m2.
+Design A: Most floor area: 18,901 m2 in 18 floors, 57.0 m, high-rise.
+  pass   Z10-FAR         18901.51 <= 19104.96 m2  | Floor area within FAR 8
+  pass   Z10-OSR         1338.04 >= 756.06 m2  | Open space at least 4% of floor area
+  pass   Z10-PLANTED     408 >= 378.03 m2  | Planted ground at least 50% of the required open space (4% of floor area)
+  pass   R-33-road       12 >= 10 m  | Road right-of-way at least 10 m
+  pass   R-33-road       40 >= 12 m  | Frontage on that road at least 12 m
+  manual R-33-onward     - >= -   | The road connects onward to a road at least as wide (check on site)
+  manual R-33-strip      - >= 12 m  | A strip at least 12.0 m wide runs from the road to the building (check the access layout)
+  manual R-33-cl3        - >= 6 m  | A 6.0 m fire road reaches the building (kept clear of planting in this design)
+  pass   R-33-cl4        6 >= 6 m  | 6 m from every boundary, road side included (above ground; the tool models no basement)
+  pass   R-33-cl6        1338.04 >= 716.44 m2  | Open ground at least 30% of the plot (large building)
+  manual R-33-roof       28 >= 10 m  | Clear roof deck at least 10 x 10 m (side of the largest square); needs review: the lift core is not checked until the DESIGN ASSUMPTION liftCoreArea is added to rules.json
+  manual R-33-2021       - >= -   | Fire-engine pad 3 x 10 m and ambulance bay 2.4 x 7 m within 60 m of the fire lift
+  pass   R-55-cl41       16.5 >= 1.2 m  | Road setback from the boundary (road 12.0 m)
+  pass   R-55-cl44       57 <= 57 m  | Height within 2 x distance to the far side of the road
+  pass   R-55-cl33       1338.04 >= 315.03 m2  | Open ground at least 30% of the largest floor
+  pass   BMA-52-1        1338.04 >= 716.44 m2  | Open ground at least 30% of the plot (Bangkok, residential)
+  pass   BMA-55          6 >= 2 m  | Over 15 m: 2 m from every boundary
+  manual PARK-BMA        128 >= 128 spaces  | Parking inside the building: 128 of 128 spaces required (3,584 m2, counted in floor area); over 2,000 m2 of total floor area (assumed reading): at least 1 space per 120 m2 of non-parking floor area; the per-unit part needs the unit count
+  manual EIA-FLAG        18901.51 < 4000 m2  | EIA report required (4,000 m2 or 80 units or more)
+Design B: Best design in the other size class: 9,998 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2.
+  pass   Z10-FAR         9998.99 <= 19104.96 m2  | Floor area within FAR 8
+  pass   Z10-OSR         721.56 >= 399.96 m2  | Open space at least 4% of floor area
+  pass   Z10-PLANTED     721.56 >= 199.98 m2  | Planted ground at least 50% of the required open space (4% of floor area)
+  pass   R-CLASS-HIGH    21 < 23 m  | Under 23 m (not high-rise), to the highest part
+  pass   R-CLASS-XL      9998.99 < 10000 m2  | Under 10,000 m2 (not extra-large)
+  pass   R-55-cl41       2.09 >= 1.2 m  | Road setback from the boundary (road 12.0 m)
+  pass   R-55-cl44       21 <= 28.18 m  | Height within 2 x distance to the far side of the road
+  pass   R-55-cl33       721.56 >= 499.97 m2  | Open ground at least 30% of the largest floor
+  pass   BMA-52-1        721.56 >= 716.44 m2  | Open ground at least 30% of the plot (Bangkok, residential)
+  pass   BMA-55          2.09 >= 2 m  | Over 15 m: 2 m from every boundary
+  pass   R-SMALL-SIDE    3 >= 3 m  | 3 m from side and rear boundaries (assumed)
+  manual PARK-BMA        68 >= 68 spaces  | Parking inside the building: 68 of 68 spaces required (1,904 m2, counted in floor area); over 2,000 m2 of total floor area (assumed reading): at least 1 space per 120 m2 of non-parking floor area; the per-unit part needs the unit count
+  manual EIA-FLAG        9998.99 < 4000 m2  | EIA report required (4,000 m2 or 80 units or more)
+=== office-10m: front edges 3, 4; error null
+Capacity: about 10,000 m2, set by the office rule: over 10,000 m2 needs a 12 m road or a station within 500 m. FAR alone would allow 19,104 m2; the allowed space could hold about 33,722 m2.
+Design A: Most floor area: 9,998 m2 in 6 floors, 21.0 m, under 23 m and under 10,000 m2.
+  pass   Z10-FAR         9998.99 <= 19104.96 m2  | Floor area within FAR 8
+  pass   Z10-OSR         586.07 >= 399.96 m2  | Open space at least 4% of floor area
+  pass   Z10-PLANTED     586.07 >= 199.98 m2  | Planted ground at least 50% of the required open space (4% of floor area)
+  pass   Z10-USE-OFFICE  9998.99 <= 10000 m2  | Office over 10,000 m2 needs a 12 m road or a station within 500 m: not over 10,000 m2
+  pass   R-CLASS-HIGH    21 < 23 m  | Under 23 m (not high-rise), to the highest part
+  pass   R-CLASS-XL      9998.99 < 10000 m2  | Under 10,000 m2 (not extra-large)
+  pass   R-55-cl41       2.09 >= 1 m  | Road setback from the boundary (road 10.0 m)
+  pass   R-55-cl44       21 <= 24.64 m  | Height within 2 x distance to the far side of the road
+  pass   R-55-cl33       586.07 >= 180.2 m2  | Open ground at least 10% of the largest floor
+  pass   BMA-55          2.09 >= 2 m  | Over 15 m: 2 m from every boundary
+  pass   R-SMALL-SIDE    3 >= 3 m  | 3 m from side and rear boundaries (assumed)
+  pass   PARK-BMA        68 >= 68 spaces  | Parking inside the building: 68 of 68 spaces required (1,904 m2, counted in floor area); over 2,000 m2 of total floor area (assumed reading): at least 1 space per 120 m2 of non-parking floor area
+  manual EIA-FLAG        9998.99 < 4000 m2  | EIA report required (4,000 m2 or 80 units or more)
+Design B: Best design in the other size class: 9,011 m2 in 33 floors, 102.0 m, high-rise.
+  pass   Z10-FAR         9011.08 <= 19104.96 m2  | Floor area within FAR 8
+  pass   Z10-OSR         2115.06 >= 360.44 m2  | Open space at least 4% of floor area
+  pass   Z10-PLANTED     1563.02 >= 180.22 m2  | Planted ground at least 50% of the required open space (4% of floor area)
+  pass   Z10-USE-OFFICE  9011.08 <= 10000 m2  | Office over 10,000 m2 needs a 12 m road or a station within 500 m: not over 10,000 m2
+  pass   R-33-road       10 >= 10 m  | Road right-of-way at least 10 m
+  pass   R-33-road       40 >= 12 m  | Frontage on that road at least 12 m
+  manual R-33-onward     - >= -   | The road connects onward to a road at least as wide (check on site)
+  manual R-33-strip      - >= 12 m  | A strip at least 12.0 m wide runs from the road to the building (check the access layout)
+  manual R-33-cl3        - >= 6 m  | A 6.0 m fire road reaches the building (kept clear of planting in this design)
+  pass   R-33-cl4        6 >= 6 m  | 6 m from every boundary, road side included (above ground; the tool models no basement)
+  pass   R-33-cl6        2115.06 >= 238.81 m2  | Open ground at least 10% of the plot (large building)
+  manual R-33-roof       13 >= 10 m  | Clear roof deck at least 10 x 10 m (side of the largest square); needs review: the lift core is not checked until the DESIGN ASSUMPTION liftCoreArea is added to rules.json
+  manual R-33-2021       - >= -   | Fire-engine pad 3 x 10 m and ambulance bay 2.4 x 7 m within 60 m of the fire lift
+  pass   R-55-cl41       41 >= 1 m  | Road setback from the boundary (road 10.0 m)
+  pass   R-55-cl44       102 <= 102 m  | Height within 2 x distance to the far side of the road
+  pass   R-55-cl33       2115.06 >= 27.31 m2  | Open ground at least 10% of the largest floor
+  pass   BMA-55          6 >= 2 m  | Over 15 m: 2 m from every boundary
+  pass   PARK-BMA        61 >= 61 spaces  | Parking inside the building: 61 of 61 spaces required (1,708 m2, counted in floor area); over 2,000 m2 of total floor area (assumed reading): at least 1 space per 120 m2 of non-parking floor area
+  manual EIA-FLAG        9011.08 < 4000 m2  | EIA report required (4,000 m2 or 80 units or more)

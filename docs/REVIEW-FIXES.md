@@ -1,0 +1,125 @@
+# Review fixes (3 Dec 2026)
+
+Work list: the failing tests on branch `review-findings` (docs/review/findings.md),
+merged into night-work as f535f9c. No review test was weakened or deleted.
+Per-finding red/green output is in docs/review-fixes/*.txt.
+
+**Production serves b9986772e2ce9ba526e6bab57657aedb8c8c9edf from night-work.** None of
+the commits below is deployed. CI runs `npm run test`, which still has 6 failing review
+tests (below), so deploy.sh refuses every one of them. See "Deploy is blocked".
+
+## Result
+
+| | Before (f535f9c) | After (2ba640d) |
+|---|---|---|
+| Review tests failing | 32 of 56 (the 33rd, the R1 table row, already passed) | 6 of 56 |
+| Original suite | 214 passed, 1 skipped | all passing (332 passed overall, 2 skipped) |
+| Golden cases (cases.json) | pass | pass, none changed |
+| 72 bearings, 50 x 60 plot and Soi 39 plot | 53 of 71 bearings differed | identical at all 72 (docs/review-fixes/72-bearing-after.txt) |
+
+## Each finding
+
+| Finding | Commit | Before | After |
+|---|---|---|---|
+| M1 orientation | c54e93f | Footprint lost at about half of all bearings; a clipping failure read as "nothing buildable" | Canonical frame (front road along +x, 1 mm grid); identical designs at 72 bearings; a library failure returns `clipping-failed` |
+| F1 parking cannot fit | 1f6b8fb | 400 flats on 2,000 m2: PARK-BMA pass, parking larger than the building | Spaces provided against spaces required, can fail; 400 or 150 flats on that plot: no design offered; negative or fractional input returns `invalid-input` |
+| F3 + M3 frontage (decision 3) | caa26da | Zigzag 11.79 m frontage summed to 12.03 m, high-rise offered; bent 59.55 m frontage lost its high-rise | One chord function (src/engine/frontage.ts) for store and engine; the road carries its grouped edges |
+| F2 lane / corner (decision 1) | 1edbc8f | No way to enter a second road; corner plots unchecked | More road edges can be marked, each with its own width; the height line is the lowest over all of them; two-road plots read "needs review: clauses 45 and 46 may allow more"; a mapped road near an unmarked edge is flagged and the height check needs review |
+| F5 roof deck (decision 2) | 008963c | U-plate with 4 m arms measured 10.96 m | Exact erosion: U measures 4.00 m. The deck must fit beside a lift core of `liftCoreArea` m2 (DESIGN ASSUMPTION; you add the line) |
+| M9 long road lines | 7eee936 | A road starting 1.2 km away wiped out the footprint | Lines clipped to the plot's span + 100 m; frame anchored at the plot |
+| M8 basement | 03ec8e7 | "basement included" | "above ground; the tool models no basement" |
+| R1 23 m display | fc8b324 | "23.0 m, under 23 m" | "22.996 m"; heights get decimals until they show under the line |
+| M2 binding | 55fe6a7 | "Binding: FAR" at 80,000 m2 when the road capped 30,000 | Names FAR, the allowed space, the class line, the MR33 road cap or the office cap |
+| M4 / R2 hotel (decision 7) | f6636a5 | "No design passes every rule" | `use-out-of-scope`: "Hotels are out of scope for this tool" |
+| M6 rule switched off | 645248a | No sign on the design | Goal line names the rules switched off; the card says "N rules switched off" |
+| M7 2,000 m2 line (decision 5) | 03e9640 | Taken on non-parking area: 2,400 m2 building got 10 spaces | Taken on total building area, labelled an assumed reading: 17 spaces |
+| M10 dropped candidates | 2fd34d2 | Only console.warn | Every goal line gives the count and reasons |
+| P1, P2, P3 parameters | 8197940 | FAR, OSR, planted share and the 12 / 6 / 10,000 limits typed in; three parameters unread | All read from rules.json, including the label and sentence figures |
+| Docs (decision 6, overrun) | 2ba640d | LLD: overrun 1.5, parking on gfa / 120 | LLD: rules.json overrun; non-parking floor area |
+
+## The 6 review tests still failing, and why
+
+None can pass without your ruling or your rules.json edit. I did not touch them.
+
+1. **M5 "two fronting roads return unsupported-corner-plot"** expects the corner
+   plot to be blocked. Decision 1 says to compute it conservatively and mark it
+   needs review, which is what the engine now does. Decision 1 and the test
+   disagree.
+2. **F2 "design A from the app is no larger than the lane allows"** expects the
+   app to cap design A by a lane nobody entered. The app has no bundled road data;
+   decision 1 says to warn from the map tiles. With the lane marked, the cap
+   applies (src/state/__tests__/roads.test.ts, "F2 path").
+3. **F1 "precondition: designs are offered"** (400 flats on 2,000 m2), and
+4. **F1 "flats left after parking can hold the flats entered"** (150 flats): with
+   parking that can fail, no legal design exists for these inputs, so no design
+   is offered. Both preconditions assume one is.
+5. **M10 "the result tells the reader that candidates were dropped"** has the
+   precondition "disqualified > 0 at 17 degrees". After M1 nothing fails at
+   17 degrees. The visibility fix is tested in dropped-visible.test.ts.
+6. **Boundaries-hold "every offered high-rise carries a passing roof-deck row"**
+   needs `liftCoreArea` in rules.json. It passes on the same plots with the
+   value set (roofdeck-core-set.test.ts mocks 40 m2).
+
+## Deploy is blocked
+
+deploy.sh requires passing CI, and CI runs the whole suite. While the six tests
+above fail, no commit can deploy. I wrote a ratchet that I did not commit: the
+auto-mode guard refused the CI change, and the gate is your call. It runs the
+whole suite and passes only if the failures exactly match a checked-in list, and
+a test that starts passing must come off the list. The files are in the session
+scratchpad: test-ratchet.mjs and still-red.txt.
+
+## For you to add or remove in rules.json
+
+- `liftCoreArea` (decision 2): the proposed line is in
+  docs/night/proposed-assumption-params.json. 40 m2 is a placeholder.
+  `minFloorPlate` and `maxSlenderness` are still to be added too.
+- The `parkingBasis` note still says RULES.md and GEOMETRY.md Case A divide total
+  floor area. Both now use non-parking area (decision 6); the note is stale.
+- Decision 4, "make the value explicit": `plantedShareBasis: "requiredOpenSpace"`
+  could be read as either the OSR requirement or every open-ground rule's
+  requirement. A value such as `"halfOfOsrRequirement"`, with a note "= 0.5 x 4% x
+  floor area", cannot be read two ways. Renaming it needs a matching code change
+  (one line in engine.ts, plantedRequired).
+- Rule-level keys nothing reads (each describes behaviour the engine hard-codes
+  to the same value). Read them or remove them:
+  - Z10-PLANTED openAirParkingIsOpen, openAirParkingIsPlanted
+  - Z10-USE-HOTEL unknownRooms; Z10-USE-OFFICE unknownStation
+  - R-CLASS-HIGH comparison, R-CLASS-XL comparison
+  - R-33-onward sameWidthClass; R-33-cl3 mayUseRoadSideSetback
+  - R-33-cl4 includesBasement, includesRoadSide; R-33-roof appliesTo
+  - R-33-2021 padWidth, padLength, ambulanceWidth, ambulanceLength, ambulanceMaxWalkToFireLift
+  - R-55-cl44 conservativeMinOverAllNearbyRoads; BMA-55 allRound; PARK-BMA perUseUnknown
+- Every top-level `parameters` entry is read.
+
+## Soi 39, after (app path: store, buildInput, compute)
+
+Full checks: docs/review-fixes/soi39-after.txt. Overrun 3 m. Last night's figures
+are in docs/night/E-*-overrun3.txt.
+
+| Scenario | Last night (A) | Now (A) | Capacity sentence now |
+|---|---|---|---|
+| Condo, 8 m | 10,000 m2, 6 floors | 9,998 m2, 6 floors | just under 10,000 m2, set by the road |
+| Condo, 12 m | 18,902 m2, 18 floors | 18,901 m2, 18 floors | about 19,104 m2, set by FAR |
+| Office, 10 m | 9,999 m2, 6 floors | 9,998 m2, 6 floors | about 10,000 m2, set by the office rule (12 m road or a station within 500 m) |
+
+The 1 to 2 m2 differences come from the 1 mm snap and from areas now always
+shown rounded down. In the office case, design B is a 33-floor tower with plates
+of about 273 m2. It is the pencil tower that `minFloorPlate` 400 drops once that
+line is in rules.json. Every high-rise roof row reads "needs review" until
+`liftCoreArea` is added.
+
+## Not done
+
+- GEOMETRY.md's hand-worked cases are computed at a 1.5 m overrun (header,
+  "(36 - 1.5) / 3.0", "22.5 m"), while cases.json uses 3 m. The two documents
+  disagree. Rewriting the worked arithmetic touches the golden cases, which are
+  waiting on the cases-overrun-3m branch.
+- The map-tile road warning (decision 1) is unit-tested (roadsNear.test.ts) but
+  not yet tried in a browser on production, because nothing can deploy.
+- roadsNear.test.ts was written in the same step as its function, with no
+  separate red run.
+- vite.config.ts testTimeout is now 30 s. The review's M1 sweep timed out at 5 s
+  under full-suite load; alone it takes about 1 s.
+- I kept two of my own tests' intent while changing their mechanics:
+  checks.test.ts sets `deckCore` with `topSquare`, and `provided` with `spaces`.
