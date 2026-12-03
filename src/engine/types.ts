@@ -154,7 +154,7 @@ export interface Output {
      *  (review M2), null when none applies:
      *  - class: only the small regime exists (road < 10 m or frontage < 12 m): just under 10,000 m2;
      *  - road: MR33 needs an 18 m road above 30,000 m2 and the road is narrower;
-     *  - use: ย.10 office over 10,000 m2 needs a 30 m road or a station within reach, and has neither. */
+     *  - use: ย.10 office over 10,000 m2 needs a 12 m road (Z10-USE-OFFICE minRoad) or a station within 500 m, and has neither. */
     byClass: number | null;
     /** 'class' ADDED (Case B: "the road, not FAR"); 'road' and 'use' ADDED (review M2). */
     binding: 'FAR' | 'envelope' | 'class' | 'road' | 'use';

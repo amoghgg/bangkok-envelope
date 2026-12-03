@@ -18,13 +18,14 @@ function farSide(p: P, road: Road): number {
 
 const ALLOWED = new Set([null, 'no-footprint', 'no-legal-design'])
 
-const N = 500, BATCH = 50
+// PROPERTY_N and PROPERTY_SEED_BASE run larger sweeps (pillar 1a: 5,000 plots on three new seed bases).
+const N = Number(process.env.PROPERTY_N ?? 500), BATCH = 50, BASE = Number(process.env.PROPERTY_SEED_BASE ?? 0)
 const seen = { designs: 0, plotsWithDesign: 0, errors: {} as Record<string, number> }
 
 describe(`property tests over ${N} random plots`, () => {
   for (let b = 0; b < N / BATCH; b++) {
-    it(`plots ${b * BATCH + 1} to ${(b + 1) * BATCH}`, () => {
-      for (let seed = b * BATCH + 1; seed <= (b + 1) * BATCH; seed++) {
+    it(`plots ${BASE + b * BATCH + 1} to ${BASE + (b + 1) * BATCH}`, () => {
+      for (let seed = BASE + b * BATCH + 1; seed <= BASE + (b + 1) * BATCH; seed++) {
         const p = randomPlot(seed)
         const o = computeLocal(p.ring, [p.road], { use: p.use, units: null, nearestStationM: p.station, overrun: 3, floorHeight: 3 } as never)
         const why = p.label
@@ -72,7 +73,9 @@ describe(`property tests over ${N} random plots`, () => {
     }, 120000)
   }
   it('summary (the sample exercised designs and refusals)', () => {
-    console.log(`property: ${seen.designs} designs on ${seen.plotsWithDesign} plots; outcomes ${JSON.stringify(seen.errors)}`)
+    const line = `property: seeds ${BASE + 1}..${BASE + N}: ${seen.designs} designs on ${seen.plotsWithDesign} plots; outcomes ${JSON.stringify(seen.errors)}`
+    console.log(line)
+    if (process.env.PROPERTY_OUT) require('fs').appendFileSync(process.env.PROPERTY_OUT, line + '\n')
     expect(seen.plotsWithDesign).toBeGreaterThan(N / 4)
     expect(Object.keys(seen.errors).length).toBeGreaterThan(1)
   })

@@ -42,10 +42,11 @@ Build and test the geometry engine on hand-worked numbers before touching
 the map. The sloped height rule is the biggest risk and the reviewers will
 test it.
 
-## D6  Unsupported cases
-Corner plots and plots on two roads: show a clear "not supported yet"
-message instead of a wrong answer. But always test every nearby public
-road for the height line, including a lane behind the plot.
+## D6  Corner plots and plots on two roads (updated 3 Dec; replaced by decision 1)
+Originally: show "not supported yet". Now (decision 1, ruling of 3 Dec): they are computed
+conservatively. The height line is the lowest over every road given, and the height check
+reads "needs review: clauses 45 and 46 may allow more", because those clauses are not modelled.
+Every nearby public road is still tested for the height line, including a lane behind the plot.
 
 ## D7  Extra-large buildings are in scope
 They are the normal case in ย.10. The soi rule (road under 10 m: under
