@@ -56,12 +56,14 @@ export class History<T> {
   }
 }
 
+// V1 and V2 (3 Dec): each answer is held with the corners stored when it was given (clearedFor[e].at,
+// sideRoads[].at, roadThroughAt, frontWidthFor), so a restored answer is compared with where it was given.
 export type Inputs = Pick<AppState,
-  'plotRing' | 'frontEdge' | 'frontWidth' | 'sideRoads' | 'clearedEdges' | 'clearedFor' |
-  'roadThroughConfirmed' | 'roadThroughConfirmedFor' | 'use' | 'avgFlatSize' | 'floorHeight' | 'overrun'>
+  'plotRing' | 'frontEdge' | 'frontWidth' | 'frontWidthFor' | 'widthToConfirm' | 'sideRoads' | 'clearedEdges' | 'clearedFor' |
+  'roadThroughConfirmed' | 'roadThroughConfirmedFor' | 'roadThroughAt' | 'use' | 'avgFlatSize' | 'floorHeight' | 'overrun'>
 
-const KEYS: (keyof Inputs)[] = ['plotRing', 'frontEdge', 'frontWidth', 'sideRoads', 'clearedEdges', 'clearedFor',
-  'roadThroughConfirmed', 'roadThroughConfirmedFor', 'use', 'avgFlatSize', 'floorHeight', 'overrun']
+const KEYS: (keyof Inputs)[] = ['plotRing', 'frontEdge', 'frontWidth', 'frontWidthFor', 'widthToConfirm', 'sideRoads', 'clearedEdges', 'clearedFor',
+  'roadThroughConfirmed', 'roadThroughConfirmedFor', 'roadThroughAt', 'use', 'avgFlatSize', 'floorHeight', 'overrun']
 
 export function pickInputs(s: AppState): Inputs {
   return Object.fromEntries(KEYS.map((k) => [k, s[k]])) as unknown as Inputs

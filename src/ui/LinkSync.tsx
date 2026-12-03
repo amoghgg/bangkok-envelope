@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { DrawControl } from '../map/draw'
 import { camera } from '../map/MapView'
 import { useStore } from '../state/store'
-import { decodeLink, encodeLink, linkStateOf, type LinkState } from '../state/link'
+import { decodeLink, encodeLink, linkStateOf, openLinkInputs, type LinkState } from '../state/link'
 import { PRESETS } from '../state/presets'
 import './pillar3.css'
 
@@ -15,21 +15,14 @@ export function currentLink(): string {
 }
 
 function applyState(s: LinkState, draw: DrawControl, onExample: (id: string) => boolean) {
-  const st = () => useStore.getState()
   const preset = s.example ? PRESETS.find((p) => p.id === s.example) : undefined
   // An unchanged example opens as the example (its tab and note); anything else opens as a drawn plot.
-  if (!(preset && onExample(preset.id))) {
+  const asExample = !!preset && onExample(preset.id)
+  if (!asExample) {
     camera.frame(s.ring)
     draw.show(s.ring)
-    st().setPlot(s.ring, 'new')
-    if (s.front !== null) st().setFrontEdge(s.front)
-    st().setFrontWidth(s.width)
-    st().setUse(s.use)
   }
-  st().setAvgFlatSize(s.flat)
-  st().setFloorHeight(s.floorHeight)
-  st().setOverrun(s.overrun)
-  for (const r of s.roads) { st().addRoadEdge(r.edge); st().setRoadWidth(r.edge, r.width) }
+  openLinkInputs(s, asExample)
 }
 
 export function LinkSync({ draw, onExample }: { draw: DrawControl | null; onExample: (id: string) => boolean }) {
@@ -66,7 +59,7 @@ export function LinkSync({ draw, onExample }: { draw: DrawControl | null; onExam
     write()
     const unsub = useStore.subscribe((s, p) => {
       if (s.plotRing === p.plotRing && s.frontEdge === p.frontEdge && s.frontWidth === p.frontWidth && s.use === p.use &&
-          s.avgFlatSize === p.avgFlatSize && s.floorHeight === p.floorHeight && s.overrun === p.overrun && s.sideRoads === p.sideRoads) return
+          s.avgFlatSize === p.avgFlatSize && s.floorHeight === p.floorHeight && s.overrun === p.overrun && s.sideRoads === p.sideRoads && s.widthToConfirm === p.widthToConfirm) return
       if (!t) t = window.setTimeout(write, 250)
     })
     return () => { window.removeEventListener('hashchange', onHash); unsub(); if (t) clearTimeout(t) }

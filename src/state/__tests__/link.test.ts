@@ -14,7 +14,7 @@ const front = edgeNearest(ring, P.frontNear)
 const others = ring.map((_, i) => i).filter((i) => i !== front)
 const full: LinkState = {
   ring, front, width: 8.5, use: 'office', flat: 45, floorHeight: 3.2, overrun: 4.5,
-  roads: [{ edge: others[0], width: 6 }, { edge: others[2], width: null }], example: null,
+  roads: [{ edge: others[0], width: 6 }, { edge: others[2], width: null }], toConfirm: false, example: null,
 }
 
 describe('link encode / decode', () => {

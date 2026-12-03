@@ -143,8 +143,8 @@ export interface AppState {
   setMessage(m: string | null): void
   /** Pillar 3 (undo, redo, the link): put back a snapshot of the user's inputs, deriving the roads again.
    *  Not a new plot: the answers in the snapshot are kept. */
-  restoreInputs(i: Pick<AppState, 'plotRing' | 'frontEdge' | 'frontWidth' | 'sideRoads' | 'clearedEdges' | 'clearedFor' |
-    'roadThroughConfirmed' | 'roadThroughConfirmedFor' | 'use' | 'avgFlatSize' | 'floorHeight' | 'overrun'>): void
+  restoreInputs(i: Pick<AppState, 'plotRing' | 'frontEdge' | 'frontWidth' | 'frontWidthFor' | 'widthToConfirm' | 'sideRoads' | 'clearedEdges' | 'clearedFor' |
+    'roadThroughConfirmed' | 'roadThroughConfirmedFor' | 'roadThroughAt' | 'use' | 'avgFlatSize' | 'floorHeight' | 'overrun'>): void
   /** Bumped on every restore, so inputs that keep their own text show the restored values. */
   restoreSeq: number
 }
@@ -432,13 +432,27 @@ export const useStore = create<AppState>()((set, get) => ({
         output: null, stepMesh: null, message: null,
       }
     })()
+    // V1 and V2 (3 Dec): a restored answer keeps the corners stored when it was given and goes through the
+    // same comparison as a drag: an answer whose side is over 1 m from there is not restored, and a front
+    // side over 1 m from where its width was entered asks for the width again.
+    const sideRoads = ring ? i.sideRoads.filter((x) => !sideAway(x.at, ring, x.edge)) : []
+    const clearedEdges = ring ? i.clearedEdges.filter((e) => !sideAway(i.clearedFor[e]?.at, ring, e)) : []
+    const clearedFor = Object.fromEntries(Object.entries(i.clearedFor).filter(([e]) => clearedEdges.includes(Number(e))))
+    const keepThrough = i.roadThroughConfirmed && !!ring && !plotAway(i.roadThroughAt, ring)
+    const widthToConfirm = i.widthToConfirm ||
+      (!!ring && i.frontWidth !== null && i.frontEdge !== null && sideAway(i.frontWidthFor?.at, ring, i.frontEdge))
     const through = 'roadThrough' in plotState ? null : s.roadThrough
-    const confirmed = i.roadThroughConfirmed && through !== null && through === i.roadThroughConfirmedFor
+    const confirmed = keepThrough && through !== null && through === i.roadThroughConfirmedFor
     set({
       ...plotState,
       ...i,
+      sideRoads, clearedEdges, clearedFor, widthToConfirm,
+      roadThroughConfirmed: keepThrough,
+      roadThroughConfirmedFor: keepThrough ? i.roadThroughConfirmedFor : null,
+      roadThroughAt: keepThrough ? i.roadThroughAt : null,
+      ...(widthToConfirm ? { output: null } : {}),
       frontEdges: groupFor(ring, i.frontEdge),
-      roads: deriveRoads(ring, i.frontEdge, i.frontWidth, i.sideRoads),
+      roads: deriveRoads(ring, i.frontEdge, i.frontWidth, sideRoads),
       roadThroughNote: through === null || confirmed ? null : throughNote(through),
       restoreSeq: s.restoreSeq + 1,
     })

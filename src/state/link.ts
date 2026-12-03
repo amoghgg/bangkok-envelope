@@ -8,7 +8,10 @@
 // road through the plot is not public"). Each answer is about a mapped road at that plot, and the
 // person opening the link has to look at the map and give it again; a link must not carry someone
 // else's judgement into a result silently. The map checks for roads again when the link opens.
-import type { AppState } from './store'
+//
+// V2 (3 Dec): a road width that was waiting to be confirmed (the front side moved, or the road there
+// changed) is in the link with "c": 1, and opens waiting to be confirmed; the link never confirms it.
+import { useStore, type AppState } from './store'
 import type { LngLat } from './localFrame'
 import type { Use } from './engineClient'
 import { normaliseRing, signedArea, validatePlotRing } from './geom'
@@ -24,6 +27,8 @@ export interface LinkState {
   floorHeight: number
   overrun: number
   roads: { edge: number; width: number | null }[]
+  /** V2: the road width must be confirmed before anything is computed. */
+  toConfirm: boolean
   example: string | null
 }
 
@@ -41,6 +46,7 @@ export function encodeLink(s: LinkState): string {
   const o: Record<string, unknown> = { r, f: s.front, w: s.width === null ? null : num(s.width), u: s.use === 'office' ? 'o' : 'c', h: num(s.floorHeight), o: num(s.overrun) }
   if (s.flat !== null) o.a = num(s.flat)
   if (s.roads.length) o.s = s.roads.map((x) => [x.edge, x.width === null ? null : num(x.width)])
+  if (s.toConfirm) o.c = 1
   if (s.example) o.x = s.example
   return `#${VERSION}=${b64url(JSON.stringify(o))}`
 }
@@ -93,9 +99,11 @@ export function decodeLink(hash: string): Decoded {
       return { ok: false, reason: 'the marked roads in the link are not readable' }
     roads.push({ edge: x[0], width: x[1] })
   }
+  const c = o.c ?? 0
+  if (c !== 0 && c !== 1) return { ok: false, reason: 'the link is not readable' }
   const ex = o.x ?? null
   if (ex !== null && typeof ex !== 'string') return { ok: false, reason: 'the example in the link is not readable' }
-  return { ok: true, state: { ring, front: f as number | null, width: w, use: o.u === 'o' ? 'office' : 'condo', flat: a, floorHeight: fh, overrun: ov, roads, example: ex as string | null } }
+  return { ok: true, state: { ring, front: f as number | null, width: w, use: o.u === 'o' ? 'office' : 'condo', flat: a, floorHeight: fh, overrun: ov, roads, toConfirm: c === 1 && w !== null, example: ex as string | null } }
 }
 
 const sameRing = (a: LngLat[], b: LngLat[]) =>
@@ -105,7 +113,7 @@ const sameRing = (a: LngLat[], b: LngLat[]) =>
 export function exampleOf(s: Omit<LinkState, 'example'>): string | null {
   for (const p of PRESETS) {
     const r = normaliseRing(p.ring)
-    if (sameRing(r, s.ring) && s.front === edgeNearest(r, p.frontNear) && s.width === p.width && s.use === p.use) return p.id
+    if (!s.toConfirm && sameRing(r, s.ring) && s.front === edgeNearest(r, p.frontNear) && s.width === p.width && s.use === p.use) return p.id
   }
   return null
 }
@@ -117,6 +125,27 @@ export function linkStateOf(st: AppState): LinkState | null {
     ring: st.plotRing, front: st.frontEdge, width: st.frontWidth, use: st.use, flat: st.avgFlatSize,
     floorHeight: st.floorHeight, overrun: st.overrun,
     roads: st.sideRoads.map((r) => ({ edge: r.edge, width: r.width })),
+    toConfirm: st.widthToConfirm && st.frontWidth !== null,
   }
   return { ...s, example: exampleOf(s) }
+}
+
+/**
+ * Puts a link's inputs in the store. `plotDone`: the plot, front side, width and use were already put
+ * there (an unchanged example opened as the example). Each answer is given through the store's own
+ * actions, so it is tied to the corners it opens with (V1, V2); a width to confirm stays to confirm.
+ */
+export function openLinkInputs(s: LinkState, plotDone = false): void {
+  const st = () => useStore.getState()
+  if (!plotDone) {
+    st().setPlot(s.ring, 'new')
+    if (s.front !== null) st().setFrontEdge(s.front)
+    st().setFrontWidth(s.width)
+    st().setUse(s.use)
+    if (s.toConfirm && s.width !== null) useStore.setState({ widthToConfirm: true, output: null })
+  }
+  st().setAvgFlatSize(s.flat)
+  st().setFloorHeight(s.floorHeight)
+  st().setOverrun(s.overrun)
+  for (const r of s.roads) { st().addRoadEdge(r.edge); st().setRoadWidth(r.edge, r.width) }
 }

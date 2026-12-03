@@ -1,0 +1,89 @@
+
+ RUN  v4.1.12 /Users/amoghbajpai/Projects/gm-assignment/.claude/worktrees/agent-a737a4833600c0231
+
+ ❯ src/state/__tests__/link-v2.test.ts (2 tests | 2 failed) 10ms
+     × a link made while the width must be confirmed opens with the width to confirm 7ms
+     × a link opens with every answer tied to the corners it opens with 2ms
+ ❯ src/state/__tests__/history-v1-v2.test.ts (3 tests | 3 failed) 2727ms
+     × undo after the width was confirmed at a moved front side asks for it again at the old place 1815ms
+     × redo of a drag never carries an answer given before it, and undo keeps every stored corner 908ms
+     × a restored snapshot whose stored corners are over 1 m from its plot drops those answers and asks for the width 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/state/__tests__/history-v1-v2.test.ts > undo and redo keep V1 and V2 > undo after the width was confirmed at a moved front side asks for it again at the old place
+AssertionError: expected 30.000034492957038 to be less than or equal to 1
+ ❯ expectConsistent src/state/__tests__/history-v1-v2.test.ts:32:57
+     30|   if (st.roadThroughConfirmed) expect(away(st.roadThroughAt!, r, null)…
+     31|   if (st.frontWidth !== null && st.frontEdge !== null && !st.widthToCo…
+     32|     expect(away(st.frontWidthFor!.at, r, st.frontEdge)).toBeLessThanOr…
+       |                                                         ^
+     33| }
+     34|
+ ❯ src/state/__tests__/history-v1-v2.test.ts:53:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/state/__tests__/history-v1-v2.test.ts > undo and redo keep V1 and V2 > redo of a drag never carries an answer given before it, and undo keeps every stored corner
+TypeError: at is not iterable
+ ❯ away src/state/__tests__/history-v1-v2.test.ts:21:25
+     19| function away(at: [LngLat, LngLat] | LngLat[], ring: LngLat[], i: numb…
+     20|   const now = i === null ? ring : [ring[i], ring[(i + 1) % ring.length…
+     21|   const m = toLocal([...at, ...now]).ring as P[]
+       |                         ^
+     22|   return Math.max(...at.map((_, k) => Math.hypot(m[k][0] - m[at.length…
+     23| }
+ ❯ expectConsistent src/state/__tests__/history-v1-v2.test.ts:30:39
+ ❯ src/state/__tests__/history-v1-v2.test.ts:75:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/state/__tests__/history-v1-v2.test.ts > undo and redo keep V1 and V2 > a restored snapshot whose stored corners are over 1 m from its plot drops those answers and asks for the width
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/state/__tests__/history-v1-v2.test.ts:96:32
+     94|       use: 'condo', avgFlatSize: null, floorHeight: s().floorHeight, o…
+     95|     })
+     96|     expect(s().widthToConfirm).toBe(true)
+       |                                ^
+     97|     expect(s().sideRoads).toEqual([])
+     98|     expect(s().clearedEdges).toEqual([])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/state/__tests__/link-v2.test.ts > the link keeps V2 > a link made while the width must be confirmed opens with the width to confirm
+TypeError: openLinkInputs is not a function
+ ❯ src/state/__tests__/link-v2.test.ts:45:5
+     43|     expect(d.ok).toBe(true)
+     44|     if (!d.ok) return
+     45|     openLinkInputs(d.state)
+       |     ^
+     46|     expect(s().frontWidth).toBe(12)
+     47|     expect(s().widthToConfirm).toBe(true)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/state/__tests__/link-v2.test.ts > the link keeps V2 > a link opens with every answer tied to the corners it opens with
+TypeError: openLinkInputs is not a function
+ ❯ src/state/__tests__/link-v2.test.ts:56:5
+     54|     s().setPlot(null, 'new')
+     55|     if (!d.ok) throw new Error(d.reason)
+     56|     openLinkInputs(d.state)
+       |     ^
+     57|     expectConsistent(s())
+     58|     expect(s().widthToConfirm).toBe(false)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed (5)
+   Start at  23:21:34
+   Duration  3.02s (transform 197ms, setup 0ms, import 361ms, tests 2.74s, environment 0ms)
+
