@@ -971,7 +971,14 @@ export function bDifference(A: Candidate, B: Candidate): string[] {
   if (Math.abs(df) >= n('bMinFloorsDiff')) out.push(`${Math.abs(df)} ${df > 0 ? 'more' : 'fewer'} floors`);
   const rel = (b: number, a: number) => (a > 0 ? (b - a) / a : b > 0 ? Infinity : 0);
   const pct = (r: number) => (Number.isFinite(r) ? `${Math.round(Math.abs(r) * 100)}%` : 'some');
-  const dp = rel(B.m.planted, A.m.planted);
+  // S13 (review 2): measured against the larger of A's planted ground and the planted ground A must have
+  // (Z10: half the open space, so 2% of A's floor area; storeys x largest floor when no area is given), so
+  // half a square metre is never "10% more". A legal A already has at least that much, so the base only
+  // changes when the planted-ground rule is off.
+  const areaA = A.m.gfa ?? (A.m.storeys ?? 0) * (A.m.largestFloor ?? 0);
+  const need = areaA * (paramsOf('Z10-OSR').osrOfGfa as number) * (paramsOf('Z10-PLANTED').plantedShareOfOsr as number);
+  const base = Math.max(A.m.planted, Number.isFinite(need) ? need : 0);
+  const dp = base > 0 ? (B.m.planted - A.m.planted) / base : 0;
   if (Math.abs(dp) >= n('bMinPlantedDiff') - 1e-9) out.push(`${pct(dp)} ${dp > 0 ? 'more' : 'less'} planted ground`);
   const dl = rel(B.m.largestFloor, A.m.largestFloor);
   if (Math.abs(dl) >= n('bMinPlateDiff') - 1e-9) out.push(`a ${pct(dl)} ${dl > 0 ? 'larger' : 'smaller'} floor plate`);
