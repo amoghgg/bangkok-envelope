@@ -1,4 +1,4 @@
-// Pillar 1e: print the traceability table for the two Soi 39 presets (run with TRACE_OUT=path).
+// Pillar 1e: print the traceability table for the two Soi 35 presets (run with TRACE_OUT=path).
 import { it } from 'vitest'
 import { writeFileSync } from 'fs'
 import { PRESETS, edgeNearest } from '../src/state/presets'
@@ -11,7 +11,7 @@ import { siteSentence, designSentence, capacitySentence } from '../src/engine/di
 it.skipIf(!process.env.TRACE_OUT)('trace', () => {
   const ids = new Set(ledger.rules.map((r) => r.id))
   const lines: string[] = []
-  for (const id of ['soi39-8', 'soi39-12']) {
+  for (const id of ['soi35-8', 'soi35-12']) {
     const p = PRESETS.find((x) => x.id === id)!
     const st = useStore.getState(); st.setPlot(null); st.setPlot(normaliseRing(p.ring)); st.setUse(p.use)
     st.setFrontEdge(edgeNearest(useStore.getState().plotRing!, p.frontNear)); st.setFrontWidth(p.width)
