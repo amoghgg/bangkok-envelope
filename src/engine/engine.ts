@@ -631,13 +631,15 @@ export function runChecks(s: Site, m: Measure): Check[] {
         // Review F1: spaces PROVIDED inside the design against spaces REQUIRED; can fail.
         const pk = m.parking;
         const flats = s.use === 'condo' && pk.units !== null && s.avgFlatSize ? `, ${pk.units} flats of about ${fmt(s.avgFlatSize)} m2` : '';
+        // S6 ruling: the per-flat rate, stated as the help text states it.
+        const perFlat = s.use === 'condo' ? `; 1 space per flat of ${fmt(((paramsOf(id).perUse as Record<string, { minUnitArea: number } | null>).condo?.minUnitArea) ?? 60)} m2 or more (smaller flats add none; an assumed reading)` : '';
         const over = paramsOf(id).largeBuildingOver as number;
         const per = paramsOf(id).largeBuildingAreaPerSpace as number;
         const line = pk.large
           ? `; over ${fmt(over)} m2 of total floor area (assumed reading): at least 1 space per ${fmt(per)} m2 of non-parking floor area`
           : `; not over ${fmt(over)} m2 of total floor area (assumed reading)`;
         const unknownRate = (paramsOf(id).perUse as Record<string, unknown>)[s.use] === null ? `; ${paramsOf(id).perUseUnknown as string}` : '';
-        const label = `Parking inside the building: ${pk.provided} of ${pk.required} spaces required (${fmt(pk.area)} m2, counted in floor area${flats})${line}${unknownRate}`;
+        const label = `Parking inside the building: ${pk.provided} spaces provided, ${pk.required} required (${fmt(pk.area)} m2, counted in floor area${flats})${perFlat}${line}${unknownRate}`;
         const minUnit = ((paramsOf(id).perUse as Record<string, { minUnitArea: number } | null>).condo?.minUnitArea) ?? 0;
         if (s.use === 'condo' && s.units !== null && !s.avgFlatSize && pk.flats < s.units * minUnit) {
           // Every flat entered is counted at minUnitArea or more (condoPerUnitParking note): they must fit.

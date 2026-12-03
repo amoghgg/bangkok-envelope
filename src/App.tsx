@@ -236,7 +236,7 @@ export default function App() {
                 <label className="label" htmlFor="flat-size">Average flat size</label>
                 <span className="input"><input id="flat-size" type="number" min={parameterDefaults.minAvgFlatSize as number} step={1} placeholder="not given" value={avgFlatSize ?? ''}
                   onChange={(e) => useStore.getState().setAvgFlatSize(e.target.value === '' ? null : Number(e.target.value))} /><span className="unit">m²</span></span>
-                <span className="help">Each design counts its own flats: its flat floor area divided by this size, rounded up. Parking is 1 space per flat of 60 m² or more. Leave it empty and parking and the EIA flag stay "needs review".</span>
+                <span className="help">Each design counts its own flats: its flat floor area divided by this size, rounded up. Parking is the larger of 1 space per flat of 60 m² or more (smaller flats add none; an assumed reading) and, over 2,000 m² in all, 1 space per 120 m² of floor area that is not parking. Leave it empty and parking and the EIA flag stay "needs review".</span>
               </div>
             )}
             <div className="fields-row">

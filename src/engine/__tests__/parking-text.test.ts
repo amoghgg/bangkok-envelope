@@ -1,0 +1,23 @@
+// S6 (review 2): the help text and the parking working state the same rule: the larger of one space
+// per flat of 60 m2 or more (smaller flats add none) and one per 120 m2 of non-parking floor area.
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'fs'
+import { computeLocal } from '../engine'
+
+const rect = (W: number, D: number) => [[0, 0], [W, 0], [W, D], [0, D]] as never
+const road = (w: number) => ({ line: [[-200, -w / 2], [300, -w / 2]], width: w, fronting: true }) as never
+const label = (f: number) => computeLocal(rect(40, 60), [road(8)], { use: 'condo', units: null, nearestStationM: null, overrun: 3, avgFlatSize: f } as never)
+  .designs[0].checks.find((k) => k.ruleId === 'PARK-BMA')!.label
+const RULE = /1 space per flat of 60 m(2|²) or more \(smaller flats add none; an assumed reading\)/
+
+describe('parking rule wording', () => {
+  it('the working card states the per-flat rule', () => {
+    expect(label(30)).toMatch(RULE)
+    expect(label(80)).toMatch(RULE)
+  })
+  it('the help text states the same rule, and the 1-per-120 m2 floor', () => {
+    const app = readFileSync('src/App.tsx', 'utf8')
+    expect(app).toMatch(RULE)
+    expect(app).toMatch(/1 space per 120 m² of floor area that is not parking/)
+  })
+})

@@ -1,0 +1,4 @@
+     × the working card states the per-flat rule
+     × the help text states the same rule, and the 1-per-120 m2 floor
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed (2)
