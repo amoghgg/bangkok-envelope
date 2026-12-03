@@ -214,3 +214,17 @@ export function splitParking(total: number, use: Use, units: number | null, avgF
   const nonParking = total - provided * per;
   return { flats: nonParking, spaces: provided, area: provided * per, required: pk.spaces, provided, status: pk.status, units: u(nonParking), large: pk.largeBuilding };
 }
+
+/**
+ * Supplement (3 Dec): how the tool treats the fire road of a large building, from the fireRoadGround and
+ * plantedMayOverlapFireRoad parameters. One text for the check row and "Method and limits".
+ */
+export function fireRoadTreatment(): { setAside: boolean; text: string } {
+  const w = paramsOf('R-33-cl3').minWidth as number;
+  const mode = parameterDefaults.fireRoadGround as string;
+  const tail = 'whether a fire engine can reach and use it is not checked';
+  if (parameterDefaults.plantedMayOverlapFireRoad || mode === 'none')
+    return { setAside: false, text: `its ground is not set aside from the planted ground (an assumed reading); ${tail}` };
+  const how = mode === 'widthTimesFrontage' ? `${w} m x the frontage` : `a ${w} m ring round the building`;
+  return { setAside: true, text: `its ground is set aside as ${how} and not counted as planted ground (an assumed layout); ${tail}` };
+}

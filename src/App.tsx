@@ -7,6 +7,7 @@ import { connectEngine, useStore, unmarkedRoadEdges, buildInput, type AppState, 
 import { ShapeSteps } from './ui/ShapeSteps'
 import { useShallow } from 'zustand/react/shallow'
 import { farUseSentence, siteSentence } from './engine/display'
+import { fireRoadTreatment } from './engine/formulas'
 import { pretty } from './ui/text'
 import { ChecksList, DesignPicker } from './ui/Checks'
 import { RoadWarnings } from './ui/RoadWarnings'
@@ -264,7 +265,8 @@ export default function App() {
             <h2>Method and limits</h2>
             <p className="small">A teaching model of the Bangkok building rules for zone ย.10, not a permit check. No design shown fails a rule the tool models; rules it cannot evaluate are marked "needs review", a design with any of them is not called a pass, and each says what a person must check.</p>
             <p className="small"><strong>Modelled:</strong> floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)), building class and the road it needs, boundary clearances, roof deck (MR 33), open-space shares, parking, the EIA flag.</p>
-            <p className="small"><strong>Not modelled:</strong> the fire road round the building, the 12 m access strip, the road running on unbroken to the network, the fire-engine pad (each "needs review"); curved roads; corner plots with two frontages; the exact lift and stair layout.</p>
+            <p className="small"><strong>Fire road:</strong> on a large building, {fireRoadTreatment().text}.</p>
+            <p className="small"><strong>Not modelled:</strong> the 12 m access strip, the road running on unbroken to the network, the fire-engine pad (each "needs review"); curved roads; corner plots with two frontages; the exact lift and stair layout.</p>
             {design && output && <AssumptionsNote design={design} drops={output.assumptionDrops} />}
             {output && <DisqualifiedNote list={output.disqualified} />}
             {output && (

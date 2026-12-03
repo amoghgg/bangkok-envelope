@@ -1,0 +1,8 @@
+     × the treatment follows fireRoadGround: a ring is set aside from planted ground; use needs review 4ms
+     × the large design's fire-road row carries the same treatment text 603ms
+     × "Method and limits" uses the same function and no longer lists the fire road as not modelled 21ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: fireRoadTreatment is not a function
+TypeError: fireRoadTreatment is not a function
+AssertionError: expected '// The tool: map, drawing, road edge …' to contain 'fireRoadTreatment().text'
+      Tests  3 failed (3)

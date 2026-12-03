@@ -10,6 +10,7 @@ import {
   eiaFlag,
   openGroundRule,
   paramsOf,
+  fireRoadTreatment,
 
   r33Road,
   regimeOf,
@@ -552,7 +553,7 @@ export function runChecks(s: Site, m: Measure): Check[] {
         row(id, `A strip at least ${fmt(paramsOf(id).minStripWidth as number, 1)} m wide runs from the road to the building (check the access layout)`, 'manual', null, paramsOf(id).minStripWidth as number, 'm', '>=');
         break;
       case 'R-33-cl3':
-        row(id, `A ${fmt(paramsOf(id).minWidth as number, 1)} m fire road reaches the building (kept clear of planting in this design)`, 'manual', null, paramsOf(id).minWidth as number, 'm', '>=');
+        row(id, `A ${fmt(paramsOf(id).minWidth as number, 1)} m fire road reaches the building: ${fireRoadTreatment().text}`, 'manual', null, paramsOf(id).minWidth as number, 'm', '>=');
         break;
       case 'R-33-2021':
       {
