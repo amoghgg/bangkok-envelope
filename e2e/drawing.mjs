@@ -50,7 +50,7 @@ for (const Z of ZOOMS) {
   await page.waitForTimeout(500)
   check(`${tag}: a press 30 px from a corner does not grab it`, JSON.stringify(await ring()) === before)
 
-  // 3. One corner drag, slow and with pauses, is one undo step.
+  // 3. A corner drag. Undo and redo are switched off in this version (U1/U2 open, 4 Dec): the keys do nothing.
   await page.evaluate((z) => window.__map.jumpTo({ zoom: z, pitch: 0, bearing: 0 }), Z)
   await page.waitForTimeout(400)
   const r0 = await ring()
@@ -61,29 +61,29 @@ for (const Z of ZOOMS) {
   const r1 = await ring()
   check(`${tag}: a press within 10 px of a corner grabs it`, JSON.stringify(r1) !== JSON.stringify(r0))
   await page.keyboard.press(`${mod}+z`); await page.waitForTimeout(500)
-  check(`${tag}: one corner drag is one undo step`, JSON.stringify(await ring()) === JSON.stringify(r0))
+  check(`${tag}: undo is off: Ctrl/Cmd+Z leaves the dragged plot as it is`, JSON.stringify(await ring()) === JSON.stringify(r1))
 
-  // 4. Backspace, undo and redo while drawing; Esc cancels.
+  // 4. Backspace while drawing; the undo keys do nothing; Esc cancels.
   await startDrawing()
   for (const p of [P.p1, P.p2, P.p3]) await click(p)
   await page.keyboard.press('Backspace'); await page.waitForTimeout(200)
   check(`${tag}: Backspace removes the last point`, (await points()) === 2, `points ${await points()}`)
   await page.keyboard.press(`${mod}+z`); await page.waitForTimeout(200)
-  check(`${tag}: undo while drawing removes the last point`, (await points()) === 1, `points ${await points()}`)
+  check(`${tag}: undo is off: Ctrl/Cmd+Z while drawing leaves the points`, (await points()) === 2, `points ${await points()}`)
   await page.keyboard.press(`${mod}+Shift+z`); await page.waitForTimeout(200)
-  check(`${tag}: redo while drawing puts the point back`, (await points()) === 2, `points ${await points()}`)
+  check(`${tag}: redo is off: Ctrl/Cmd+Shift+Z while drawing leaves the points`, (await points()) === 2, `points ${await points()}`)
   await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   check(`${tag}: Esc cancels the drawing`, !(await drawing()))
 
-  // 5. Undo after closing reopens the plot at its last point; redo closes it again.
+  // 5. After closing, the undo and redo keys do nothing (switched off, 4 Dec).
   await startDrawing()
   for (const p of [P.p1, P.p2, P.p3]) await click(p)
   await page.keyboard.press('Enter'); await page.waitForTimeout(400)
   check(`${tag}: Enter closes the plot`, !(await drawing()) && (await ring())?.length === 3)
   await page.keyboard.press(`${mod}+z`); await page.waitForTimeout(400)
-  check(`${tag}: undo after closing reopens the plot at its last point`, (await drawing()) && (await points()) === 3 && (await ring()) === null, `drawing ${await drawing()}, points ${await points()}`)
+  check(`${tag}: undo is off: the closed plot stays closed`, !(await drawing()) && (await ring())?.length === 3, `drawing ${await drawing()}`)
   await page.keyboard.press(`${mod}+Shift+z`); await page.waitForTimeout(400)
-  check(`${tag}: redo closes it again`, !(await drawing()) && (await ring())?.length === 3)
+  check(`${tag}: redo is off: the plot stays as it is`, !(await drawing()) && (await ring())?.length === 3)
 
   // 6. A plot whose sides would cross is refused with a plain message, and the point is not added.
   await startDrawing()

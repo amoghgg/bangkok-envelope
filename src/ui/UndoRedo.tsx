@@ -7,6 +7,10 @@ import { connectHistory, changedKeys, isQuiet, pickInputs, type HistoryControl, 
 import { useStore } from '../state/store'
 import { ESC, inTextField, onEscape } from './keys'
 
+/** Undo and redo are switched off in this version because of two open faults (the reviewer's U1 and U2, 4 Dec):
+ *  the buttons are hidden and Ctrl/Cmd+Z and Ctrl/Cmd+Y do nothing. Backspace still removes the last corner while drawing. */
+export const UNDO_KEYS = false
+
 export function UndoRedo({ draw }: { draw: DrawControl | null }) {
   const ctl = useRef<HistoryControl | null>(null)
   const [, bump] = useState(0)
@@ -71,6 +75,7 @@ export function UndoRedo({ draw }: { draw: DrawControl | null }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (!UNDO_KEYS) return
       if (!(e.ctrlKey || e.metaKey) || e.altKey || inTextField(e.target)) return
       const k = e.key.toLowerCase()
       if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo() }

@@ -22,6 +22,8 @@ export async function newPlot(page) {
     const b = page.getByRole('button', { name, exact: true })
     if (await b.count() && await b.first().isVisible()) { await b.first().click(); break }
   }
-  await page.waitForTimeout(500)
+  // From a 3D result the view flattens first (0.9 s), then the drawing starts.
+  await page.waitForFunction(() => window.__drawing.active() || !!document.querySelector('[data-tut]'), null, { timeout: 5000 }).catch(() => {})
+  await page.waitForTimeout(200)
   if (await got.count()) { await got.click(); await page.waitForTimeout(300) }
 }

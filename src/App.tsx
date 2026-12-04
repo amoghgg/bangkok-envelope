@@ -76,7 +76,15 @@ export default function App() {
   }, [])
   const resultShown = useStore((s) => !!s.output?.designs.length && !!s.plotRing)
   const roadOpen = useStore((s) => roadCardNeeded({ plotRing: s.plotRing, zoneOk: s.zone !== null && !s.zoneNote, frontEdge: s.frontEdge, frontWidth: s.frontWidth, widthToConfirm: s.widthToConfirm, drawing: false })) || roadForced
-  const beginDrawing = () => { useStore.getState().setFloorMarks(false); useStore.getState().setHiFloor(-1); camera.drawView(); drawRef.current?.startDrawing() }
+  // From the 3D result, the view flattens first with the 3D still shown, then the drawing starts (4 Dec: it was abrupt).
+  const FLATTEN_MS = 900
+  const beginDrawing = () => {
+    useStore.getState().setFloorMarks(false); useStore.getState().setHiFloor(-1)
+    const flat = camera.isTop() || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    camera.drawView(flat ? 600 : FLATTEN_MS)
+    if (flat) drawRef.current?.startDrawing()
+    else window.setTimeout(() => drawRef.current?.startDrawing(), FLATTEN_MS)
+  }
   const startNewPlot = () => { if (tutorialSeen()) beginDrawing(); else { setTutorial(true); useUi.getState().setCap({ t: 'Before you draw', s: 'read the three steps', x: 'Press Got it on the card to start drawing.' }) } }
 
   // With no plot from a link, drawing starts once the opening is over (or at once, with no opening).

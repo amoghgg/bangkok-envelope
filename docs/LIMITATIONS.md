@@ -80,5 +80,6 @@ not tried: finishing a plot by double-click, and scroll-zooming far in while dra
 ## 9. Undo and redo after a drag (the reviewer's U1 and U2, open)
 
 After a drag, Undo does not bring the plot back (it stays a few metres away), and Redo is not available after
-Undo (verdict-4, browser-4.md on review-findings-4). The buttons are hidden in the current design, but Ctrl/Cmd+Z
-and Ctrl/Cmd+Y still work. No commit has fixed either. Method and limits lists both among the open issues.
+Undo (verdict-4, browser-4.md on review-findings-4). Undo and redo are switched off in this version because of two open faults: the
+buttons are hidden and Ctrl/Cmd+Z and Ctrl/Cmd+Y do nothing (`UNDO_KEYS` in src/ui/UndoRedo.tsx). Neither fault is
+fixed; the reviewer decides when they close. Method and limits lists both among the open issues.

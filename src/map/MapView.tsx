@@ -108,10 +108,10 @@ export const camera = {
     mapRef?.easeTo({ pitch: 0, bearing: 0, duration: 600 })
   },
   /** Design step 2: drawing starts in a flat top view, close enough that a lot fills a good part of the screen. */
-  drawView() {
+  drawView(ms = 600) {
     if (!mapRef) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    mapRef.easeTo({ pitch: 0, bearing: 0, zoom: Math.max(mapRef.getZoom(), 18.3), duration: reduce ? 0 : 600 })
+    mapRef.easeTo({ pitch: 0, bearing: 0, zoom: Math.max(mapRef.getZoom(), 18.3), duration: reduce ? 0 : ms, easing: (t) => t * t * (3 - 2 * t) })
   },
   tilt() {
     mapRef?.easeTo({ pitch: TILT, duration: 600 })
