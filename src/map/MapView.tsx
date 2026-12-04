@@ -2,7 +2,7 @@
 // Layer order (docs/LLD.md section 7): base, ctx-buildings, plot-fill,
 // front-edge, design-floors, then Terra Draw's own layers on top.
 // Agent 7 takes over the 3D layers in src/map/layers.ts.
-import { stepZoom } from './frame'
+import { stepZoom, fitZoom } from './frame'
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MlMap, MapMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -197,18 +197,23 @@ export const camera = {
     const g = plotGeo(); if (!mapRef || !g) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const c = mapRef.getContainer(), W = c.clientWidth - 392, H = c.clientHeight - 230
-    mapRef.easeTo({ center: g.c, zoom: stepZoom(g.area, W, H, g.c[1]), pitch: 50, padding: { ...mapRef.getPadding(), bottom: 230 }, duration: reduce ? 0 : ms })
+    mapRef.easeTo({ center: g.c, zoom: Math.min(stepZoom(g.area, W, H, g.c[1]), fitZoom({ area: g.area, heightM: tallest(), pitch: 50, w: W, h: H, lat: g.c[1] })), pitch: 50, padding: { ...mapRef.getPadding(), bottom: 230 }, duration: reduce ? 0 : ms })
   },
   home(ms = 1400, turn = 0) {
     const g = plotGeo(); if (!mapRef || !g) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    mapRef.easeTo({ center: g.c, zoom: Math.max(17.2, 19.2 - Math.log2(Math.sqrt(g.area) / 30)), pitch: 60, bearing: mapRef.getBearing() + turn, padding: { ...mapRef.getPadding(), bottom: 0 }, duration: reduce ? 0 : ms })
+    const c0 = mapRef.getContainer(), fw = c0.clientWidth - (mapRef.getPadding().right || 0) - 32, fh = c0.clientHeight - 230
+    const zFit = fitZoom({ area: g.area, heightM: tallest(), pitch: 60, w: fw, h: fh, lat: g.c[1] })
+    mapRef.easeTo({ center: g.c, zoom: Math.min(Math.max(17.2, 19.2 - Math.log2(Math.sqrt(g.area) / 30)), zFit), pitch: 60, bearing: mapRef.getBearing() + turn, padding: { ...mapRef.getPadding(), bottom: 0 }, duration: reduce ? 0 : ms })
   },
   /** bangkok3.html: where an i looks from: above, from the side, or tilted round the building. */
   look(kind: 'top' | 'side' | 'tilt' | 'close') {
     const g = plotGeo(); if (!mapRef || !g) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const z = Math.max(17.4, 19.5 - Math.log2(Math.sqrt(g.area) / 30)), b = mapRef.getBearing()
+    const z0 = Math.max(17.4, 19.5 - Math.log2(Math.sqrt(g.area) / 30)), b = mapRef.getBearing()
+    // Tilted views fit the height too (4 Dec, 18:45); the view from above needs only the plot.
+    const c0 = mapRef.getContainer(), fw = c0.clientWidth - (mapRef.getPadding().right || 0) - 32, fh = c0.clientHeight - 230
+    const z = kind === 'top' ? z0 : Math.min(z0, fitZoom({ area: g.area, heightM: tallest(), pitch: kind === 'side' ? 74 : kind === 'tilt' ? 62 : 50, w: fw, h: fh, lat: g.c[1] }) + (kind === 'close' ? 0 : 0.2))
     const v = kind === 'top' ? { zoom: z, pitch: 0, bearing: b, duration: 1300 }
       : kind === 'side' ? { zoom: z - 0.2, pitch: 74, bearing: b + 60, duration: 1500 }
       : kind === 'tilt' ? { zoom: z, pitch: 62, bearing: b + 30, duration: 1400 }
@@ -238,6 +243,16 @@ export const camera = {
     return () => m.off('pitchend', h)
   },
 }
+/** The taller of the allowed space (the green shape) and the design shown, in metres; 0 with no result. */
+function tallest(): number {
+  const o = useStore.getState().output
+  let top = 0
+  const pos = o?.mesh?.positions
+  if (pos) for (let j = 2; j < pos.length; j += 3) top = Math.max(top, pos[j])
+  for (const d of o?.designs ?? []) top = Math.max(top, d.height)
+  return top
+}
+
 function plotGeo(): { c: [number, number]; area: number } | null {
   const r = useStore.getState().plotRing
   if (!r || r.length < 3) return null
@@ -331,6 +346,7 @@ function sceneOf(s: AppState): Scene {
     origin: s.output?.origin ?? null,
     showSpace: true,
     strong: !!s.stepMesh,
+    flat: s.flatSpace,
     floorHeight: s.floorHeight,
     overrun: null,
     labels: [],
@@ -520,7 +536,7 @@ export default function MapView({ onReady }: MapViewProps) {
             setData(m, 'design-floors', fl)
           }
           if (p && s.satellite !== p.satellite) setBase(m, s.satellite)
-          if (!p || s.output !== p.output || s.stepMesh !== p.stepMesh) {
+          if (!p || s.output !== p.output || s.stepMesh !== p.stepMesh || s.flatSpace !== p.flatSpace) {
             envelope?.set(sceneOf(s))
           }
         }

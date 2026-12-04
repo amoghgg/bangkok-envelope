@@ -39,11 +39,10 @@ export function buildNarration(input: EngineInput, out: Pick<EngineResult, 'desi
   // The plot's area is the engine's own: FAR's figure is plot area x FAR.
   const far = input.zone.far
   const byFar = out.capacity?.byFar
-  // Reviewer N1 (verdict-5): the sum multiplies out as printed. The plot area to 2 decimals, and the product of
-  // exactly that printed area and the FAR (within 0.01 m² × FAR of the engine's own figure).
-  const area2 = byFar != null && Number.isFinite(byFar) ? Math.round((byFar / far) * 100) / 100 : null
-  const d2 = (x: number) => x.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const plotSum = area2 !== null ? `${d2(area2)} m² × FAR ${far} = ${d2(Math.round(area2 * far * 100) / 100)} m²` : 'not available'
+  // Reviewer N1 (verdict-5, final-5; Amogh's choice 16:45): the sum from the exact area. The plot area to 3 decimals
+  // and the engine's own product to 2, so the sum multiplies out as printed and the product is the exact figure.
+  const dp = (x: number, n: number) => x.toLocaleString('en-GB', { minimumFractionDigits: n, maximumFractionDigits: n })
+  const plotSum = byFar != null && Number.isFinite(byFar) ? `${dp(byFar / far, 3)} m² × FAR ${far} = ${dp(byFar, 2)} m²` : 'not available'
 
   // 2. The road setback (R-55-cl41 alone; the search takes every design as tall, so the tall bands apply).
   const f1 = s1.shape?.frontSetback ?? 0

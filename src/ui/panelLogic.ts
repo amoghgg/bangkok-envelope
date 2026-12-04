@@ -5,11 +5,22 @@ import type { EngineOutput } from '../state/engineClient'
 type Design = EngineOutput['designs'][number]
 type Check = Design['checks'][number]
 
-export const PANEL_ROWS = ['Road setback', 'Boundary clearance', 'Height at the front', 'Class line', 'Floor area', 'Open ground', 'Parking'] as const
+export const PANEL_ROWS = ['Road setback', 'Boundary clearance', 'Building height', 'Building class', 'Floor area', 'Open ground', 'Parking'] as const
 
 export const f2 = (v: number) => (Math.round(v * 100) / 100).toFixed(2)
 export const whole = (v: number) => Math.floor(v + 1e-9).toLocaleString('en-US')
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+/** What each row means, in plain words: the first sentence of its i panel (Amogh, 4 Dec 16:10). */
+export const ROW_MEANING: string[] = [
+  'Road setback: how far the building must stand back from the edge of the road.',
+  'Boundary clearance: the gap the building must keep from the neighbouring plots.',
+  'Building height: how tall the building may be; on the side facing the road the limit grows the further back it stands.',
+  'Building class: a building of 23 m or more is a high-rise under Thai law and needs a road of at least 10 m.',
+  'Floor area: all the floors of the building added together.',
+  'Open ground: the part of the plot with no building on it.',
+  'Parking: the car spaces the building must provide inside it.',
+]
 
 export function panelValues(d: Design): string[] {
   const find = (id: string): Check | undefined => d.checks.find((k) => k.ruleId === id)
@@ -23,7 +34,7 @@ export function panelValues(d: Design): string[] {
     setback === null ? '–' : `${f2(setback)} m`,
     clear.length ? `${f2(Math.max(...clear))} m` : '–',
     `${f2(front)} m`,
-    high ? `under ${f2(num(high.limit) ?? 23)} m` : 'high-rise allowed',
+    high ? `must stay under ${f2(num(high.limit) ?? 23)} m` : 'may be a high-rise',
     `${whole(d.gfa)} m²`,
     open === null ? '–' : `${whole(open)} m²`,
     park === null ? '–' : `${park} spaces`,
@@ -62,11 +73,13 @@ export function loneNote(out: { designs: { goal: string }[] }): string | null {
   return /Only one design is shown: [^.]*(\([^)]*\))?\./.exec(out.designs[0].goal)?.[0] ?? 'Only one design is shown: the search found no second design to offer.'
 }
 
-/** The independent reviewer's open findings, in the reviewer's own sentences (verdict-5 on 8da61a8,
- *  docs/review/verdict-5.md). N1 and N2 are fixed; U1 and U2 are closed as "feature removed" while undo stays off. */
+/** The independent reviewer's open findings, in the reviewer's own sentences (final pass on 58548f2,
+ *  docs/review/final-5.md). N1 is fixed here (the walkthrough sum from the exact area); N2 is closed; U1 and U2 are
+ *  closed as "feature removed" while undo stays off. */
 export const OPEN_ISSUES: { id: string; text: string }[] = [
-  { id: 'L2', text: 'When no single rule clearly limits the design, the "what limits it" sentence still names two rules as having the largest effect, and on a condominium plot one of them can be the office rule, which does not apply.' },
-  { id: 'W2', text: 'The floor-area total is rounded down while the check rows round to the nearest, so the same figure can read 19,202 m² in one place and 19,203 m² in another on the same page.' },
+  { id: 'L2', text: 'When no single rule clearly limits the design, the sentence still names two rules as having the largest effect, and on a condo plot one can be the office rule, which does not apply. It makes no number wrong.' },
+  { id: 'W2', text: 'The floor-area total rounds down while the check rows round to the nearest, so one figure can read 19,202 m² and 19,203 m² on the same page. It makes no number wrong.' },
+  { id: 'N1', text: 'On the Soi 39 example the walkthrough prints the floor-area limit as 11,978.80 m² when the exact figure is 11,978.83 m².' },
 ]
 
 export type BannerState = 'review' | 'hidden' | 'issues'
@@ -75,4 +88,20 @@ export function bannerText(s: BannerState, commit: string): string | null {
   if (s === 'hidden') return null
   if (s === 'issues') return `Independent review: ${OPEN_ISSUES.length} known issues open`
   return `Engine under review: results unverified · build ${commit}`
+}
+
+/** The key on the 3D view (Amogh, 4 Dec 16:10), for the design shown. */
+export function mapKeyLines(shown: string): [string, string, string] {
+  return ['Green: the space the rules allow on this plot.', shown === 'B' ? 'Building: Design B, another design that fits inside it.' : 'Building: the largest design found inside it.',
+    'Press i on any row for how its number is made; click the building for its floors.']
+}
+
+/** Under the verdict: what limits this plot (the engine's sentence). When no rule clearly limits it (reviewer L2)
+ *  the sentence is hidden; if the building is then far lower than the allowed space (under 85% of its top), a plain
+ *  reason is shown instead. */
+export function limitLine(x: { sentence: string | null; together: boolean; heightA: number; spaceTop: number }): { kind: 'limit' | 'lower'; text: string } | null {
+  if (!x.sentence) return null
+  if (!x.together) return { kind: 'limit', text: x.sentence }
+  if (x.spaceTop > 0 && x.heightA < 0.85 * x.spaceTop) return { kind: 'lower', text: 'The building is lower than the allowed space because another rule stops it first. See All checks.' }
+  return null
 }

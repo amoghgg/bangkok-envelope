@@ -13,11 +13,11 @@ import { UndoRedo } from './ui/UndoRedo'
 import { LinkSync } from './ui/LinkSync'
 import { IntroGlobe } from './map/IntroGlobe'
 import { introMode } from './ui/intro'
-import { DrawTutorial, tutorialSeen } from './ui/DrawingUi'
+import { DrawTutorial } from './ui/DrawingUi'
 import { RoadCard, ZoneNotice } from './ui/RoadCard'
 import { BuildPlayer } from './ui/BuildPlayer'
 import { roadCardNeeded } from './ui/roadCardLogic'
-import { Caption, DrawingCaption, DrawTools, Levels, NeighbourLegend, Panel, TopBar, Warn, resultCap, useUi } from './ui/Proto'
+import { Caption, DrawingCaption, DrawTools, Levels, MapKey, NeighbourLegend, Panel, TopBar, Warn, resultCap, useUi } from './ui/Proto'
 import { noDesignCap, bannerText, type BannerState } from './ui/panelLogic'
 import { Details, type DetailsSection } from './ui/Details'
 import './ui/proto.css'
@@ -85,7 +85,8 @@ export default function App() {
     if (flat) drawRef.current?.startDrawing()
     else window.setTimeout(() => drawRef.current?.startDrawing(), FLATTEN_MS)
   }
-  const startNewPlot = () => { if (tutorialSeen()) beginDrawing(); else { setTutorial(true); useUi.getState().setCap({ t: 'Before you draw', s: 'read the three steps', x: 'Press Got it on the card to start drawing.' }) } }
+  // The drawing guide shows every time drawing starts (Amogh, 4 Dec 16:10); Got it starts the drawing.
+  const startNewPlot = () => { setTutorial(true); useUi.getState().setCap({ t: 'Before you draw', s: 'read the three steps', x: 'Press Got it on the card to start drawing.' }) }
 
   // With no plot from a link, drawing starts once the opening is over (or at once, with no opening).
   // BLOCKER guard (4 Dec): until that first drawing has started, the page never says "No plot yet".
@@ -117,6 +118,16 @@ export default function App() {
     if (d) useUi.getState().setCap(resultCap(d, output.designs.length))
     // Keyed to the request: the limit arriving later (V3/V4) fills in the same result and must not reset the caption.
   }, [resultKey, resultShown, roadOpen, buildOpen, drawing, noDesign]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The limit sentence arrives after the result (V3/V4): it fills in the result caption only while that caption is
+  // still showing, so a caption the reader has moved on to (a floor, an i panel) is left alone.
+  const limitKey = output?.limit ? (output.limit.keys ?? output.limit.ruleIds).join('+') : output?.limitPending ? 'pending' : ''
+  useEffect(() => {
+    if (!output || !resultShown || roadOpen || buildOpen || drawing || noDesign) return
+    const cap = useUi.getState().cap
+    if (!cap || !cap.t.startsWith('Result · Design')) return
+    const d = output.designs.find((x) => x.id === shownDesign) ?? output.designs[0]
+    if (d) useUi.getState().setCap(resultCap(d, output.designs.length))
+  }, [limitKey]) // eslint-disable-line react-hooks/exhaustive-deps
   // A plot drawn with no result yet: nothing to show until the road is set.
   // BLOCKER guard (4 Dec): whenever the page has no plot but a closed shape is on the map, adopt it (the road card
   // opens) or, if it is not a valid plot, clear it and ask for it again. Checked on every change and twice a second.
@@ -155,12 +166,13 @@ export default function App() {
         {drawing && <DrawTools points={points} onUndo={() => drawRef.current?.undoPoint()} />}
         {!drawing && !roadOpen && !buildOpen && (resultShown || noDesign) && drawReady && <TopBar onRoad={() => setRoadForced(true)} onNewPlot={startNewPlot} onDetails={() => setDetails(details ? null : 'checks')} />}
         {!drawing && !roadOpen && !plotRing && drawReady && !tutorial && !intro && (
-          <div id="tools" className="glass" data-tools><span className="brand">Bangkok Envelope</span><button type="button" className="tb" onClick={startNewPlot}>New plot</button></div>
+          <div id="tools" className="glass" data-tools><span className="brand">Buildable Bangkok</span><button type="button" className="tb" onClick={startNewPlot}>New plot</button></div>
         )}
         <Panel hidden={!panelOn} onDetails={(s) => setDetails(s)} />
         {details && !drawing && !roadOpen && !buildOpen && <Details section={details} onClose={() => setDetails(null)} onExample={(p) => { setDetails(null); loadPreset(p) }} underReview={UNDER_REVIEW} />}
         <ReserveRight px={panelOn ? 380 : 0} />
         <Levels />
+        {resultShown && !details && !buildOpen && !drawing && !roadOpen && <MapKey />}
         <div id="strip">
           {drawReady && bannerText(BANNER, __BUILD_COMMIT__.slice(0, 7)) && (BANNER === 'issues'
             ? <button type="button" id="note" onClick={() => setDetails('method')}>{bannerText(BANNER, '')}</button>

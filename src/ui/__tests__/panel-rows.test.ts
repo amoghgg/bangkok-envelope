@@ -15,17 +15,17 @@ function designOf(id: string) {
 
 describe('panel rows (prototype)', () => {
   it('names the seven rows of the prototype, in order', () => {
-    expect(PANEL_ROWS).toEqual(['Road setback', 'Boundary clearance', 'Height at the front', 'Class line', 'Floor area', 'Open ground', 'Parking'])
+    expect(PANEL_ROWS).toEqual(['Road setback', 'Boundary clearance', 'Building height', 'Building class', 'Floor area', 'Open ground', 'Parking'])
   })
   it('Soi 35, 8 m road: engine figures in the prototype format', () => {
     const [A, B] = designOf('soi35-8')
-    expect(panelValues(A)).toEqual(['2.00 m', '3.00 m', '21.00 m', 'under 23.00 m', '9,998 m²', '731 m²', '68 spaces'])
+    expect(panelValues(A)).toEqual(['2.00 m', '3.00 m', '21.00 m', 'must stay under 23.00 m', '9,998 m²', '731 m²', '68 spaces'])
     expect(optionLabel(A)).toBe('Most floor area')
     expect(optionLabel(B)).toBe('More planted ground')
   })
   it('Soi 35, 12 m road: a large building', () => {
     const [A] = designOf('soi35-12')
-    expect(panelValues(A)).toEqual(['1.20 m', '6.00 m', '63.00 m', 'high-rise allowed', '19,202 m²', '1,440 m²', '130 spaces'])
+    expect(panelValues(A)).toEqual(['1.20 m', '6.00 m', '63.00 m', 'may be a high-rise', '19,202 m²', '1,440 m²', '130 spaces'])
   })
 })
 

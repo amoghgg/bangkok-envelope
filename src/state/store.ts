@@ -134,6 +134,9 @@ export interface AppState {
   /** Moment 1: the allowed space of one shape step, shown instead of the result's while set. */
   stepMesh: { positions: Float32Array; indices: Uint32Array } | null
   setStepMesh(m: { positions: Float32Array; indices: Uint32Array } | null): void
+  /** The i views from above (4 Dec, 18:45): the allowed space as flat outlines on the ground, not a 3D volume. */
+  flatSpace: boolean
+  setFlatSpace(v: boolean): void
   /** Moment 1: bumped when a preset loads, so the steps replay. */
   replaySeq: number
   /** Design step 4: Design A's floors are stacking; the scene leaves out the overrun and labels meanwhile. */
@@ -403,6 +406,8 @@ export const useStore = create<AppState>()((set, get) => ({
   setShowEnvelope: (showEnvelope) => set({ showEnvelope }),
   stepMesh: null,
   setStepMesh: (stepMesh) => set({ stepMesh }),
+  flatSpace: false,
+  setFlatSpace: (flatSpace) => set({ flatSpace }),
   designsHidden: null,
   setDesignsHidden: (designsHidden) => set({ designsHidden }),
   roadThrough: null,

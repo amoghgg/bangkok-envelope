@@ -35,3 +35,12 @@ e2e/design.mjs (the banner check); no app code differs. Verified by a full local
 (docs/evidence/local-ci-58548f2.log, 16:17 to 16:30); the 911-item snapshot is byte-identical to the baseline.
 Earlier logs kept: local-ci-8da61a8 (road.mjs timing), local-ci-c41c663 (passed), local-ci-b7294a3 (design.mjs
 banner text), local-ci-58548f2-run1-timeout (one test timed out while the snapshot ran at the same time).
+
+## 4 Dec, 16:45: N1 format and the tightened narration test (3949020)
+
+Amogh first ruled the walkthrough's plot-and-FAR sum as a whole number rounded down ("1,497.35 m² × FAR 8 =
+11,978 m²"). That conflicts with narration-sums-5.test.ts at 3949020: the printed product must be within half a
+unit of both area × FAR and the engine's figure, and 11,978 is 0.8 and 0.83 away. The test was not edited. Amogh
+chose instead: the plot area to 3 decimals and the engine's product to 2 ("1,497.354 m² × FAR 8 = 11,978.83 m²"),
+which passes 3949020 unedited on every example. The open-issues list (and the banner count) is L2 and W2, in the
+sentences of final-5.md.

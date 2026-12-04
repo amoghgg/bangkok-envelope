@@ -5,9 +5,9 @@ html, body { margin: 0; height: 100%; background: #161512; color: #141210; font-
 .proto .pmap { position: absolute; inset: 0; }
 .glass { background: rgba(250, 249, 246, .96); border: 1px solid #DAD6CE; border-radius: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 10px 34px rgba(0, 0, 0, .16); color: #141210; box-sizing: border-box; }
 
-#intro { position: absolute; left: 0; top: 0; padding: 56px 64px; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; transition: opacity .6s; color: #FEFEFE; text-shadow: 0 2px 24px rgba(0, 0, 0, .6); z-index: 2; }
+#intro { position: absolute; left: 0; right: 0; top: 0; padding: 48px 32px 0; display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center; transition: opacity .6s; color: #FEFEFE; text-shadow: 0 2px 24px rgba(0, 0, 0, .6); z-index: 2; }
 #intro b { font: 400 13px 'IBM Plex Mono', monospace; letter-spacing: .04em; color: #95D7A2; }
-#intro h1 { margin: 0; font: 500 58px/1.05 Newsreader, Georgia, serif; letter-spacing: -.01em; max-width: 13ch; }
+#intro h1 { margin: 0; font: 500 52px/1.05 Newsreader, Georgia, serif; letter-spacing: -.01em; max-width: 20ch; }
 #intro p { margin: 0; font-size: 18px; line-height: 1.5; max-width: 36ch; color: #E4E3DB; font-weight: 300; }
 #go { min-height: 48px; padding: 0 22px; border: 0; border-radius: 8px; background: #004E23; color: #FEFEFE; font: 500 16px Inter, system-ui, sans-serif; cursor: pointer; text-shadow: none; }
 
@@ -15,6 +15,7 @@ html, body { margin: 0; height: 100%; background: #161512; color: #141210; font-
 #capT { font: 400 12px 'IBM Plex Mono', monospace; color: #1E7F3A; letter-spacing: .02em; }
 #capS { font: 500 26px/1.25 Newsreader, Georgia, serif; color: #141210; margin-top: 4px; }
 #capX { font-size: 15px; line-height: 1.55; color: #525150; margin-top: 6px; max-width: 54ch; }
+#capX.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 #capX:empty { display: none; }
 #capX.msg { color: #8A1C12; }
 
@@ -102,3 +103,12 @@ html, body { margin: 0; height: 100%; background: #161512; color: #141210; font-
 #strip > * { position: static; transform: none; left: auto; right: auto; bottom: auto; pointer-events: auto; }
 #strip:empty { display: none; }
 button#note { cursor: pointer; }
+
+/* The key on the 3D view and the limit line (4 Dec, 16:10). */
+.map-key { position: absolute; left: 16px; top: 92px; z-index: 4; padding: 8px 12px; font-size: 13px; line-height: 1.5; color: #141210; display: grid; gap: 2px; max-width: 330px; }
+.map-key .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.map-key .sw-g { background: rgba(46, 160, 67, .45); border: 1px solid #1E7F3A; }
+.map-key .sw-b { background: #5B7DB1; border: 1px solid #3A5A8C; }
+.vd-limit { border-top: 1px solid #DAD6CE; margin-top: 10px; padding-top: 10px; font-size: 14px; line-height: 1.5; color: #141210; }
+.vd-limit b { display: block; font: 400 12px 'IBM Plex Mono', monospace; color: #1E7F3A; margin-bottom: 2px; }
+.map-key .key-help { color: #5E5B56; font-size: 12px; margin-top: 2px; }

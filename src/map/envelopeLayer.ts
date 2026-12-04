@@ -28,6 +28,8 @@ export interface Scene {
   showSpace: boolean
   /** bangkok3.html: the space at 0.55 while the rules play, 0.2 around the finished building. */
   strong?: boolean
+  /** Views from above: only the outlines, flat on the ground (4 Dec, 18:45). */
+  flat?: boolean
   floorHeight: number
   /** The design's top floor ring (local metres), its top and the overrun height above it. */
   overrun?: { ring: [number, number][]; z0: number; z1: number; design: 'A' | 'B' } | null
@@ -93,7 +95,12 @@ export function createEnvelopeOverlay(map: MlMap): EnvelopeOverlay {
       if (!s.origin) { overlay.setProps({ layers: [] }); return }
       const common = { coordinateSystem: COORDINATE_SYSTEM.METER_OFFSETS, coordinateOrigin: [s.origin[0], s.origin[1], 0] as P3 }
       const layers = []
-      if (s.mesh && s.showSpace && s.mesh.indices.length > 0) {
+      if (s.flat) {
+        if (s.mesh && s.showSpace && s.mesh.indices.length > 0) layers.push(new LineLayer<{ a: P3; b: P3 }>({
+          id: 'allowed-space-flat', ...common, data: edges(s.mesh).map((d) => ({ a: [d.a[0], d.a[1], 0.05] as P3, b: [d.b[0], d.b[1], 0.05] as P3 })),
+          getSourcePosition: (d) => d.a, getTargetPosition: (d) => d.b, getColor: [0x1e, 0x7f, 0x3a, 230], getWidth: 2,
+        }))
+      } else if (s.mesh && s.showSpace && s.mesh.indices.length > 0) {
         const tris = triangles(s.mesh)
         const al = COLORS.allowed
         layers.push(
