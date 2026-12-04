@@ -7,6 +7,7 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from '../state/store'
 import { planGeometry, planSvg, coordinatesCsv, coordinatesGeoJSON } from './layoutPlan'
+import { wrapValue } from './ux3'
 import { createPortal } from 'react-dom'
 import type { AppState } from '../state/store'
 import { sideLabel } from '../state/store'
@@ -68,14 +69,25 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** The JPG: the plan beside the title, inputs and figures, on one landscape page (1600 × 1000). */
 async function saveJpg(data: SheetData, plan: string, name: string) {
   const W = 1600, H = 1000, font = 'Inter, Arial, sans-serif'
-  const rows = [...data.inputs, ['', ''] as [string, string], ...data.figures]
-  const text = rows.map(([k, v], i) => k ? `<text x="1000" y="${200 + i * 40}" font-family="${font}" font-size="22" fill="#525150">${esc(k)}</text><text x="1540" y="${200 + i * 40}" text-anchor="end" font-family="Menlo, monospace" font-size="21" fill="#1C1B1A">${esc(v)}</text>` : '').join('')
+  // Label left, value right; a long value (the road) goes on its own lines under its label (4 Dec 21:40: it ran
+  // over the labels).
+  let y = 200
+  const rows: string[] = []
+  for (const row of [...data.inputs, null, ...data.figures]) {
+    if (!row) { y += 24; continue }
+    const [k, v] = row
+    rows.push(`<text x="1000" y="${y}" font-family="${font}" font-size="22" fill="#525150">${esc(k)}</text>`)
+    if (v.length <= 22) rows.push(`<text x="1540" y="${y}" text-anchor="end" font-family="${font}" font-size="22" fill="#1C1B1A">${esc(v)}</text>`)
+    else for (const l of wrapValue(v, 40)) { y += 30; rows.push(`<text x="1000" y="${y}" font-family="${font}" font-size="21" fill="#1C1B1A">${esc(l)}</text>`) }
+    y += 40
+  }
+  const text = rows.join('')
   const inner = plan.replace(/^<svg [^>]*>/, '').replace(/<\/svg>$/, '')
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#FEFEFE"/>`
     + `<text x="60" y="86" font-family="Georgia, serif" font-size="44" fill="#1C1B1A">${esc(data.title)}</text>`
     + `<text x="60" y="126" font-family="${font}" font-size="22" fill="#525150">${esc([data.street, new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · '))}</text>`
     + `<svg x="40" y="160" width="900" height="780" viewBox="0 0 320 300">${inner}</svg>${text}`
-    + `<text x="1000" y="${200 + rows.length * 40 + 30}" font-family="${font}" font-size="20" font-weight="600" fill="#1C1B1A">${esc(data.verdict)}</text>`
+    + `<text x="1000" y="${y + 20}" font-family="${font}" font-size="20" font-weight="600" fill="#1C1B1A">${esc(data.verdict)}</text>`
     + `<text x="60" y="970" font-family="${font}" font-size="18" fill="#525150">${esc(SCOPE_LINE)}</text></svg>`
   const img = new Image()
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)

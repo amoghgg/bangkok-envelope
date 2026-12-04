@@ -132,7 +132,7 @@ export function createEnvelopeOverlay(map: MlMap): EnvelopeOverlay {
       if (s.labels.length) {
         layers.push(new TextLayer<SceneLabel>({
           id: 'labels', ...common, data: s.labels, getPosition: (d) => d.at, getText: (d) => d.text, getPixelOffset: (d) => d.offset ?? [0, 0],
-          getSize: 12, getColor: [22, 24, 29, 255], fontFamily: 'IBM Plex Sans, system-ui, sans-serif', fontWeight: 500,
+          getSize: 12, getColor: [22, 24, 29, 255], fontFamily: 'Inter, system-ui, sans-serif', fontWeight: 500,
           background: true, getBackgroundColor: [255, 255, 255, 235], backgroundPadding: [5, 2],
           getTextAnchor: 'middle', getAlignmentBaseline: 'center', characterSet: 'auto',
         }))

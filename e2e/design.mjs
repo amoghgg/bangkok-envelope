@@ -1,5 +1,5 @@
 // bangkok3.html (4 Dec): the page has Amogh's prototype layout at 1366 x 768. Full-screen map, no left panel
-// or header; the intro over the globe; the drawing tutorial top left; after a result the panel top right
+// or header; the intro over the globe; the drawing tutorial bottom left; after a result the panel top right
 // (360 px, seven rows with an i each, options, verdict), the toolbar top left, the caption bottom left and
 // the review note bottom centre.
 import { chromium } from 'playwright'
@@ -37,7 +37,7 @@ await page.waitForSelector('[data-tut]', { timeout: 8000 }).catch(() => {})
 const tut = page.locator('[data-tut]')
 ok(await tut.count() === 1 && /How to draw a plot/.test(await tut.innerText()), 'drawing tutorial card: "How to draw a plot"')
 if (await tut.count()) {
-  const b = await tut.boundingBox(); ok(Math.round(b.x) === 16 && Math.round(b.y) === 76 && Math.round(b.width) === 340, 'tutorial top left, 340 px', JSON.stringify(b))
+  const b = await tut.boundingBox(); ok(Math.round(b.x) === 16 && Math.abs(b.y + b.height - (768 - 36)) <= 1 && Math.round(b.width) === 380 && (await page.locator('[data-cap]').count()) === 0, 'tutorial is the bottom-left card, alone (4 Dec 21:40)', JSON.stringify(b))
   await page.getByRole('button', { name: 'Got it' }).click()
 }
 ok(/Draw the plot|click each corner/i.test(await page.locator('[data-cap]').innerText().catch(() => '')), 'drawing caption in the caption card')

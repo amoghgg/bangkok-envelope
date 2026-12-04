@@ -6,7 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useStore, sideLabel, type AppState } from '../state/store'
 import { camera } from '../map/MapView'
 import { quietly } from '../state/history'
-import { useUi, Warn } from './Proto'
+import { useUi } from './Proto'
 import { QUICK_WIDTHS, stepWidth, roadCardNeeded, defaultFrontEdge, tenMetreLine, roadCardCanConfirm, widthProblem, flatProblem, WIDTH_MIN, WIDTH_MAX, FLAT_MIN, FLAT_MAX } from './roadCardLogic'
 
 const fmt = (w: number) => w.toFixed(2)
@@ -105,14 +105,12 @@ function RoadCaption({ width, side, fromMap }: { width: number | null; side: str
 }
 
 /** Outside ย.10: a fixed amber notice on the map. The outline drawn is approximate (third-party, no licence). */
-export function ZoneNotice() {
-  const note = useStore((x) => x.zoneNote)
-  if (!note) return null
+export function ZoneBody({ note }: { note: string }) {
   return (
-    <Warn>
+    <>
       <p>{note}</p>
       <div className="actions"><button type="button" className="tb" onClick={() => camera.demoArea()}>Go to the covered area</button></div>
       <p style={{ fontSize: 12, color: '#5E5B56', marginTop: 6 }}>The dashed line is zone ย.10, approximate: traced from a third-party extraction of the 2013 Bangkok city plan, not an official BMA boundary.</p>
-    </Warn>
+    </>
   )
 }

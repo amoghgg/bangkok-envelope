@@ -13,8 +13,12 @@ import { UndoRedo } from './ui/UndoRedo'
 import { LinkSync } from './ui/LinkSync'
 import { IntroGlobe } from './map/IntroGlobe'
 import { introMode } from './ui/intro'
+import { warningToShow, startsFresh, navType } from './ui/ux3'
+import { LeaveGuard } from './ui/LeaveGuard'
+// A refresh starts clean at the draw guide: no saved plot, no opening (Amogh, 4 Dec 21:40).
+const FRESH = startsFresh(navType())
 import { DrawTutorial } from './ui/DrawingUi'
-import { RoadCard, ZoneNotice } from './ui/RoadCard'
+import { RoadCard, ZoneBody } from './ui/RoadCard'
 import { BuildPlayer } from './ui/BuildPlayer'
 import { roadCardNeeded } from './ui/roadCardLogic'
 import { Caption, DrawingCaption, DrawTools, Levels, MapKey, NeighbourLegend, Panel, TopBar, Warn, resultCap, useUi } from './ui/Proto'
@@ -41,7 +45,7 @@ export default function App() {
   const unitsEntered = useStore((s) => s.units)
   const [noWebgl] = useState(() => webglNote())
   // Design step 1: the globe opening, unless a link opens a plot or the reader prefers reduced motion.
-  const [intro, setIntro] = useState(() => !noWebgl && introMode({ hash: location.hash, reducedMotion: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches }) === 'play')
+  const [intro, setIntro] = useState(() => !noWebgl && !FRESH && introMode({ hash: location.hash, reducedMotion: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches }) === 'play')
 
   useEffect(() => connectEngine(), [])
 
@@ -109,6 +113,9 @@ export default function App() {
   // Only system problems (no WebGL, the map or the engine failing) stand as an amber warning; a plot with no
   // design is a result, said in the caption card with what to do next.
   const alert = noWebgl || message || null
+  const zoneNote = useStore((s) => s.zoneNote)
+  const [closedWarns, setClosedWarns] = useState<Set<string>>(() => new Set())
+  const warn = warningToShow({ zone: zoneNote, road: roadThroughNote, alert: alert ? String(alert) : null }, closedWarns)
   const noDesign = !!output && !!plotRing && output.designs.length === 0 && !roadOpen && !drawing && drawReady
   // The result's caption, whenever a result stands on its own (no road card, build or drawing in front of it).
   const shownDesign = useStore((s) => s.shownDesign)
@@ -185,13 +192,15 @@ export default function App() {
             : <div id="note" role="status">{bannerText(BANNER, __BUILD_COMMIT__.slice(0, 7))}</div>)}
           <NeighbourLegend />
         </div>
-        <ZoneNotice />
-        {alert && <Warn><p>{pretty(alert)}</p></Warn>}
-        {roadThroughNote && !alert && (
-          <Warn><p>{roadThroughNote}</p><div className="actions"><button type="button" className="tb" onClick={() => useStore.getState().confirmRoadThroughNotPublic()}>Not a public road</button></div></Warn>
-        )}
+        {/* One warning at a time (4 Dec 21:40: they stacked), each closable. */}
+        {warn && <Warn onClose={() => setClosedWarns(new Set(closedWarns).add(warn.key))}>
+          {warn.kind === 'zone' ? <ZoneBody note={zoneNote!} />
+            : warn.kind === 'road' ? <><p>{roadThroughNote}</p><div className="actions"><button type="button" className="tb" onClick={() => useStore.getState().confirmRoadThroughNotPublic()}>Not a public road</button></div></>
+            : <p>{pretty(alert!)}</p>}
+        </Warn>}
+        <LeaveGuard />
         <BuildPlayer offer={buildOffer} onDone={() => {}} onOpen={setBuildOpen} onRoad={() => setRoadForced(true)} />
-        {!buildOpen && !details && (noDesign ? (
+        {!tutorial && !buildOpen && !details && (noDesign ? (
           <Caption>
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
               <button type="button" className="go2" onClick={startNewPlot}><span>Redraw the plot</span></button>

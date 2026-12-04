@@ -315,11 +315,12 @@ export function Levels() {
 }
 
 /** The amber warning, top centre. */
-export function Warn({ children }: { children: React.ReactNode }) {
+export function Warn({ children, onClose }: { children: React.ReactNode; onClose?: () => void }) {
   return (
     <div id="warn" role="alert" data-zone-notice>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A5A00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', marginTop: 1 }} aria-hidden="true"><path d="M12 3 2 20h20L12 3Z" /><path d="M12 10v5M12 18h.01" /></svg>
       <div>{children}</div>
+      {onClose && <button type="button" className="warn-x" aria-label="Close this warning" onClick={onClose}>×</button>}
     </div>
   )
 }

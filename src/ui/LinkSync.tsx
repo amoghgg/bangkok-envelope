@@ -1,5 +1,5 @@
 // Pillar 3, item 4: opens a link's inputs (#v1=...) on load. Clean address bar (Amogh, 4 Dec): while the reader works
-// the inputs are kept in sessionStorage (a reload reopens them), not in the address; Copy link gives the full link.
+// the inputs are not kept in the address; Copy link gives the full link. A reload starts clean (4 Dec 21:40).
 // What is and is not in the link: src/state/link.ts (answers about mapped roads are given again).
 import { useEffect, useRef, useState } from 'react'
 import type { DrawControl } from '../map/draw'
@@ -43,9 +43,9 @@ export function LinkSync({ draw, onExample }: { draw: DrawControl | null; onExam
       if (d.ok) { setNote(null); applyState(d.state, draw, (id) => ex.current(id)); return }
       if (d.reason !== 'empty') setNote(`The link could not be opened: ${d.reason}. ${first ? 'The first example is shown instead.' : 'Nothing was changed.'}`)
     }
-    const sessionStorage = session() ?? { getItem: () => null, setItem: () => {} }
     const clean = () => { if (location.hash) history.replaceState(history.state, '', `${location.pathname}${location.search}`) }
-    open(location.hash || sessionStorage.getItem(SESSION_KEY) || '', true)
+    // A refresh starts clean (Amogh, 4 Dec 21:40): only a shared link (#v1=...) opens a plot; nothing is kept.
+    open(location.hash, true)
     clean()
     const onHash = () => {
       if (!location.hash) return
@@ -54,21 +54,8 @@ export function LinkSync({ draw, onExample }: { draw: DrawControl | null; onExam
     }
     window.addEventListener('hashchange', onHash)
 
-    // Keep the session up to date with the inputs, for a reload (the address stays clean).
-    let t = 0
-    const write = () => {
-      t = 0
-      const s = linkStateOf(useStore.getState())
-      const h = s ? encodeLink(s) : ''
-      sessionStorage.setItem(SESSION_KEY, h)
-    }
-    write()
-    const unsub = useStore.subscribe((s, p) => {
-      if (s.plotRing === p.plotRing && s.frontEdge === p.frontEdge && s.frontWidth === p.frontWidth && s.use === p.use &&
-          s.avgFlatSize === p.avgFlatSize && s.floorHeight === p.floorHeight && s.overrun === p.overrun && s.sideRoads === p.sideRoads && s.widthToConfirm === p.widthToConfirm) return
-      if (!t) t = window.setTimeout(write, 250)
-    })
-    return () => { window.removeEventListener('hashchange', onHash); unsub(); if (t) clearTimeout(t) }
+    session()?.removeItem(SESSION_KEY)
+    return () => { window.removeEventListener('hashchange', onHash) }
   }, [draw])
 
   if (!note) return null
