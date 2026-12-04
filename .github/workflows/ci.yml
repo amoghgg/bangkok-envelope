@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 # The same tests as one `npm run test`, nothing dropped, sampled or skipped, split into parallel jobs (4 Dec):
 #   ui (always):      typecheck, every test file that reads anything outside the engine (scripts/ci-split.sh ui)
-#   browser (always): build, the seven browser tests
+#   browser (always): build, the eight browser tests
 #   engine-unit:      the test files that read only the engine (scripts/ci-split.sh engine)
 #   property (5 jobs): property.test.ts seeds 1..100, ... 401..500 (together the default 500)
 #   limit (3 jobs):    limit.test.ts plots 0..99, 100..199, 200..299 (together the 300)
@@ -91,6 +91,7 @@ jobs:
           node e2e/result.mjs http://localhost:4173
           node e2e/design.mjs http://localhost:4173
           node e2e/routes.mjs http://localhost:4173
+          node e2e/use-toggle.mjs http://localhost:4173
   engine-unit:
     needs: changes
     if: needs.changes.outputs.engine == 'true'

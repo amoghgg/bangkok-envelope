@@ -25,6 +25,9 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
   // The plot moves into the map space beside the card, so every side can be clicked.
   // Once per new plot (never while a corner is dragged), so the camera does not move under the cursor.
   const plotSeq = useStore((x) => x.plotSeq)
+  // Subscribed, so a click shows at once (4 Dec: a one-off getState read left the buttons stale until the road side changed).
+  const use = useStore((x) => x.use)
+  const flat = useStore((x) => x.avgFlatSize)
   const framedFor = useRef(-1)
   useEffect(() => {
     if (!open || !s.plotRing || framedFor.current === plotSeq) return
@@ -42,7 +45,6 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
   }, [open, s.plotRing, s.frontEdge, s.mapRoadEdges])
 
   if (!open) return null
-  const use = useStore.getState().use, flat = useStore.getState().avgFlatSize
   const fromMap = s.frontEdge !== null && s.mapRoadEdges.includes(s.frontEdge) && !!s.mapRoadNames[s.frontEdge]
   const side = s.frontEdge === null ? null : sideLabel(useStore.getState(), s.frontEdge)
   const can = roadCardCanConfirm(s.frontEdge, draft)
@@ -54,6 +56,7 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
       <RoadCaption width={draft} side={side} fromMap={fromMap} />
       <div className="rw-title">The road it faces</div>
       <div className="rw-line">1. Click the side of the plot on the road. 2. Set the road width.</div>
+      {s.frontEdge === null && !(s.mapRoadEdges?.length) && <div className="rw-line" data-no-road><b>No road found next to this plot. Click the side that faces the road and set its width.</b></div>}
       {s.widthToConfirm && s.frontWidth !== null && <div className="rw-line">The plot moved since the width was entered. Is the road still {fmt(s.frontWidth)} m wide?</div>}
       <div className="rw-step">
         <button type="button" className="ic" aria-label="Narrower by half a metre" onClick={() => setW(stepWidth(draft, -1))}>−</button>

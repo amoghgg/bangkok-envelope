@@ -58,6 +58,8 @@ export default function App() {
   }, [drawReady]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [tutorial, setTutorial] = useState(false)
+  // How to draw (4 Dec): reopened from the drawing caption; then Got it only closes it (the drawing goes on).
+  const [tutorialHelp, setTutorialHelp] = useState(false)
   const [details, setDetails] = useState<DetailsSection | null>(null)
   const [roadForced, setRoadForced] = useState(false)
   const [buildOffer, setBuildOffer] = useState(0)
@@ -161,9 +163,9 @@ export default function App() {
               <button type="button" className="tb" onClick={() => setRoadForced(true)}>Change the road</button>
             </div>
           </Caption>
-        ) : <Caption />)}
+        ) : <Caption>{drawing && !tutorial && <div style={{ marginTop: 10 }}><button type="button" className="tb" onClick={() => { setTutorialHelp(true); setTutorial(true) }}>How to draw</button></div>}</Caption>)}
         <RoadCard forced={roadForced} onClose={() => setRoadForced(false)} onConfirm={(w) => { const fresh = !roadForced; useStore.getState().setFrontWidth(w); if (fresh) setBuildOffer((n) => n + 1) }} onRedraw={() => { setRoadForced(false); startNewPlot() }} />
-        {tutorial && <DrawTutorial onDone={() => { setTutorial(false); beginDrawing() }} />}
+        {tutorial && <DrawTutorial onDone={() => { setTutorial(false); if (tutorialHelp) setTutorialHelp(false); else beginDrawing() }} />}
         {!drawReady && <div id="note" role="status">Loading the map…</div>}
         {drawReady && UNDER_REVIEW && <div id="note" role="status">Engine under review: results unverified · build {__BUILD_COMMIT__.slice(0, 7)}</div>}
       </main>
