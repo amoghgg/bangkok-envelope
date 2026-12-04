@@ -70,3 +70,15 @@ The browser smoke test (e2e/smoke.mjs) failed on CI run 47295184443, commit 5150
 the next commits' runs (47297287453, 47298313649, 47299796580) with no change to the code it exercises. Locally it
 failed once in five runs under software WebGL with the CPU slowed 4×, and never at normal speed. The cause is not
 found. The smoke test now prints the page's state when it fails, so the next failure says what the page showed.
+
+## 8. The stuck-plot report: two triggers not tried
+
+Amogh saw a closed plot on the map while the page said "No plot yet" (live 0d2b7f2; AI-MISSES 55). It was not
+reproduced, and a guard now adopts or clears any such shape (e2e/routes.mjs). Two of his suggested triggers were
+not tried: finishing a plot by double-click, and scroll-zooming far in while drawing.
+
+## 9. Undo and redo after a drag (the reviewer's U1 and U2, open)
+
+After a drag, Undo does not bring the plot back (it stays a few metres away), and Redo is not available after
+Undo (verdict-4, browser-4.md on review-findings-4). The buttons are hidden in the current design, but Ctrl/Cmd+Z
+and Ctrl/Cmd+Y still work. No commit has fixed either. Method and limits lists both among the open issues.

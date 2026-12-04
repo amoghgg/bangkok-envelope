@@ -4,6 +4,8 @@ Newest first. Each item: what, the options, the recommendation, and what was don
 
 ## 7. Parking view: bay size is not in the rule file (4 Dec, 07:45)
 
+> **Ruling (4 Dec, 14:37):** stays a labelled design assumption; nothing is drawn.
+
 Design step 5 asks the parking i to show true-size cars in bays, square to the road side, with the engine's
 exact count level by level. The engine has a count and one assumed figure, 28 m2 a space including aisles
 (rules.json `parkingAreaPerSpace`, ASSUMED). It has no bay or aisle size, and where parking goes is not
@@ -17,6 +19,8 @@ modelled (the design card already says so). Drawing bays needs a size the engine
 - **Meanwhile:** the parking i explains, like every other row. Nothing drawn.
 
 ## 6. Satellite view: which imagery (4 Dec, 07:45)
+
+> **Answered (4 Dec):** Esri World Imagery, with its credit (live).
 
 Design step 5 asks for a satellite or plan toggle that hides any existing building on the plot. The only
 imagery checked so far whose licence allows this use is EOX Sentinel-2 cloudless 2016 (CC BY 4.0, used by the
@@ -53,6 +57,8 @@ step list) until the file arrives.
 - **Recommendation:** (a) when you are back; meanwhile (b).
 
 ## 3. Reviewer L2 needs an engine change (4 Dec, 05:45)
+
+> **Ruling (4 Dec, 14:37):** not today; in FUTURE-WORK.
 
 The reviewer's test `src/engine/__tests__/adversarial/limit-sentence-4.test.ts` (L2) checks the engine's
 `limit.keys`. When no rule alone grows Design A by more than 1% and no pair helps by more than 1% together,
@@ -92,6 +98,8 @@ differs by less than the thresholds (2 floors, or 10% planted ground or plate).
 - **Recommendation:** yes.
 
 ## 1. Rounding change waits for the reviewer (4 Dec, 03:54)
+
+> **Ruling (4 Dec, 14:37):** not today; in FUTURE-WORK.
 
 One formatter (ruling, option 1) is built and tested in worktree branch `rounding`. The reviewer's
 `live-vs-engine.test.ts` pins the old round-down figures; request 2 in docs/review-requests.md. Merges, with

@@ -57,3 +57,15 @@ and the search is repeated for the allowed space and for each rule relaxed for t
 
 Each row in All checks shows its status, measured and required values; the clause appears only when the row is
 opened. Wanted: the clause as a small tag on the row itself. Not started before the 14:45 push.
+
+## The rounding change (WAITING 1; ruling 4 Dec: not today)
+
+One formatter for every floor-area figure, so the headline and the check rows show the same number (the reviewer's
+W2: 19,202 against 19,203 m² on Soi 35 at 12 m). Built and tested on branch `rounding`; it waits for the reviewer
+to update `live-vs-engine.test.ts`, which pins the old round-down figures (docs/review-requests.md, request 2).
+
+## L2: the limit sentence when nothing limits Design A by more than 1% (WAITING 3; ruling 4 Dec: not today)
+
+When no rule alone, and no pair, grows Design A by more than 1%, `limitByRelaxation` falls back to the first two
+effects, which can have no effect at all, and the sentence names them. Needs an engine change; the reviewer's
+`limit-sentence-4.test.ts` (L2) is the test.
