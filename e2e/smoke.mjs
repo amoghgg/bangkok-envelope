@@ -30,6 +30,8 @@ try {
   const rows = await page.locator('[data-panel] .row .v').allInnerTexts()
   if (rows.length !== 7 || rows.some((v) => !v)) problems.push(`panel rows missing (${rows.length})`)
   if (!/m²/.test(rows[4] ?? '')) problems.push(`floor area row is empty ("${rows[4]}")`)
+  // When the result is missing, say what the page was showing (CI has no screen to look at).
+  if (problems.length) problems.push(`page state: ${JSON.stringify(await page.evaluate(() => { const s = window.__store.getState(); return { drawing: window.__drawing.active(), plot: !!s.plotRing, width: s.frontWidth, output: !!s.output, designs: s.output?.designs.length, hidden: s.designsHidden, message: s.message, cap: document.querySelector('[data-cap]')?.textContent?.slice(0, 80), tutorial: !!document.querySelector('[data-tut]'), road: !!document.querySelector('#rw'), panel: document.querySelector('#panel')?.className, bar: !!document.querySelector('[data-bar]'), build: !!document.querySelector('[data-build-card]'), intro: !!document.querySelector('[data-intro]') } }))}`)
   if (await page.locator('#warn').count()) problems.push(`the opening example shows a warning: ${(await page.locator('#warn').innerText()).slice(0, 120)}`)
   // Ruling (3 Dec): Soi 39 flags the road along its second side (Soi Phrom Sak); it is drawn dashed on the map.
   await page.evaluate(() => window.__preset('soi39-alongside'))
