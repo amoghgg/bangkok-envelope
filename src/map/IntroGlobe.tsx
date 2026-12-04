@@ -30,6 +30,13 @@ function style(): StyleSpecification {
 
 type Phase = 'globe' | 'descent' | 'fading'
 
+/** The opening globe's frame: radius min(0.45 × width, height − 360 px, so the headline stays clear), its centre on
+ *  the bottom edge (padding pushes the map's centre down), so only the top half shows. */
+export function globeFrame(w: number, h: number): { zoom: number; padding: { top: number; bottom: number; left: number; right: number }; radius: number } {
+  const radius = Math.max(200, Math.min(0.45 * w, h - 360))
+  return { radius, zoom: Math.log2((2 * Math.PI * radius) / 512), padding: { top: Math.round(h * 0.98), bottom: 0, left: 0, right: 0 } }
+}
+
 export function IntroGlobe({ onDone }: { onDone: () => void }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
@@ -85,7 +92,7 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
       // The street stop lands over the plan map's view at a zoom the satellite imagery can still show; the
       // cross-fade then zooms the rest of the way into the plan map.
       const view = last ? camera.view() : null
-      const opts: maplibregl.FlyToOptions = { center: view?.center ?? s.center, zoom: s.zoom, pitch: s.pitch, bearing: s.bearing, essential: true, curve: i === 0 ? 1.6 : 1.3 }
+      const opts: maplibregl.FlyToOptions = { center: view?.center ?? s.center, zoom: s.zoom, pitch: s.pitch, bearing: s.bearing, padding: { top: 0, bottom: 0, left: 0, right: 0 }, essential: true, curve: i === 0 ? 1.6 : 1.3 }
       const d = step.fly / speed.current
       m.flyTo({ ...opts, duration: d })
       flight.current = { end: performance.now() + d, opts }
@@ -109,6 +116,11 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
     if (!el.current) return
     const m = new maplibregl.Map({ container: el.current, style: style(), center: [78, 16], zoom: 1.55, attributionControl: false, interactive: true, dragRotate: false, pitchWithRotate: false, fadeDuration: 0 })
     map.current = m
+    // Opening (Amogh, 4 Dec 16:10): a large globe in the lower half, only its top half above the bottom edge.
+    const place = () => { const g = globeFrame(m.getContainer().clientWidth, m.getContainer().clientHeight); m.jumpTo({ zoom: g.zoom, padding: g.padding }) }
+    place()
+    const onResize = () => { if (!started.current) place() }
+    window.addEventListener('resize', onResize)
     const credit = new maplibregl.AttributionControl({ compact: true })
     m.addControl(credit, 'bottom-right')
     // Credits collapsed by default.
@@ -130,7 +142,7 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
       const p = m.project(BANGKOK), d = Math.hypot(p.x - e.point.x, p.y - e.point.y)
       if (d < 40) start()
     })
-    return () => { cancelAnimationFrame(raf); for (const t of timers.current) clearTimeout(t); m.remove(); map.current = null }
+    return () => { window.removeEventListener('resize', onResize); cancelAnimationFrame(raf); for (const t of timers.current) clearTimeout(t); m.remove(); map.current = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -147,8 +159,8 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
     <div className={`intro${fading ? ' fading' : ''}`} data-intro={phase} aria-label="Opening: a globe descending to Bangkok">
       <div ref={el} className="intro-map" />
       {phase === 'globe' && (
-        <div id="intro" role="dialog" aria-label="Bangkok Envelope">
-          <b>Bangkok Envelope · 1.0</b>
+        <div id="intro" role="dialog" aria-label="Buildable Bangkok">
+          <b>Buildable Bangkok · 1.0</b>
           <h1>What can be built on a plot, and why.</h1>
           <p>Draw a plot on the map. The building rules are applied in front of you, one at a time.</p>
           <button id="go" type="button" onClick={start} autoFocus>Start in Bangkok</button>

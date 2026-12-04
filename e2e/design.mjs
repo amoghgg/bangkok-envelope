@@ -14,7 +14,7 @@ await page.goto(`${BASE}/?debug`, { waitUntil: 'load', timeout: 60000 })
 try {
   await page.waitForSelector('[data-intro]', { timeout: 15000 })
   const intro = await page.locator('[data-intro]').innerText()
-  ok(/What can be built on a plot, and why\./.test(intro) && /Bangkok Envelope · 1\.0/.test(intro), 'intro: the prototype title and line')
+  ok(/What can be built on a plot, and why\./.test(intro) && /Buildable Bangkok · 1\.0/.test(intro), 'intro: the prototype title and line')
   await page.getByRole('button', { name: 'Start in Bangkok' }).click()
   await page.waitForTimeout(1500)
   ok(/Stop 1 of 3/.test(await page.locator('[data-cap]').innerText().catch(() => '')), 'tour: "Stop 1 of 3" in the caption card')

@@ -1,4 +1,4 @@
-# Bangkok Envelope
+# Buildable Bangkok
 
 **Live:** https://assignment.amoghbajpai.com
 

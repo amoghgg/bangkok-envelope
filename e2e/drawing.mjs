@@ -103,7 +103,7 @@ for (const Z of ZOOMS) {
   await ctx.close()
 }
 
-// The tutorial card blocks drawing until it is dismissed (first time only).
+// The tutorial card blocks drawing until it is dismissed; it shows every time drawing starts (4 Dec, 16:10).
 {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   const page = await ctx.newPage()
@@ -119,8 +119,11 @@ for (const Z of ZOOMS) {
   await page.waitForTimeout(300)
   await page.keyboard.press('Escape'); await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'New plot', exact: true }).click().catch(() => {})
-  await page.waitForFunction(() => window.__drawing.active(), null, { timeout: 4000 }).catch(() => {}) // flattens first from 3D (4 Dec)
-  check('second time: no tutorial card', (await card.count()) === 0 && (await page.evaluate(() => window.__drawing.active())))
+  await page.waitForSelector('[data-tut]', { timeout: 4000 }).catch(() => {})
+  check('second time: the tutorial card shows again', (await card.count()) > 0)
+  if (await got.count()) await got.click()
+  await page.waitForFunction(() => window.__drawing.active(), null, { timeout: 4000 }).catch(() => {}) // flattens first from 3D
+  check('second time: Got it starts drawing', (await card.count()) === 0 && (await page.evaluate(() => window.__drawing.active())))
   await ctx.close()
 }
 

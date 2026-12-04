@@ -21,11 +21,10 @@ describe('building type: one click, either way, any number of times', () => {
   })
 })
 
-describe('How to draw reopens the tutorial at any time; first visit unchanged', () => {
+describe('How to draw reopens the tutorial at any time', () => {
   it('a How to draw button on the drawing caption', () => {
     const a = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8')
     expect(a).toMatch(/>How to draw<\/button>/)
-    expect(a).toMatch(/if \(tutorialSeen\(\)\) beginDrawing\(\)/)
   })
 })
 
