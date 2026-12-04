@@ -9,9 +9,9 @@ import { camera } from '../map/MapView'
 import { toLngLat } from '../state/localFrame'
 import { ledger } from '../rules/schema'
 import { displayRuleName } from '../engine/display'
-import { gloss, pretty, verdictText } from './text'
+import { pretty, verdictText } from './text'
 import { buildNarration, type BuildStep } from './buildNarration'
-import { PANEL_ROWS, panelValues, optionLabel, f2, whole } from './panelLogic'
+import { PANEL_ROWS, panelValues, optionLabel, f2, whole, parkingCap } from './panelLogic'
 import type { EngineOutput } from '../state/engineClient'
 import { MISSING_ROADS_NOTE } from './RoadWarnings'
 
@@ -165,7 +165,7 @@ export function Panel({ hidden }: { hidden: boolean }) {
     if (k === 6) {
       camera.look('close')
       const c = check('PARK-BMA')
-      useUi.getState().setCap({ t: 'How many cars come with it?', s: values[6], x: `${c ? gloss(pretty(c.label)) : ''}${c?.status === 'manual' ? ' This reading of the rule is assumed, so a person should confirm it.' : ''}` })
+      useUi.getState().setCap(parkingCap(c))
     }
     timers.current.push(window.setTimeout(() => { cancel(); camera.home(1600); useUi.getState().setCap(resultCap(design, output.designs.length)) }, reduced() ? hold : hold))
   }

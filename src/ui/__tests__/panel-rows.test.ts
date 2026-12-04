@@ -4,7 +4,7 @@ import { compute } from '../../engine/engine'
 import { PRESETS } from '../../state/presets'
 import { useStore, buildInput } from '../../state/store'
 import { edgeNearest } from '../../state/presets'
-import { PANEL_ROWS, panelValues, optionLabel } from '../panelLogic'
+import { PANEL_ROWS, panelValues, optionLabel, noDesignCap, parkingCap } from '../panelLogic'
 
 function designOf(id: string) {
   const p = PRESETS.find((x) => x.id === id)!
@@ -26,5 +26,19 @@ describe('panel rows (prototype)', () => {
   it('Soi 35, 12 m road: a large building', () => {
     const [A] = designOf('soi35-12')
     expect(panelValues(A)).toEqual(['1.20', '6.00', '63.00', 'high-rise allowed', '19,202 m²', '1,440 m²', '130 spaces'])
+  })
+})
+
+describe('client wording (4 Dec): no design, and the parking i', () => {
+  it('a plot with no design gets a result caption, not an alarm: what happened and what to try', () => {
+    const c = noDesignCap('After the road setback and the boundary distances nothing buildable is left. Draw a larger or wider plot.')
+    expect(c.t).toBe('Result · No building fits')
+    expect(c.s).toBe('nothing can be placed on this plot as drawn')
+    expect(c.x).toMatch(/^After the road setback/)
+  })
+  it('the parking i: provided and required, in one short line, and whether a person must confirm it', () => {
+    const [A] = designOf('soi35-8')
+    const k = (A as { checks: { ruleId: string }[] }).checks.find((x) => x.ruleId === 'PARK-BMA') as never
+    expect(parkingCap(k)).toEqual({ t: 'How many cars come with it?', s: '68 spaces', x: '68 spaces inside the building; the rules ask for at least 68. The reading of the parking rule is assumed, so a person should confirm it.' })
   })
 })

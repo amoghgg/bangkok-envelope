@@ -38,3 +38,20 @@ export function optionLabel(d: Design): string {
   if (/other size class/i.test(g)) return 'The other size class'
   return 'Another design'
 }
+
+export type Caption = { t: string; s: string; x?: string }
+
+/** A plot with no design is a result, said plainly in the caption card (not an alarm). */
+export function noDesignCap(reason: string): Caption {
+  return { t: 'Result · No building fits', s: 'nothing can be placed on this plot as drawn', x: reason }
+}
+
+/** The parking i: provided against required, and whether a person must confirm the reading. */
+export function parkingCap(k: Check | undefined): Caption {
+  const have = num(k?.measured), need = num(k?.limit)
+  return {
+    t: 'How many cars come with it?',
+    s: have === null ? 'not worked out' : `${have} spaces`,
+    x: `${have === null ? 'Parking could not be worked out for this design.' : `${have} spaces inside the building${need === null ? '' : `; the rules ask for at least ${need}`}.`}${k?.status === 'manual' ? ' The reading of the parking rule is assumed, so a person should confirm it.' : ''}`,
+  }
+}

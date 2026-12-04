@@ -18,6 +18,7 @@ import { RoadCard, ZoneNotice } from './ui/RoadCard'
 import { BuildPlayer } from './ui/BuildPlayer'
 import { roadCardNeeded } from './ui/roadCardLogic'
 import { Caption, DrawingCaption, DrawTools, Levels, Panel, TopBar, Warn, resultCap, useUi } from './ui/Proto'
+import { noDesignCap } from './ui/panelLogic'
 import './ui/proto.css'
 
 /** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
@@ -80,14 +81,21 @@ export default function App() {
     return () => clearTimeout(t)
   }, [drawReady, intro]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const site = output && frontWidth !== null ? siteSentence(output, frontWidth, undefined, unitsEntered) : null
+  const err = output ? errorSentence(output, frontWidth ?? 0, unitsEntered) : null
+  // Only system problems (no WebGL, the map or the engine failing) stand as an amber warning; a plot with no
+  // design is a result, said in the caption card with what to do next.
+  const alert = noWebgl || message || null
+  const noDesign = !!output && !!plotRing && output.designs.length === 0 && !roadOpen && !drawing && drawReady
   // The result's caption, whenever a result stands on its own (no road card, build or drawing in front of it).
   const shownDesign = useStore((s) => s.shownDesign)
   useEffect(() => {
+    if (noDesign && output) { useUi.getState().setCap(noDesignCap(pretty(err ?? site ?? 'No design was found for this plot.'))); window.setTimeout(() => camera.home(1400), 80); return }
     if (!resultShown || roadOpen || buildOpen || drawing || !output) return
     const d = output.designs.find((x) => x.id === shownDesign) ?? output.designs[0]
     if (d) useUi.getState().setCap(resultCap(d, output.designs.length))
     // Keyed to the request: the limit arriving later (V3/V4) fills in the same result and must not reset the caption.
-  }, [output?.requestId, resultShown, roadOpen, buildOpen, drawing]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [output?.requestId, resultShown, roadOpen, buildOpen, drawing, noDesign]) // eslint-disable-line react-hooks/exhaustive-deps
   // A plot drawn with no result yet: nothing to show until the road is set.
   useEffect(() => { if (!plotRing && !drawing && !tutorial && !intro && drawReady) useUi.getState().setCap({ t: 'No plot yet', s: 'draw a plot', x: 'Press New plot and click each corner of the land.' }) }, [plotRing, drawing, tutorial, intro, drawReady])
 
@@ -99,9 +107,6 @@ export default function App() {
     else if (!tilted.current) { tilted.current = true; if (!buildOpen) window.setTimeout(() => camera.home(1400), 80) }
   }, [hasResult]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const site = output && frontWidth !== null ? siteSentence(output, frontWidth, undefined, unitsEntered) : null
-  const err = output ? errorSentence(output, frontWidth ?? 0, unitsEntered) : null
-  const alert = noWebgl || message || (output && !output.designs.length && err) || (site && err && err !== site && !output?.footprintNote ? err : null) || null
   const panelOn = !roadOpen && drawReady && !drawing && (buildOpen || resultShown)
 
   return (
@@ -112,7 +117,7 @@ export default function App() {
         <div hidden><UndoRedo draw={drawReady ? drawRef.current : null} /></div>
         <DrawingCaption onPoints={setPoints} />
         {drawing && <DrawTools points={points} onUndo={() => drawRef.current?.undoPoint()} />}
-        {!drawing && !roadOpen && !buildOpen && resultShown && drawReady && <TopBar onRoad={() => setRoadForced(true)} onNewPlot={startNewPlot} />}
+        {!drawing && !roadOpen && !buildOpen && (resultShown || noDesign) && drawReady && <TopBar onRoad={() => setRoadForced(true)} onNewPlot={startNewPlot} />}
         {!drawing && !roadOpen && !plotRing && drawReady && !tutorial && !intro && (
           <div id="tools" className="glass" data-tools><span className="brand">Bangkok Envelope</span><button type="button" className="tb" onClick={startNewPlot}>New plot</button></div>
         )}
@@ -125,7 +130,14 @@ export default function App() {
           <Warn><p>{roadThroughNote}</p><div className="actions"><button type="button" className="tb" onClick={() => useStore.getState().confirmRoadThroughNotPublic()}>Not a public road</button></div></Warn>
         )}
         <BuildPlayer offer={buildOffer} onDone={() => {}} onOpen={setBuildOpen} onRoad={() => setRoadForced(true)} />
-        {!buildOpen && <Caption />}
+        {!buildOpen && (noDesign ? (
+          <Caption>
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <button type="button" className="go2" onClick={startNewPlot}><span>Redraw the plot</span></button>
+              <button type="button" className="tb" onClick={() => setRoadForced(true)}>Change the road</button>
+            </div>
+          </Caption>
+        ) : <Caption />)}
         <RoadCard forced={roadForced} onClose={() => setRoadForced(false)} onConfirm={(w) => { const fresh = !roadForced; useStore.getState().setFrontWidth(w); if (fresh) setBuildOffer((n) => n + 1) }} onRedraw={() => { setRoadForced(false); startNewPlot() }} />
         {tutorial && <DrawTutorial onDone={() => { setTutorial(false); beginDrawing() }} />}
         {!drawReady && <div id="note" role="status">Loading the map…</div>}

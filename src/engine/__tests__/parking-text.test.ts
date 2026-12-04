@@ -17,7 +17,7 @@ describe('parking rule wording', () => {
   })
   it('the parking i shows the engine wording of the rule (bangkok3.html layout, 4 Dec)', () => {
     const ui = readFileSync('src/ui/Proto.tsx', 'utf8')
-    expect(ui).toMatch(/const c = check\('PARK-BMA'\)/)
-    expect(ui).toMatch(/c \? gloss\(pretty\(c\.label\)\)/)
+    // Client wording (4 Dec): provided against required in one line; the rule's own wording stays in the engine label.
+    expect(ui).toMatch(/const c = check\('PARK-BMA'\)\n\s+useUi\.getState\(\)\.setCap\(parkingCap\(c\)\)/)
   })
 })
