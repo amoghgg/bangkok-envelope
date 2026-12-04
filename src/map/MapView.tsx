@@ -2,6 +2,7 @@
 // Layer order (docs/LLD.md section 7): base, ctx-buildings, plot-fill,
 // front-edge, design-floors, then Terra Draw's own layers on top.
 // Agent 7 takes over the 3D layers in src/map/layers.ts.
+import { stepZoom } from './frame'
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MlMap, MapMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -190,10 +191,18 @@ export const camera = {
     mapRef.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 110, bottom: 200, left: leftPx, right: rightPx }, maxZoom: 19, duration: reduce ? 0 : 500 })
   },
   /** bangkok3.html: the result view, the plot centred beside the panel, tilted 60 degrees; `turn` adds bearing slowly. */
+  /** Item 9: during the build steps, the plot fills about a third of the free map area (left of the panel,
+   *  above the caption card). */
+  stepFrame(ms = 1400) {
+    const g = plotGeo(); if (!mapRef || !g) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const c = mapRef.getContainer(), W = c.clientWidth - 392, H = c.clientHeight - 230
+    mapRef.easeTo({ center: g.c, zoom: stepZoom(g.area, W, H, g.c[1]), pitch: 50, padding: { ...mapRef.getPadding(), bottom: 230 }, duration: reduce ? 0 : ms })
+  },
   home(ms = 1400, turn = 0) {
     const g = plotGeo(); if (!mapRef || !g) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    mapRef.easeTo({ center: g.c, zoom: Math.max(17.2, 19.2 - Math.log2(Math.sqrt(g.area) / 30)), pitch: 60, bearing: mapRef.getBearing() + turn, duration: reduce ? 0 : ms })
+    mapRef.easeTo({ center: g.c, zoom: Math.max(17.2, 19.2 - Math.log2(Math.sqrt(g.area) / 30)), pitch: 60, bearing: mapRef.getBearing() + turn, padding: { ...mapRef.getPadding(), bottom: 0 }, duration: reduce ? 0 : ms })
   },
   /** bangkok3.html: where an i looks from: above, from the side, or tilted round the building. */
   look(kind: 'top' | 'side' | 'tilt' | 'close') {

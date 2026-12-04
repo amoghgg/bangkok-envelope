@@ -96,9 +96,13 @@ export function Panel({ hidden, onDetails }: { hidden: boolean; onDetails(s: 'ch
     timers.current = []
     cancelAnimationFrame(raf.current)
     const st = useStore.getState()
-    if (st.stepMesh) st.setStepMesh(null)
-    if (st.designsHidden === 'replay') st.setDesignsHidden(null)
-    if (st.stacking) { st.setStacking(false); camera.floorsUpTo(null) }
+    // While the build plays, the space and the hidden design are the build's (item 7: a result arriving after
+    // "Use this road" must not show the finished design at Step 1).
+    if (!useUi.getState().building) {
+      if (st.stepMesh) st.setStepMesh(null)
+      if (st.designsHidden === 'replay') st.setDesignsHidden(null)
+      if (st.stacking) { st.setStacking(false); camera.floorsUpTo(null) }
+    }
     camera.plotTint(false)
     setActive(null)
   }

@@ -27,6 +27,8 @@ function risen(m: Mesh, t: number): Mesh {
 
 /** The five steps after the first, as the prototype tells them (k = 0..4). */
 const STEPS = 5
+/** Store keys the map fills in on its own (road names read from the tiles): not an edit, so the card stays open. */
+const NOT_EDITS = new Set(['mapRoadEdges', 'mapRoadNames', 'frontWidthFor'])
 
 export function BuildPlayer({ offer, onDone, onOpen, onRoad }: { offer: number; onDone: () => void; onOpen?: (open: boolean) => void; onRoad: () => void }) {
   const output = useStore((s) => s.output)
@@ -73,7 +75,7 @@ export function BuildPlayer({ offer, onDone, onOpen, onRoad }: { offer: number; 
     useUi.getState().setBuilding(true); useUi.getState().setRevealed(0)
     useStore.getState().setDesignsHidden('replay'); useStore.getState().setStepMesh(NOTHING)
     // After the panel's padding is set (setting it stops a camera move in progress).
-    const h = window.setTimeout(() => camera.home(1600), 80)
+    const h = window.setTimeout(() => camera.stepFrame(1600), 80)
     return () => clearTimeout(h)
   }, [offer])
   // An edit (any input changes value) closes the card with nothing replayed; the result stays.
@@ -81,7 +83,7 @@ export function BuildPlayer({ offer, onDone, onOpen, onRoad }: { offer: number; 
     if (!open) return
     return useStore.subscribe((st) => {
       const b = base.current, now = pickInputs(st)
-      if (b && changedKeys(b, now).some((k) => JSON.stringify(b[k as keyof Inputs]) !== JSON.stringify(now[k as keyof Inputs]))) { base.current = null; close(false) }
+      if (b && changedKeys(b, now).some((k) => !NOT_EDITS.has(k as string) && JSON.stringify(b[k as keyof Inputs]) !== JSON.stringify(now[k as keyof Inputs]))) { base.current = null; close(false) }
     })
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => restore(), []) // eslint-disable-line react-hooks/exhaustive-deps

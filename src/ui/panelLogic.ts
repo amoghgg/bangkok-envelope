@@ -52,6 +52,6 @@ export function parkingCap(k: Check | undefined): Caption {
   return {
     t: 'How many cars come with it?',
     s: have === null ? 'not worked out' : `${have} spaces`,
-    x: `${have === null ? 'Parking could not be worked out for this design.' : `${have} spaces inside the building${need === null ? '' : `; the rules ask for at least ${need}`}.`}${k?.status === 'manual' ? ' The reading of the parking rule is assumed, so a person should confirm it.' : ''}`,
+    x: `${have === null ? 'Parking could not be worked out for this design.' : `${have} spaces inside the building.${need === null ? '' : ` The rules ask for at least ${need}.`}`}${k?.status === 'manual' ? ' This reading of the parking rule is assumed. A person should confirm it.' : ''}`,
   }
 }

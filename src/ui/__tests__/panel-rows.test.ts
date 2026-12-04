@@ -39,6 +39,6 @@ describe('client wording (4 Dec): no design, and the parking i', () => {
   it('the parking i: provided and required, in one short line, and whether a person must confirm it', () => {
     const [A] = designOf('soi35-8')
     const k = (A as { checks: { ruleId: string }[] }).checks.find((x) => x.ruleId === 'PARK-BMA') as never
-    expect(parkingCap(k)).toEqual({ t: 'How many cars come with it?', s: '68 spaces', x: '68 spaces inside the building; the rules ask for at least 68. The reading of the parking rule is assumed, so a person should confirm it.' })
+    expect(parkingCap(k)).toEqual({ t: 'How many cars come with it?', s: '68 spaces', x: '68 spaces inside the building. The rules ask for at least 68. This reading of the parking rule is assumed. A person should confirm it.' })
   })
 })

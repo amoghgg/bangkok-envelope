@@ -26,11 +26,13 @@ export interface IntroStop {
 }
 
 const SOI35_CENTRE: [number, number] = [100.57014, 13.73570]
+/** On Soi Sukhumvit 35 itself, at the same latitude (OpenFreeMap's road line: 100.56986 @ 13.73534, 100.56975 @ 13.73627). */
+const SOI35_ROAD: [number, number] = [100.56982, 13.73570]
 
 export const INTRO_STOPS: IntroStop[] = [
   { id: 'city', center: [100.5872, 13.7257], zoom: 10.6, pitch: 0, bearing: 0, title: 'Stop 1 of 3 · The city', headline: 'Bangkok', caption: 'The marked patch is the district this demonstration works in: the Sukhumvit area, in planning zone ย.10. The rules shown later are that zone\'s rules.', outline: true },
   { id: 'district', center: [100.572, 13.737], zoom: 14.6, pitch: 30, bearing: -15, title: 'Stop 2 of 3 · The district', headline: 'Sukhumvit · zone ย.10', caption: 'A dense residential and commercial zone, ย.10. Its plan allows a floor area of up to 8 times the plot. Next: one street inside it.', outline: true },
-  { id: 'street', center: SOI35_CENTRE, zoom: 18.3, pitch: 50, bearing: -28, title: 'Stop 3 of 3 · The street', headline: 'a soi off Sukhumvit Road', caption: 'Narrow side streets like this one are where the road width decides most of what can be built. Draw a plot beside it next.', marker: { at: SOI35_CENTRE, label: 'The street we are working on' } },
+  { id: 'street', center: SOI35_CENTRE, zoom: 18.3, pitch: 50, bearing: -28, title: 'Stop 3 of 3 · The street', headline: 'Soi Sukhumvit 35', caption: 'A side street running north from Sukhumvit Road. On streets like this one the road width decides most of what can be built. Draw a plot beside it next.', marker: { at: SOI35_ROAD, label: 'Soi Sukhumvit 35' } },
 ]
 
 /** Flight time to each stop, the hold at each, and the fade to the plan map (milliseconds). */
