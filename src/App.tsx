@@ -27,6 +27,7 @@ import { IntroGlobe } from './map/IntroGlobe'
 import { introMode } from './ui/intro'
 import { DrawingBar, DrawTutorial, tutorialSeen } from './ui/DrawingUi'
 import { RoadCard, ZoneNotice } from './ui/RoadCard'
+import { BuildPlayer } from './ui/BuildPlayer'
 
 const SUGGESTED_WIDTH = 8
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
@@ -112,6 +113,8 @@ export default function App() {
   const [tutorial, setTutorial] = useState(false)
   // Design step 3: "Change the road" reopens the road card at any later point.
   const [roadForced, setRoadForced] = useState(false)
+  // Design step 4: confirming the road on a fresh plot offers the build (a counter, so each confirmation is one offer).
+  const [buildOffer, setBuildOffer] = useState(0)
   const beginDrawing = () => { camera.drawView(); drawRef.current?.startDrawing() }
   const startNewPlot = () => { if (tutorialSeen()) beginDrawing(); else setTutorial(true) }
   // The first preset loads on page open, unless a plot is already there.
@@ -310,7 +313,8 @@ export default function App() {
           <FirstRunStrip />
           <DrawingBar />
           <ZoneNotice />
-          <RoadCard forced={roadForced} onClose={() => setRoadForced(false)} onConfirm={(w) => applyWidth(String(w))} onRedraw={() => { setRoadForced(false); startNewPlot() }} />
+          <BuildPlayer offer={buildOffer} onDone={() => {}} />
+          <RoadCard forced={roadForced} onClose={() => setRoadForced(false)} onConfirm={(w) => { const fresh = !roadForced; applyWidth(String(w)); if (fresh) setBuildOffer((n) => n + 1) }} onRedraw={() => { setRoadForced(false); startNewPlot() }} />
           {plotRing && frontEdge !== null && frontWidth !== null && !roadForced && (
             <button type="button" className="map-chip" data-change-road onClick={() => setRoadForced(true)}>Change the road</button>
           )}

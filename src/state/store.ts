@@ -136,6 +136,9 @@ export interface AppState {
   setStepMesh(m: { positions: Float32Array; indices: Uint32Array } | null): void
   /** Moment 1: bumped when a preset loads, so the steps replay. */
   replaySeq: number
+  /** Design step 4: Design A's floors are stacking; the scene leaves out the overrun and labels meanwhile. */
+  stacking: boolean
+  setStacking(on: boolean): void
   requestReplay(): void
   setFloorHeight(h: number): void
   setOverrun(h: number): void
@@ -413,6 +416,8 @@ export const useStore = create<AppState>()((set, get) => ({
   setRoadJustInside: (roadJustInside) => set({ roadJustInside }),
   setRoadCheckPending: (roadCheckPending) => set({ roadCheckPending }),
   replaySeq: 0,
+  stacking: false,
+  setStacking: (stacking) => set({ stacking }),
   requestReplay: () => set({ replaySeq: get().replaySeq + 1 }),
   setFloorHeight: (floorHeight) => set({ floorHeight }),
   setOverrun: (overrun) => set({ overrun }),

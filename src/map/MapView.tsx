@@ -78,6 +78,11 @@ export const camera = {
     const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1])
     mapRef.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 120, maxZoom: 18.3, pitch: 0, bearing: 0, duration: 0 })
   },
+  /** Design step 4: show only the floors that start below `z` metres (null shows them all): floors stacking. */
+  floorsUpTo(z: number | null) {
+    if (!mapRef?.getLayer('design-floors')) return
+    mapRef.setFilter('design-floors', z === null ? null : ['<', ['get', 'base'], z])
+  },
   /** Design step 3: the plot in the map space left of a card on the right (card width + margins). */
   frameBeside(ring: [number, number][], rightPx: number) {
     if (!mapRef) return
@@ -216,8 +221,8 @@ function sceneOf(s: AppState): Scene {
     origin,
     showSpace: s.stepMesh ? true : s.showEnvelope,
     floorHeight: s.floorHeight,
-    overrun: design && top && design.height > top.z1 + 0.01 ? { ring: top.ring as [number, number][], z0: top.z1, z1: design.height, design: design.id } : null,
-    labels: s.output && s.frontWidth !== null && ring.length ? sceneLabels({ output: s.output, ring, frontEdges: s.frontEdges, width: s.frontWidth, design }) : [],
+    overrun: !s.stacking && design && top && design.height > top.z1 + 0.01 ? { ring: top.ring as [number, number][], z0: top.z1, z1: design.height, design: design.id } : null,
+    labels: !s.stacking && s.output && s.frontWidth !== null && ring.length ? sceneLabels({ output: s.output, ring, frontEdges: s.frontEdges, width: s.frontWidth, design }) : [],
   }
 }
 
@@ -419,7 +424,7 @@ export default function MapView({ onReady }: MapViewProps) {
             ctx.want(fl.features.length > 0)
             if (!p || s.plotRing !== p.plotRing) ctx.update()
           }
-          if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope || s.stepMesh !== p.stepMesh || s.shownDesign !== p.shownDesign || s.frontEdges !== p.frontEdges || s.frontWidth !== p.frontWidth) {
+          if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope || s.stepMesh !== p.stepMesh || s.shownDesign !== p.shownDesign || s.frontEdges !== p.frontEdges || s.frontWidth !== p.frontWidth || s.stacking !== p.stacking) {
             envelope?.set(sceneOf(s))
           }
         }
