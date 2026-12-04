@@ -79,7 +79,7 @@ export function DrawingCaption({ onPoints }: { onPoints(n: number): void }) {
   return null
 }
 
-export function Panel({ hidden }: { hidden: boolean }) {
+export function Panel({ hidden, onDetails }: { hidden: boolean; onDetails(s: 'checks' | 'rules' | 'switches' | 'method'): void }) {
   const output = useStore((s) => s.output)
   const shown = useStore((s) => s.shownDesign)
   const plotRing = useStore((s) => s.plotRing)
@@ -186,7 +186,17 @@ export function Panel({ hidden }: { hidden: boolean }) {
           {output.designs.map((d) => <button key={d.id} type="button" className={`opt${d.id === design.id ? ' on' : ''}`} aria-pressed={d.id === design.id} onClick={() => setOpt(d.id)}><b>{d.id}</b> {optionLabel(d)}</button>)}
         </div>
       )}
-      {done && <div id="verdict" data-verdict>{pretty(v.head)}</div>}
+      {done && <div id="verdict" data-verdict>{pretty(v.head)}
+        {v.items.length > 0 && <ul className="vd-items" aria-label="Needs a person to confirm">{v.items.map((x) => <li key={x}>{pretty(x)}</li>)}</ul>}
+      </div>}
+      {done && (
+        <div className="rcd-links">
+          <button type="button" className="tb" onClick={() => onDetails('checks')}>All checks</button>
+          <button type="button" className="tb" onClick={() => onDetails('rules')}>Rules that apply</button>
+          <button type="button" className="tb" onClick={() => onDetails('switches')}>Rule switches</button>
+          <button type="button" className="tb" onClick={() => onDetails('method')}>Method and limits</button>
+        </div>
+      )}
     </div>
   )
 }
@@ -194,7 +204,7 @@ export function Panel({ hidden }: { hidden: boolean }) {
 const svg = (d: React.ReactNode) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 
 /** The toolbar, after a result: satellite or plan, 2D or 3D, rotate, orbit, the road, a new plot. */
-export function TopBar({ onRoad, onNewPlot }: { onRoad(): void; onNewPlot(): void }) {
+export function TopBar({ onRoad, onNewPlot, onDetails }: { onRoad(): void; onNewPlot(): void; onDetails(): void }) {
   const sat = useStore((s) => s.satellite)
   const [orbiting, setOrbiting] = useState(false)
   useEffect(() => camera.onOrbit(setOrbiting), [])
@@ -209,6 +219,7 @@ export function TopBar({ onRoad, onNewPlot }: { onRoad(): void; onNewPlot(): voi
       <span className="sep" />
       <button type="button" className="ic wide" title="Change the road side or width" aria-label="Change the road" data-change-road onClick={() => { camera.orbit(false); onRoad() }}>{svg(<path d="M7 3 4 21M17 3l3 18M12 4v3M12 11v3M12 18v3" />)}<span>Road</span></button>
       <button type="button" className="ic wide" title="Draw another plot" aria-label="Draw another plot" onClick={() => { camera.orbit(false); useStore.getState().setSatellite(false); onNewPlot() }}>{svg(<><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z" /><path d="m14 7 3 3" /></>)}<span>New plot</span></button>
+      <button type="button" className="ic wide" title="Checks, rule switches, method, examples and help" aria-label="Details" onClick={onDetails}>{svg(<><path d="M4 6h16M4 12h16M4 18h10" /></>)}<span>Details</span></button>
     </div>
   )
 }
@@ -262,4 +273,11 @@ export function Warn({ children }: { children: React.ReactNode }) {
       <div>{children}</div>
     </div>
   )
+}
+
+/** The neighbours stand up only on the satellite view; their heights are OpenStreetMap's or a guess. */
+export function NeighbourLegend() {
+  const sat = useStore((s) => s.satellite)
+  if (!sat) return null
+  return <div className="map-legend" aria-label="Map legend" style={{ left: 'auto', right: 56 }}>Neighbouring buildings: height from OpenStreetMap where mapped, otherwise an estimated 9 m</div>
 }

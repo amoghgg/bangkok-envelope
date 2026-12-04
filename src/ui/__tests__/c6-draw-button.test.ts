@@ -5,7 +5,7 @@ import { readFileSync } from 'fs'
 const app = readFileSync('src/App.tsx', 'utf8')
 describe('C6: drawing your own plot', () => {
   it('a "New plot" button starts drawing (bangkok3.html, 4 Dec: the toolbar, or the bar when there is no plot)', () => {
-    expect(app).toMatch(/<TopBar onRoad=\{[^}]*\} onNewPlot=\{startNewPlot\} \/>/)
+    expect(app).toMatch(/<TopBar onRoad=\{[^}]*\} onNewPlot=\{startNewPlot\} onDetails=/)
     expect(app).toMatch(/className="tb" onClick=\{startNewPlot\}>New plot<\/button>/)
     expect(readFileSync('src/ui/Proto.tsx', 'utf8')).toMatch(/title="Draw another plot"[^\n]*onNewPlot\(\)/)
   })

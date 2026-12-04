@@ -80,3 +80,18 @@ html, body { margin: 0; height: 100%; background: #161512; color: #141210; font-
 [data-tip]:hover::after { content: none; }
 @media (prefers-reduced-motion: reduce) { #panel, #cap, .row, .row .v, #intro { transition: none; } }
 .intro { background: #161512; transition: opacity 1.5s ease-in; }
+
+/* Details sheet (4 Dec): left, under the toolbar, scrolling; the map stays visible beside it. */
+#details { position: absolute; left: 16px; top: 92px; bottom: 16px; width: 440px; max-width: calc(100% - 32px); overflow: auto; padding: 14px 18px 18px; z-index: 6; font-size: 14px; }
+#details .dt-head { display: flex; justify-content: space-between; align-items: center; font: 500 22px Newsreader, Georgia, serif; position: sticky; top: -14px; background: rgba(250, 249, 246, .98); padding: 6px 0 8px; z-index: 1; }
+#details .dt-h, #details h2 { font: 500 19px Newsreader, Georgia, serif; margin: 14px 0 6px; }
+#details .dt-legend { display: flex; gap: 12px; flex-wrap: wrap; font: 12px 'IBM Plex Mono', monospace; margin: 0 0 6px; }
+#details .dt-ex { display: flex; gap: 8px; flex-wrap: wrap; }
+#details .section { border-top: 1px solid #DAD6CE; margin-top: 12px; padding-top: 4px; }
+.rcd-links { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid #DAD6CE; padding-top: 10px; margin-top: 10px; }
+.rcd-links button { font: 13px Inter, system-ui, sans-serif; min-height: 32px; padding: 0 10px; }
+.vd-items { margin: 4px 0 0; padding-left: 18px; font-size: 14px; font-weight: 400; color: #5E5B56; }
+.rw-use { display: flex; gap: 6px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+.rw-use .lbl { font-size: 13px; color: #525150; width: 100%; }
+.rw-use input { width: 96px; min-height: 36px; border: 1px solid #DAD6CE; border-radius: 8px; padding: 0 8px; font: 14px 'IBM Plex Mono', monospace; background: #FEFEFE; }
+.map-legend { position: absolute; left: 16px; bottom: 8px; z-index: 3; display: grid; gap: 2px; padding: 4px 8px; font: 11px 'IBM Plex Mono', monospace; color: #5E5B56; background: rgba(250, 249, 246, .9); border: 1px solid #DAD6CE; border-radius: 6px; }

@@ -7,6 +7,7 @@ import { useStore, sideLabel, type AppState } from '../state/store'
 import { camera } from '../map/MapView'
 import { quietly } from '../state/history'
 import { useUi, Warn } from './Proto'
+import { parameterDefaults } from '../rules/schema'
 import { QUICK_WIDTHS, stepWidth, roadCardNeeded, defaultFrontEdge, tenMetreLine, roadCardCanConfirm } from './roadCardLogic'
 
 const fmt = (w: number) => w.toFixed(2)
@@ -41,6 +42,7 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
   }, [open, s.plotRing, s.frontEdge, s.mapRoadEdges])
 
   if (!open) return null
+  const use = useStore.getState().use, flat = useStore.getState().avgFlatSize
   const fromMap = s.frontEdge !== null && s.mapRoadEdges.includes(s.frontEdge) && !!s.mapRoadNames[s.frontEdge]
   const side = s.frontEdge === null ? null : sideLabel(useStore.getState(), s.frontEdge)
   const can = roadCardCanConfirm(s.frontEdge, draft)
@@ -63,6 +65,14 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
       </div>
       <div className="rw-picks" role="group" aria-label="Quick picks">
         {PICKS.map((w) => <button key={w} type="button" className={`ic${draft === w ? ' on' : ''}`} aria-pressed={draft === w} onClick={() => setW(w)}>{w}</button>)}
+      </div>
+      <div className="rw-use" role="group" aria-label="Building type">
+        <span className="lbl">Building type</span>
+        <button type="button" className={`ic${use === 'condo' ? ' on' : ''}`} aria-pressed={use === 'condo'} onClick={() => useStore.getState().setUse('condo')}>Condominium</button>
+        <button type="button" className={`ic${use === 'office' ? ' on' : ''}`} aria-pressed={use === 'office'} onClick={() => useStore.getState().setUse('office')}>Office</button>
+        {use === 'condo' && <label className="lbl" style={{ width: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>Average flat size
+          <input type="number" min={parameterDefaults.minAvgFlatSize as number} step={1} placeholder="not given" value={flat ?? ''} aria-label="Average flat size in square metres"
+            onChange={(e) => useStore.getState().setAvgFlatSize(e.target.value === '' ? null : Number(e.target.value))} /> m²</label>}
       </div>
       <div className="rw-actions">
         <button type="button" className="go2" disabled={!can} onClick={confirm}><span>Use this road</span></button>
@@ -92,7 +102,8 @@ export function ZoneNotice() {
   if (!note) return null
   return (
     <Warn>
-      <p><b>This plot is outside the demonstration district.</b> {note}</p>
+      <p><b>This plot is outside the demonstration district.</b> {note.replace(/ Use "Go to demo area"\.$/, '')}</p>
+      <div className="actions"><button type="button" className="tb" onClick={() => camera.demoArea()}>Go to demo area</button></div>
       <p style={{ fontSize: 12, color: '#5E5B56', marginTop: 6 }}>The dashed line is zone ย.10, approximate: traced from a third-party extraction of the 2013 Bangkok city plan, not an official BMA boundary.</p>
     </Warn>
   )

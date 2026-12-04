@@ -17,8 +17,9 @@ import { DrawTutorial, tutorialSeen } from './ui/DrawingUi'
 import { RoadCard, ZoneNotice } from './ui/RoadCard'
 import { BuildPlayer } from './ui/BuildPlayer'
 import { roadCardNeeded } from './ui/roadCardLogic'
-import { Caption, DrawingCaption, DrawTools, Levels, Panel, TopBar, Warn, resultCap, useUi } from './ui/Proto'
+import { Caption, DrawingCaption, DrawTools, Levels, NeighbourLegend, Panel, TopBar, Warn, resultCap, useUi } from './ui/Proto'
 import { noDesignCap } from './ui/panelLogic'
+import { Details, type DetailsSection } from './ui/Details'
 import './ui/proto.css'
 
 /** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
@@ -57,6 +58,7 @@ export default function App() {
   }, [drawReady]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [tutorial, setTutorial] = useState(false)
+  const [details, setDetails] = useState<DetailsSection | null>(null)
   const [roadForced, setRoadForced] = useState(false)
   const [buildOffer, setBuildOffer] = useState(0)
   const [buildOpen, setBuildOpen] = useState(false)
@@ -117,20 +119,22 @@ export default function App() {
         <div hidden><UndoRedo draw={drawReady ? drawRef.current : null} /></div>
         <DrawingCaption onPoints={setPoints} />
         {drawing && <DrawTools points={points} onUndo={() => drawRef.current?.undoPoint()} />}
-        {!drawing && !roadOpen && !buildOpen && (resultShown || noDesign) && drawReady && <TopBar onRoad={() => setRoadForced(true)} onNewPlot={startNewPlot} />}
+        {!drawing && !roadOpen && !buildOpen && (resultShown || noDesign) && drawReady && <TopBar onRoad={() => setRoadForced(true)} onNewPlot={startNewPlot} onDetails={() => setDetails(details ? null : 'checks')} />}
         {!drawing && !roadOpen && !plotRing && drawReady && !tutorial && !intro && (
           <div id="tools" className="glass" data-tools><span className="brand">Bangkok Envelope</span><button type="button" className="tb" onClick={startNewPlot}>New plot</button></div>
         )}
-        <Panel hidden={!panelOn} />
+        <Panel hidden={!panelOn} onDetails={(s) => setDetails(s)} />
+        {details && !drawing && !roadOpen && !buildOpen && <Details section={details} onClose={() => setDetails(null)} onExample={(p) => { setDetails(null); loadPreset(p) }} underReview={UNDER_REVIEW} />}
         <ReserveRight px={panelOn ? 380 : 0} />
         <Levels />
+        <NeighbourLegend />
         <ZoneNotice />
         {alert && <Warn><p>{pretty(alert)}</p></Warn>}
         {roadThroughNote && !alert && (
           <Warn><p>{roadThroughNote}</p><div className="actions"><button type="button" className="tb" onClick={() => useStore.getState().confirmRoadThroughNotPublic()}>Not a public road</button></div></Warn>
         )}
         <BuildPlayer offer={buildOffer} onDone={() => {}} onOpen={setBuildOpen} onRoad={() => setRoadForced(true)} />
-        {!buildOpen && (noDesign ? (
+        {!buildOpen && !details && (noDesign ? (
           <Caption>
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
               <button type="button" className="go2" onClick={startNewPlot}><span>Redraw the plot</span></button>
