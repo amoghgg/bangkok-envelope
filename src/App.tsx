@@ -26,7 +26,7 @@ import './ui/proto.css'
 const UNDER_REVIEW = true
 // The banner (Amogh, 4 Dec): 'review' (the current text), 'hidden', or 'issues' (the count, linked to Method and
 // limits). Set after the reviewer's final pass.
-const BANNER: BannerState = 'issues'
+const BANNER: BannerState = 'hidden'
 
 // bangkok3.html (4 Dec): Amogh's prototype layout. The map fills the page; glass cards stand over it.
 export default function App() {

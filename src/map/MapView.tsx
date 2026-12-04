@@ -17,7 +17,8 @@ import { toLngLat, toLocal } from '../state/localFrame'
 import { edgesNearLines, canBePublicRoad, roadInPlot } from '../state/roadsNear'
 import { unmarkedRoadEdges } from '../state/store'
 import polygonClipping from 'polygon-clipping'
-import { createEnvelopeOverlay, type EnvelopeOverlay, type Scene } from './envelopeLayer'
+// The 3D overlay (deck.gl, about half the script) loads once the map is up, not before the first screen (4 Dec 21:20).
+import type { EnvelopeOverlay, Scene } from './envelopeLayer'
 import { setGesture } from '../state/history'
 import { CLICK_PX } from './drawGeom'
 import { zoneOutline } from '../ui/intro'
@@ -532,6 +533,8 @@ export default function MapView({ onReady }: MapViewProps) {
         attributionControl: { compact: true },
         // Design step 2: a press that moves less than 4 px is a click, so drawing never pans by accident.
         clickTolerance: CLICK_PX,
+        // Phones at 2.6–3x density draw 2x: sharp, and far less work per frame (4 Dec 21:20).
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       })
       map = m
       mapRef = m
@@ -559,7 +562,13 @@ export default function MapView({ onReady }: MapViewProps) {
         // Keep the fronting-edge highlight above Terra Draw's outline.
         m.moveLayer('front-edge')
         readyRef.current(draw)
-        envelope = createEnvelopeOverlay(m)
+        let lastScene: Scene | null = null
+        const loadOverlay = () => import('./envelopeLayer').then(({ createEnvelopeOverlay }) => {
+          if (cancelled || envelope) return
+          envelope = createEnvelopeOverlay(m)
+          if (lastScene) envelope.set(lastScene)
+        })
+        void loadOverlay()
 
         const render = (s: AppState, p?: AppState) => {
           if (!p || s.plot !== p.plot) setData(m, 'plot', s.plot ? { type: 'Feature', properties: {}, geometry: s.plot } : EMPTY)
@@ -601,7 +610,7 @@ export default function MapView({ onReady }: MapViewProps) {
           }
           if (p && s.satellite !== p.satellite) setBase(m, s.satellite)
           if (!p || s.output !== p.output || s.stepMesh !== p.stepMesh || s.flatSpace !== p.flatSpace) {
-            envelope?.set(sceneOf(s))
+            lastScene = sceneOf(s); envelope?.set(lastScene)
           }
         }
         render(useStore.getState())

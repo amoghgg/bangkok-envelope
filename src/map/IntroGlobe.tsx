@@ -150,7 +150,7 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     if (!el.current) return
-    const m = new maplibregl.Map({ container: el.current, style: style(), center: [78, 16], zoom: 1.55, attributionControl: false, interactive: true, dragRotate: false, pitchWithRotate: false, fadeDuration: 0 })
+    const m = new maplibregl.Map({ container: el.current, style: style(), center: [78, 16], zoom: 1.55, attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), interactive: true, dragRotate: false, pitchWithRotate: false, fadeDuration: 0 })
     map.current = m
     // Opening (Amogh, 4 Dec 16:10): a large globe in the lower half, only its top half above the bottom edge.
     const place = () => { const g = globeFrame(m.getContainer().clientWidth, m.getContainer().clientHeight); m.jumpTo({ zoom: g.zoom, padding: g.padding }) }

@@ -10,7 +10,21 @@
     <title>Buildable Bangkok</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="intro" data-intro="globe" data-shell>
+        <div id="intro" role="dialog" aria-label="Buildable Bangkok">
+          <b>Buildable Bangkok · 1.0</b>
+          <h1>What can be built on a plot, and why.</h1>
+          <p>Draw a plot on the map. The building rules are applied in front of you, one at a time.</p>
+          <button id="go" type="button" disabled>Start in Bangkok</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      // The first screen, before the script has loaded (4 Dec 21:20); React replaces it. A shared link (#v1=...)
+      // or reduced motion opens with no opening, so the shell goes at once.
+      if (/^#v\d+=/.test(location.hash) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) document.getElementById('root').innerHTML = ''
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

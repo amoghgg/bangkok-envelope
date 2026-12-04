@@ -13,7 +13,7 @@ describe('bottom strip, zoom buttons, banner', () => {
   it('the result panel ends above the zoom buttons', () => {
     expect(css).toMatch(/#panel \{[^}]*max-height: calc\(100% - 176px\)/)
   })
-  it("banner 'issues', N from the list", () => {
-    expect(app).toMatch(/const BANNER: BannerState = 'issues'/)
+  it("banner hidden (Amogh, 4 Dec 21:20); the open issues stay listed in Method and limits", () => {
+    expect(app).toMatch(/const BANNER: BannerState = 'hidden'/)
   })
 })

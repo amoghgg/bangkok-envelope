@@ -242,3 +242,6 @@ button#note { cursor: pointer; }
 @media (max-width: 900px) { #choose-sheet .cs-cols { grid-template-columns: 1fr; } #choose-sheet .cs-plan svg { max-width: 360px; } }
 @media print { body.printing-sheet #choose-sheet .cs-cols { grid-template-columns: 240px 1fr 1fr; } }
 body.plot-leaving [data-panel], body.plot-leaving [data-map-key], body.plot-leaving [data-bar] { transition: opacity .6s ease, transform .6s ease; opacity: 0; transform: translateY(6px); pointer-events: none; }
+/* The HTML first screen (4 Dec 21:20): the dark sky the globe opens on, until the script takes over. */
+.intro[data-shell] { background: radial-gradient(ellipse at 50% 120%, #1d3a5f 0%, #0b1a33 45%, #03060b 100%); }
+#go:disabled { opacity: .7; cursor: progress; }
