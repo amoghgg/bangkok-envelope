@@ -35,6 +35,14 @@ need your acceptance (attribution, account and key, limits on use).
 
 ## 5. From the docs-pass merge: for you to read, nothing changed (4 Dec, 05:50)
 
+> **Resolved (4 Dec, 14:42, by ruling):** Design B: GEOMETRY.md and HLD.md now both state the rule the engine
+> applies (most planted within 10% of A's area, and differing enough by entry 28). "True maximum":
+> DOC-CONFLICTS.md rows now say first answered in 78e5e55 (3 Dec), superseded 4 Dec by entry 33, matching
+> STATUS.md. Old D-numbers: STATUS.md (D6 → entry 15) and SUBAGENTS.md (D10 to D12 → entries 10 to 12).
+> Left as they are: the reviewer's own documents (verdict-3.md:133, findings-2.md:367), which only the reviewer
+> edits; the 404 CI badge (private repository; removed from the README top) and the 403 orca link (blocks scripts).
+> README now has "Sessions and roles", marked TO CONFIRM BY AMOGH.
+
 - README has no section called "Sessions and roles"; the nearest are "How this was built with AI" (README.md
   lines 116-127) and "Second reviewer pass" (78-84). Not edited, flagged as asked.
 - Documents that still disagree (not resolved, per CLAUDE.md): who picks Design B (GEOMETRY.md:105 "most

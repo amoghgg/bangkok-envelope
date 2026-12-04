@@ -105,9 +105,9 @@ data/SOURCES.md only.
 | Source | Line | Says |
 |---|---|---|
 | docs/HLD.md | 77 | "A = most floor area, B = most planted ground" |
-| docs/GEOMETRY.md | 102 | A is the true maximum (current, 78e5e55) (superseded 4 Dec: largest design this search found) |
+| docs/GEOMETRY.md | 102 | A is the true maximum (first answered in 78e5e55, 3 Dec) (superseded 4 Dec by DECISIONS.md entry 33: the largest design this search found). Resolved 4 Dec: STATUS.md gives the current answer, this row the history. |
 | Code and ruling | 83d3f42 | B is chosen only if it differs from A by 2+ floors, or 10%+ planted ground, or 10%+ plate |
-| docs/STATUS.md | open question 1 | asks whether A should be the true maximum; answered in 78e5e55 (superseded 4 Dec: largest design this search found) |
+| docs/STATUS.md | open question 1 | asks whether A should be the true maximum; first answered in 78e5e55 (3 Dec), superseded 4 Dec (DECISIONS.md entry 33). Resolved 4 Dec. |
 
 ### Engine speed
 

@@ -74,7 +74,7 @@ An unknown zone or an unsupported plot blocks the green label.
 | Road width confirmed by the user | OSM width tags are sparse, and the legal width is the full right-of-way, not the carriageway |
 | Toggle per rule                  | The brief asks that the space visibly changes with each rule |
 | Class is an output               | High-rise and extra-large follow from height and floor area; the engine searches a small regime and a large regime and reports the class of each design |
-| Two designs from one checked search | Every candidate runs every check; A = the most floor area this search found (not a proven maximum; see DECISIONS.md entry 33), B = most planted ground |
+| Two designs from one checked search | Every candidate runs every check; A = the most floor area this search found (not a proven maximum; see DECISIONS.md entry 33), B = most planted ground within 10% of A's area that differs enough from A (DECISIONS.md entry 28) |
 | Roads from the tiles             | No live API to fail during review                 |
 
 ## 7. Performance budget

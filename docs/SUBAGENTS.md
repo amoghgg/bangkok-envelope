@@ -156,7 +156,7 @@ real engine lands, so nobody waits.
 
 - Mission: feed the engine real roads, zone and building heights without a live API.
 - Owns: src/data/, data/ (bundled files), presets
-- Reads: PIPELINE.md, LLD.md section 8, DECISIONS.md D10 to D12, EDGE-CASES.md sections 2 and 5
+- Reads: PIPELINE.md, LLD.md section 8, DECISIONS.md entries 10 to 12 (old D10 to D12), EDGE-CASES.md sections 2 and 5
 - Depends on: Agent 6 for the map instance
 - Hands over: roadsNear() from loaded tiles with tile-edge segments merged; the ย.10 zoning slice with a source credit; a heights file for the demo area joined to tile buildings; three preset plots
 - Done when: the three presets load and compute; a plot outside or across the zone edge is blocked; buildings without a height are marked estimated; no network request beyond tiles.

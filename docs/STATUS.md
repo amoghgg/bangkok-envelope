@@ -151,3 +151,5 @@ Not done (Pillar 2):
    (DECISIONS.md entry 33); the docs and the label say so.
 2. DECISIONS.md D6 still says corner plots are "not supported yet". Decision 1 superseded it, and
    the code computes them conservatively. Should D6 be updated?
+   Resolved (4 Dec): old D6 is now DECISIONS.md entry 15, "Corner and two-road plots computed
+   conservatively", which supersedes "not supported yet".

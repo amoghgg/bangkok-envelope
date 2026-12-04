@@ -1,15 +1,21 @@
 # Bangkok Envelope
 
-[![CI](https://github.com/amoghgg/bangkok-envelope/actions/workflows/ci.yml/badge.svg?branch=night-work)](https://github.com/amoghgg/bangkok-envelope/actions/workflows/ci.yml)
+**Live:** https://assignment.amoghbajpai.com
 
-A browser tool that takes a plot drawn on a map of Bangkok, the road it faces and a
-building use, and shows the rules that apply, the 3D space a building may fill, and two
-designs that pass every modelled rule, each with its checklist.
+Draw a plot on a map of Bangkok (zone ย.10, Sukhumvit between Asok and Thong Lo) and say which road it faces.
+The tool works out the space the building rules allow there, in 3D, and searches for designs inside it.
+It shows two designs where it can, each with every check it ran, the clause behind each, and what still needs a person.
 
-**Live:** https://assignment.amoghbajpai.com (production serves 56ec086 from
-`night-work`, checked with `scripts/state.sh` on 3 Dec 2026).
+**Run:** Node 25.6.0, then `npm ci && npm run dev`. **Test:** `npm run test` (unit), `npm run typecheck`,
+`npm run build`, and the browser tests in `e2e/` (`node e2e/smoke.mjs <url>`; CI runs all of them). Details in
+[Quick start](#quick-start) and [Tests](#tests).
 
-> **Images: to refresh at code freeze.** The interface is still changing. The
+**Limits:** [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and the [Limits](#limits) section below; in the tool, Details →
+Method and limits. **Review findings:** the independent reviewer's verdicts are on the `review-findings`,
+`review-findings-2`, `-3` and `-4` branches (`docs/review/`); the open ones are listed in the tool under Method and
+limits and in docs/LIMITATIONS.md.
+
+> **Images: from the earlier design, to refresh.** The interface is still changing. The
 > screenshot and recording below were taken from production 56ec086 on 3 Dec 2026.
 
 ![The Soi 35 example at 1366 × 768. Left panel: "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m²"; design A, 9,998 m² in 6 floors at 21.0 m, and design B, 6,672 m², side by side, each with 11 pass, 2 needs review, 0 fail; below, the rule steps with Replay. Right: the 3D map with the translucent allowed space and design A as a blue block on the plot, labelled 21.0 m total, 20.0 m at the front face, 2.0 m road setback and 8.0 m road, among grey neighbouring buildings. The header carries the banner "Engine under review: results unverified".](docs/demo/1366x768-1-soi-35-8-m-road.png)
@@ -112,6 +118,22 @@ testing, with their numbers, are in [docs/TESTING.md](docs/TESTING.md).
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Next, later, research |
 | [docs/BIBLIOGRAPHY.md](docs/BIBLIOGRAPHY.md) | Legal texts, research, data and software |
 | [docs/DOC-CONFLICTS.md](docs/DOC-CONFLICTS.md) | Stale lines and disagreeing documents |
+
+## Sessions and roles
+
+> **TO CONFIRM BY AMOGH.** Facts read from the repository history only.
+
+- **Main builder session.** Wrote the engine, the interface, the tests and most documents on `night-work`; its
+  commits carry a Claude Code co-author line, and it deployed with `scripts/deploy.sh`.
+- **Independent reviewer session.** Wrote only `docs/review/` and the tests under `adversarial/` folders, on the
+  branches `review-findings` (last commit 3 Dec 03:48), `review-findings-2` (3 Dec 21:06), `review-findings-3`
+  (3 Dec 22:34) and `review-findings-4` (4 Dec 06:06; verdict-4.md). From 4 Dec its tests change only through
+  `docs/review-requests.md` (DECISIONS.md entry 35).
+- **Docs window.** A separate documentation pass on the branch `docs-pass`, merged into `night-work` in e5bec66
+  and 5c08264.
+- **Planning conversation.** Amogh reviewed the reports, made the rulings and wrote the prompts in a separate
+  conversation that is not in this repository. Its rulings appear here as "ruling" in commit messages, in
+  docs/DECISIONS.md ("Who decided: Amogh (ruling)") and in docs/WAITING.md.
 
 ## How this was built with AI
 
