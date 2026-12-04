@@ -80,3 +80,14 @@ describe('the caption never grows over the map (4 Dec, 18:50)', () => {
     expect(read('../Proto.tsx')).toMatch(/clamp: true/)
   })
 })
+
+describe('b. (18:45) views from above show flat outlines, not the 3D green volume', () => {
+  it('setback, clearance and open ground set flatSpace; the layer then draws only ground outlines', () => {
+    const p = read('../Proto.tsx'), e = read('../../map/envelopeLayer.ts'), m = read('../../map/MapView.tsx')
+    expect(p).toMatch(/if \(k === 0 \|\| k === 1 \|\| k === 5\) st\.setFlatSpace\(true\)/)
+    expect(p).toMatch(/if \(st\.flatSpace\) st\.setFlatSpace\(false\)/)
+    expect(m).toMatch(/flat: s\.flatSpace/)
+    expect(m).toMatch(/s\.flatSpace !== p\.flatSpace/)
+    expect(e).toMatch(/if \(s\.flat\)/)
+  })
+})
