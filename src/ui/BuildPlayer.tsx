@@ -100,7 +100,7 @@ export function BuildPlayer({ offer, onDone, onOpen, onRoad }: { offer: number; 
   useEffect(() => {
     if (!open || step !== null || !output) return
     const st = useStore.getState(), A = plotArea(output, st.zone?.far ?? 0)
-    setCap({ t: 'Step 1 of 6 · Plot and road', s: `${A === null ? 'the plot' : `${whole(A)} m²`} on ${aOrAn(st.frontWidth ?? 0)} ${f2(st.frontWidth ?? 0)} m road`, x: 'The land as you drew it, with the road side marked in black.' })
+    setCap({ t: 'Step 1 of 6 · Plot and road', s: `${A === null ? 'the plot' : `${whole(A)} m²`} on ${aOrAn(st.frontWidth ?? 0)} ${f2(st.frontWidth ?? 0)} m road`, x: 'The land as you drew it, with the road side marked in yellow.' })
   }, [open, step, output])
 
   /** Shows step k (0..4); returns how long it plays. */

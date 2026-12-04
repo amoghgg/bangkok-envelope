@@ -4,8 +4,9 @@ import { QUICK_WIDTHS, stepWidth, roadCardNeeded, defaultFrontEdge, tenMetreLine
 
 describe('road card', () => {
   it('steps by 0.5 m from the typed value, or from 8 m when empty, never below 2 m', () => {
-    expect(stepWidth(null, 1)).toBe(8.5)
-    expect(stepWidth(null, -1)).toBe(7.5)
+    // Outside review 11 (4 Dec 22:15): on an empty field either button gives 8 m itself.
+    expect(stepWidth(null, 1)).toBe(8)
+    expect(stepWidth(null, -1)).toBe(8)
     expect(stepWidth(9.7, 1)).toBe(10)
     expect(stepWidth(10, -1)).toBe(9.5)
     expect(stepWidth(2, -1)).toBe(2) // 4 Dec 19:15: the card accepts 2 to 100 m

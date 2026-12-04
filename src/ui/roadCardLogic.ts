@@ -32,7 +32,9 @@ export function flatProblem(text: string): string | null {
 
 /** The stepper: 0.5 m steps from the typed value (or 8 m when empty), never below 0.5 m. */
 export function stepWidth(w: number | null, dir: 1 | -1): number {
-  const base = w ?? START
+  // Outside review 11: on an empty field either button gives the starting width itself, not a step from it.
+  if (w === null) return START
+  const base = w
   const next = Math.round((base + dir * WIDTH_STEP) / WIDTH_STEP) * WIDTH_STEP
   return Math.min(WIDTH_MAX, Math.max(WIDTH_MIN, next))
 }

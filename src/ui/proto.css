@@ -65,7 +65,7 @@ html, body { margin: 0; height: 100%; background: #161512; color: #141210; font-
 .rw-err { color: #9a2a12; font-weight: 500; margin: 6px 0 10px; flex-basis: 100%; }
 .rw-step { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .rw-v { flex: 1; text-align: center; font: 500 26px Newsreader, Georgia, serif; }
-.rw-v input { width: 4.2em; text-align: right; font: inherit; border: 0; background: transparent; color: inherit; padding: 0; -moz-appearance: textfield; }
+.rw-v input { width: 5.2em; min-width: 0; text-align: right; font: inherit; border: 0; background: transparent; color: inherit; padding: 0; -moz-appearance: textfield; }
 .rw-v input::-webkit-inner-spin-button, .rw-v input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .rw-picks { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
 .rw-picks .ic { min-width: 40px; height: 36px; font-family: Inter, system-ui, sans-serif; font-size: 13px; }
@@ -158,7 +158,7 @@ button#note { cursor: pointer; }
 #details .ck-count { font: 12.5px/1.3 Inter, system-ui, sans-serif; color: #6A6864; white-space: nowrap; }
 #details .ck-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 6px; margin-top: 10px; }
 #details .ck-chipwrap { position: relative; min-width: 0; display: flex; }
-#details .ck-chip { flex: 1; display: flex; align-items: flex-start; gap: 8px; min-width: 0; text-align: left; font: 13px/1.35 Inter, system-ui, sans-serif; padding: 8px 10px; border-radius: 6px; border: 1px solid #E3DFD8; background: #FEFEFE; color: #1C1B1A; cursor: pointer; overflow-wrap: anywhere; transition: border-color .15s, background .15s; }
+#details .ck-chip { flex: 1; display: flex; align-items: flex-start; gap: 8px; min-width: 0; text-align: left; font: 13px/1.35 Inter, system-ui, sans-serif; padding: 8px 10px; border-radius: 6px; border: 1px solid #E3DFD8; background: #FEFEFE; color: #1C1B1A; cursor: pointer; overflow-wrap: break-word; hyphens: manual; transition: border-color .15s, background .15s; }
 #details .ck-chip .ic { flex: none; margin-top: 2px; }
 #details .ck-chip:hover { border-color: #B8B3AA; background: #FAF9F6; }
 #details .ck-chip.st-fail { border-color: #E3B5AF; }

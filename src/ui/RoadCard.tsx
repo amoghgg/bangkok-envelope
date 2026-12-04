@@ -55,7 +55,7 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
   // bangkok3.html: "The road it faces", top left; the caption card says what to do.
   return (
     <div id="rw" className="glass" role="dialog" aria-label="The road" data-road-card>
-      <RoadCaption width={draft} side={side} fromMap={fromMap} />
+      <RoadCaption width={wProblem ? null : draft} side={side} fromMap={fromMap} />
       <div className="rw-title">The road it faces</div>
       <div className="rw-line">1. Click the side of the plot on the road. 2. Set the road width.</div>
       {s.frontEdge === null && s.roadCheckPending && <div className="rw-line" data-road-pending>Looking for the road on the map (it is read at street level; zoom in if this stays).</div>}
@@ -98,7 +98,7 @@ function RoadCaption({ width, side, fromMap }: { width: number | null; side: str
     useUi.getState().setCap({
       t: 'Which road does it face?',
       s: width === null ? 'set the width' : `${width.toFixed(2)} m wide`,
-      x: `${side === null ? 'Click the side of the plot that faces the road; it is drawn in black.' : `Road side: ${side}${fromMap ? ' (from the map)' : ''}; click another side to change it.`} Then set the road's full width, from property line to property line. ${tenMetreLine()}`,
+      x: `${side === null ? 'Click the side of the plot that faces the road; it is drawn in yellow.' : `Road side: ${side}${fromMap ? ' (from the map)' : ''}; click another side to change it.`} Then set the road's full width, from property line to property line. ${tenMetreLine()}`,
     })
   }, [width, side, fromMap])
   return null

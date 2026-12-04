@@ -171,7 +171,7 @@ export function Panel({ hidden, onDetails }: { hidden: boolean; onDetails(s: 'ch
     let hold = 7200
     // Views from above show the allowed space as flat outlines on the ground (4 Dec, 18:45).
     if (k === 0 || k === 1 || k === 5) st.setFlatSpace(true)
-    if (k === 0) { camera.look('top'); replay(0, 1); setCap({ t: 'How far back from the road?', s: n?.[1].sum ?? values[0], x: `Seen from above, with the road side in black. ${n?.[1].sentence ?? ''}` }) }
+    if (k === 0) { camera.look('top'); replay(0, 1); setCap({ t: 'How far back from the road?', s: n?.[1].sum ?? values[0], x: `Seen from above, with the road side in yellow. ${n?.[1].sentence ?? ''}` }) }
     if (k === 1) { camera.look('top'); replay(1, 2); setCap({ t: 'How far from the neighbours?', s: n?.[2].sum ?? values[1], x: `Seen from above. ${n?.[2].sentence ?? ''}` }) }
     if (k === 2) { camera.look('side'); replay(2, 3); setCap({ t: 'How tall may the front be?', s: n?.[3].sum ?? values[2], x: `Seen from the side. ${n?.[3].sentence ?? ''} The height line uses the lowest over all the roads. ${MISSING_ROADS_NOTE}` }) }
     if (k === 3) { camera.look('side'); replay(3, 4); setCap({ t: 'What changes at 23 m?', s: n?.[4].sum ?? values[3], x: n?.[4].sentence ?? '' }) }

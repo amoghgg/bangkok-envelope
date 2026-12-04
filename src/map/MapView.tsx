@@ -81,7 +81,7 @@ function setBase(m: MlMap, sat: boolean) {
   m.setPaintProperty('v-label', 'text-color', sat ? '#FEFEFE' : '#5E5B56')
   m.setPaintProperty('v-label', 'text-halo-color', sat ? 'rgba(20,18,16,.85)' : '#F3F2EF')
   if (m.getLayer('plot-line')) m.setPaintProperty('plot-line', 'line-color', sat ? '#FEFEFE' : '#004E23')
-  if (m.getLayer('front-edge')) m.setPaintProperty('front-edge', 'line-color', sat ? '#FFD23F' : '#141210')
+  if (m.getLayer('front-edge')) m.setPaintProperty('front-edge', 'line-color', sat ? '#FFD23F' : '#E0A800')
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const t0 = performance.now(), ms = reduce ? 0 : 1300
   const frame = (now: number) => {
@@ -333,7 +333,7 @@ function addOwnLayers(map: MlMap) {
   map.addLayer({ id: 'zone-y10', type: 'line', source: 'zone-y10', layout: { visibility: 'none' }, paint: { 'line-color': '#946200', 'line-width': 2.5, 'line-dasharray': [3, 2] } })
   map.addLayer({ id: 'plot-fill', type: 'fill', source: 'plot', paint: { 'fill-color': '#95D7A2', 'fill-opacity': 0.35 } })
   map.addLayer({ id: 'plot-line', type: 'line', source: 'plot', paint: { 'line-color': '#004E23', 'line-width': 3, 'line-dasharray': [3, 1.5] } })
-  map.addLayer({ id: 'front-edge', type: 'line', source: 'front-edge', paint: { 'line-color': '#141210', 'line-width': 6 } }) // bangkok3.html: the road side, in black
+  map.addLayer({ id: 'front-edge', type: 'line', source: 'front-edge', paint: { 'line-color': '#E0A800', 'line-width': 6 } }) // the road side, yellow on both maps (outside review 19)
   // Decision 1: other marked road edges (solid dark red) and edges the map shows a road near (dashed amber).
   map.addLayer({ id: 'side-roads', type: 'line', source: 'side-roads', filter: ['==', ['get', 'kind'], 'marked'], paint: { 'line-color': '#7a0012', 'line-width': 5 } })
   map.addLayer({ id: 'side-roads-flagged', type: 'line', source: 'side-roads', filter: ['==', ['get', 'kind'], 'flagged'], paint: { 'line-color': '#c77700', 'line-width': 5, 'line-dasharray': [1.5, 1] } })

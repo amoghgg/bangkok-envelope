@@ -54,7 +54,7 @@ export function Details({ section, onClose, onExample, underReview }: { section:
           {output ? <><p className="small muted">{output.rules.length} rules apply to this plot.</p><RuleCards rules={output.rules} /></> : <p className="small">No plot yet.</p>}
         </div>
         <div {...pane('switches')}>
-          {output && output.designs.length > 0 && input ? <ShapeSteps input={input} regime={output.designs[0].regime} /> : <p className="small">No design for this plot, so no rules to switch.</p>}
+          {output && output.designs.length > 0 && input ? <ShapeSteps input={input} regime={(design ?? output.designs[0]).regime} /> : <p className="small">No design for this plot, so no rules to switch.</p>}
         </div>
         <div {...pane('method')}><MethodAndLimits output={output} design={design} brief /></div>
         <div {...pane('examples')}>
