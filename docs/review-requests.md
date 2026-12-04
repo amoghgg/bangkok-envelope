@@ -74,3 +74,16 @@ Soi 35 lit end to end; Checks as tiles in one column; the Choose this design she
 and the coordinates as CSV and GeoJSON. Full local run all passed (docs/evidence/local-ci-0bea3c7.log, 20:56:03 to
 21:06:18); after it went live, the 911-item snapshot on 0bea3c7 is byte-identical to the baseline (21:13:11).
 The L2 ruling request above stands for 0bea3c7.
+
+## 4 Dec, 21:38 and 21:55: a095e49 and 94dba8e live from main
+
+a095e49 (live 21:38:01): the review banner is hidden (Amogh, 21:20; the open issues stay listed in Method and
+limits); faster first render (the first screen in index.html, deck.gl loaded after the map, pixel density capped,
+hashed assets cached a year). Full local run all passed (local-ci-a095e49.log, 21:25 to 21:35:54); snapshot 911
+byte-identical (21:43:21).
+
+94dba8e (live 21:55:43, smoke passed): the draw guide is the bottom-left card; one closable warning at a time; a
+refresh starts clean at the draw guide, and refresh, closing and Back ask first; Skip intro solid; two fonts
+(Newsreader, Inter); shadows on pop-ups; the JPG's long values wrap. Full local run all passed
+(local-ci-94dba8e.log, 21:43:26 to 21:53:35); snapshot 911 byte-identical (22:00:24). UI only. The L2 ruling
+request stands.

@@ -6,7 +6,7 @@ Draw a plot on a map of Bangkok (zone ย.10, Sukhumvit between Asok and Thong L
 The tool works out the space the building rules allow there, in 3D, and searches for designs inside it.
 It shows two designs where it can, each with every check it ran, the clause behind each, and what still needs a person.
 
-**What you can do** (final build 0bea3c7):
+**What you can do** (final build 94dba8e):
 - Draw a plot on the map; a plot whose sides cross is refused with the reason.
 - Pick the side that faces the road, its width (2 to 100 m) and the building type (condominium or office, with an
   average flat size of 20 to 500 m² if you know it).

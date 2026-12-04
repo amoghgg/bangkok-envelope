@@ -87,12 +87,12 @@ fixed; the reviewer decides when they close. Method and limits lists both among 
 ## 10. The final builds have no hosted CI run
 
 GitHub Actions stopped starting jobs at 14:55 on 4 Dec (billing). The final builds, up to and including the final
-build 0bea3c7, were verified by a full local run of the same tests on a clean checkout, logged in
+build 94dba8e, were verified by a full local run of the same tests on a clean checkout, logged in
 docs/evidence/local-ci-<hash>.log (DECISIONS 38), not by GitHub's runners. None of them has a hosted CI run.
 
 ## 11. No independent browser review of the new interface
 
-The new interface in the final build 0bea3c7 (the Details tabs and cards, Choose this design with its plan and
+The new interface in the final build 94dba8e (the Details tabs and cards, Choose this design with its plan and
 downloads, the New plot fade, the intro's captions on arrival and lit road, the error messages,
 the satellite start, the glossary and the toolbar hints) was tested by hand and by browser tests; it has had no
 independent browser review.
