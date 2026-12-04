@@ -11,14 +11,23 @@ then a scan of the source for numbers typed into displayed text.
 distance, EIA 4,000 m2 and 80 units, BMA-55's 2 m and 15 m, and the cl41 working. Each is now read
 from rules.json (commit after f55307b).
 
-**Measured, not law (Method and limits, "Design A"):** 200 random test plots, 173 with a design, 154 within
-0.01% of a finer search, 15 more than 2% smaller, worst 19.4% smaller (a lower bound). Source:
-docs/review-fixes/finer-search-200.jsonl (seeds 900000 to 900199, commit fbe7258 on finer-search-200).
+**Measured, not law (Method and limits, "Design A"):** 172 random test plots measured against an extended
+finer search (seeds 900000 to 900198), 151 with a design, 132 within 0.01%, 16 more than 2% smaller, worst 24.1%
+smaller (seed 900143; a lower bound). Source: docs/review-fixes/finer-search-ext-900000.jsonl (branch
+search-fix-v34, 6e24514). Earlier, coarser run over all 200 seeds (15 over 2%, worst 19.4%):
+docs/review-fixes/finer-search-200.jsonl (commit fbe7258 on finer-search-200).
 
 **The limit sentence (what limits this plot):** evidence is src/engine/__tests__/adversarial/fourth-pass.test.ts
-(the reviewer relaxes each rule itself, on fixed plots) and src/engine/__tests__/rule-off-audit.test.ts (every
-rule's off state). src/engine/__tests__/limit.test.ts is kept but is not evidence for the sentence: it reads the
+(the reviewer relaxes each rule itself, on fixed plots). src/engine/__tests__/limit.test.ts is kept but is not evidence for the sentence: it reads the
 engine's own gains back (review 4, docs/review/limit-test-4.md).
+
+**Each rule's off switch is honoured by the search and the allowed space:** evidence is the reviewer's
+src/engine/__tests__/adversarial/off-switch.test.ts (each space-shaping rule switched off must give the same
+Design A and allowed space as the rule neutralised by its own parameters). src/engine/__tests__/rule-off-audit.test.ts
+is not evidence for this claim: the reviewer planted four bugs where the search ignores an off switch
+(R-33-cl4, BMA-52-1, R-55-cl41, and the allowed space dropping the user's switches) and rule-off-audit passed
+all four; off-switch.test.ts failed on each (docs/review/planted-4.txt, planted-4-offswitch.txt). The audit is
+kept for what it does check: an off rule's row reads 'off' and its status is never pass or fail.
 
 **Tool limits, not law (flagged; not in rules.json):**
 
@@ -37,7 +46,7 @@ engine's own gains back (review 4, docs/review/limit-test-4.md).
 ### Soi 35, 8 m road
 
 Site sentence: This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m2.
-Capacity sentence: Capacity: just under 10,000 m2, set by the road: it only allows a building under 23 m and under 10,000 m2. FAR alone would allow 19,202 m2; the allowed space could hold about 10,081 m2.
+Capacity sentence: Capacity: just under 10,000 m2, set by the road: it only allows a building under 23 m and under 10,000 m2. FAR alone would allow 19,202 m2; the largest design this search found in the allowed space holds about 10,081 m2.
 Design sentence: Design A: 6 floors, 21.0 m high, 9,998 m2 of floor area, neither high-rise nor extra-large (under 23 m and under 10,000 m2).
 Design sentence: Design B: 6 floors, 21.0 m high, 9,315 m2 of floor area, neither high-rise nor extra-large (under 23 m and under 10,000 m2).
 
@@ -84,7 +93,7 @@ Design sentence: Design B: 6 floors, 21.0 m high, 9,315 m2 of floor area, neithe
 ### Soi 35, 12 m road
 
 Site sentence: This plot is limited by its floor area ratio: FAR 8 allows at most 19,202 m2 of floor area.
-Capacity sentence: Capacity: about 19,202 m2, set by the floor area ratio (FAR). FAR alone would allow 19,202 m2; the allowed space could hold about 35,626 m2.
+Capacity sentence: Capacity: about 19,202 m2, set by the floor area ratio (FAR). FAR alone would allow 19,202 m2; the largest design this search found in the allowed space holds about 35,626 m2.
 Design sentence: Design A: 20 floors, 63.0 m high, 19,202 m2 of floor area, high-rise and extra-large.
 Design sentence: Design B: 6 floors, 21.0 m high, 9,998 m2 of floor area, neither high-rise nor extra-large (under 23 m and under 10,000 m2).
 

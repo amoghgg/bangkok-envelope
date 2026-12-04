@@ -19,6 +19,11 @@ const STEP_MS = 1600
 // (a preset loads before its result arrives) is still served once.
 let servedSeq = 0
 
+/** Wording ruling (4 Dec): what the plot would hold with none of the shape rules, as one plain sentence. */
+export function withoutThemText(area: number | null | undefined, height: number | null | undefined): string {
+  return `With none of these rules the whole plot, ${a(area)} m2, could be built on, up to ${m(height)} m, the height the line reaches at the back of the plot.`
+}
+
 /** The caption of step `key`: the rule's name, its number for this plot and its clause. */
 export function stepCaption(key: ShapeStepKey, r: EngineResult, roadWidth: number): string {
   const sh = r.shape!
@@ -31,7 +36,12 @@ export function stepCaption(key: ShapeStepKey, r: EngineResult, roadWidth: numbe
         ? `Boundary clearance: ${m(sh.otherClearance)} m from every boundary, the road side included, for a large building (${src('R-33-cl4')}).`
         : `Boundary clearance: ${m(sh.otherClearance)} m from the boundaries not on the road (${src('R-SMALL-SIDE')}; ${src('BMA-55')}).`
     case 'height':
-      return `Height line: at most 2 x the distance to the far side of the road, ${m(sh.heightAtFrontFace)} m at the front face (${src('R-55-cl44')}).`
+    {
+      // Wording ruling (4 Dec): one story with the map label and the check row. The line's height at the
+      // setback line, and how fast it rises further back (ratio x (road + distance back)).
+      const rise = sh.heightAtFrontFace != null && sh.frontSetback != null ? sh.heightAtFrontFace / (roadWidth + sh.frontSetback) : null
+      return `Height line: at most 2 x the distance to the far side of the road: ${m(sh.heightAtFrontFace)} m at the setback line, ${m(sh.frontSetback)} m from the front boundary${rise ? `, rising ${rise.toLocaleString('en-GB', { maximumFractionDigits: 1 })} m for every 1 m further back` : ''} (${src('R-55-cl44')}).`
+    }
     case 'class':
       return sh.classCap !== null
         ? `Class cap: under ${m(sh.classCap)} m, because a road under ${m(paramsOf('R-33-road').minRoad as number)} m allows only small buildings (${src('R-33-road')}).`
@@ -84,7 +94,7 @@ export function ShapeSteps({ input, regime }: { input: EngineInput; regime: 'sma
       <h2>How the rules shape this site <button type="button" className="btn small" onClick={replay}>Replay</button></h2>
       <p role="status" aria-live="polite" className="small" style={{ minHeight: 36 }}>{gloss(pretty(current ?? (allOn ? 'All four applied: the blue space is what the rules allow.' : 'Some rules are switched off: the blue space ignores them, and no design is shown.')))}</p>
       <p className="xs muted">
-        Without them: the whole plot ({pretty(`${a(unconstrained.shape?.footprintArea)} m2`)}), drawn to {pretty(`${m(unconstrained.shape?.refHeight)} m`)}, where the height line reaches at the back of the plot. Untick a rule to see the space without it.
+        {pretty(withoutThemText(unconstrained.shape?.footprintArea, unconstrained.shape?.refHeight))} Untick a rule to see the space without it.
       </p>
       <ol className="steps">
         {SHAPE_STEPS.map((s, i) => (

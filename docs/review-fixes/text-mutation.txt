@@ -1,0 +1,64 @@
+Mutation proof for src/ui/text.ts (3 Dec)
+=========================================
+
+Why: the tests for the display helpers were written in the same step as the code and never seen red.
+Method: one one-line break at a time in src/ui/text.ts (exact string replacement), then
+  NO_COLOR=1 npx vitest run src/ui src/map/__tests__/sceneLabels.test.ts src/state/__tests__/adversarial/app-path.test.ts
+(every test file that imports text.ts directly or renders a component that does; 13 files, 76 tests,
+all green before mutating), then `git checkout -- src/ui/text.ts` and `git status` clean for that file
+after every mutant. For survivors, the new test in src/ui/__tests__/text-mutation.test.ts was run
+against the mutant (red), then against the restored code (green).
+Branch base: night-work at ccab083.
+
+Exports covered: pretty, num, area, metres, metreText, gloss, GROUP_ORDER, GROUP_HINT, groupOf, TRUST,
+trustOf, verdictText (the types Group and Trust have no runtime behaviour).
+
+helper       | the one-line change                                                      | result   | caught by
+-------------|--------------------------------------------------------------------------|----------|---------------------------------------------------------------
+M01 pretty   | unit space `${T}` -> ordinary space                                       | caught   | text.test.ts "engine sentences: m2 becomes m², the space before a unit thin"
+M02 pretty   | drop the trailing .replace(/\bm2\b/g,'m²') (bare "m2" left as is)        | survived | added text-mutation.test.ts "M02: a bare m2 with no number before it still becomes m²"
+M03 pretty   | `u === 'm2' ? 'm²' : 'm'` -> `u` (no m2 conversion in the unit replace)   | survived | none: equivalent mutant; the trailing bare-m2 replace converts the same text (only differs for "m2_", which never occurs). No test can kill it.
+M04 num      | add useGrouping:false (no thousands separator)                           | caught   | text.test.ts "area: thousands separator, thin space, m²"
+M05 num      | drop minimumFractionDigits (21 shows as "21")                            | caught   | text.test.ts "metres: one decimal" + 4 tests in map/__tests__/sceneLabels.test.ts
+M06 area     | Math.floor(x + 1e-9) -> Math.round(x)                                    | caught   | text.test.ts "area: thousands separator, thin space, m²"
+M07 area     | Math.floor(x + 1e-9) -> Math.floor(x) (no float epsilon)                 | survived | added "M07: an area a hair under a whole number by float error is not floored a whole m² down" (4.35*100 = 434.99999999999994 must show 435 m²)
+M08 metres   | num(x, 1) -> num(x, 2)                                                   | caught   | text.test.ts "metres: one decimal" + 4 tests in sceneLabels.test.ts
+M09 metreText| `${s}.0` -> s (drop ".0")                                                | caught   | text.test.ts "a metre value from a check row gets one decimal, and keeps more when it has them"
+M10 metreText| regex /^-?[\d,]+$/ -> /^[\d,]+$/ (negatives get no ".0")                 | survived | added "M10: a negative metre value also gets its one decimal"
+M11 gloss    | 'clause $1 (ข้อ $1)' -> 'clause $1' (drop the Thai part)                 | caught   | 4 Thai clause gloss tests in text.test.ts + shape-steps.test.ts "renders the four rules as switches ..."
+M12 gloss    | /\b(MR|CP)(\d+)/ -> /\b(MR)(\d+)/ (CP not spaced)                        | caught   | text.test.ts "CP2556 ข้อ 17"
+M13 groupOf  | remove PARK-BMA from Amount (falls to Shape)                             | caught   | text.test.ts "every check rule has a group"
+M14 groupOf  | fallback return 'Shape' -> 'Access'                                      | survived | added "M14: a rule in no group is shown under Shape" (pins current code; the fallback is not written in any doc)
+M15 GROUP_ORDER | ['Shape','Amount','Access'] -> ['Amount','Shape','Access']            | survived | added "M15: the groups are shown in the order Shape, Amount, Access (docs/STATUS.md, Pillar 2)"
+M16 GROUP_HINT | Shape hint -> the Amount hint                                          | survived | added "M16: each group hint describes its own group, and no two hints are the same"
+M17 TRUST    | assumed label -> 'checked against the Thai text'                         | survived | added "M17: the trust chips say what docs/DESIGN.md says, and no two say the same"
+M18 trustOf  | non-CHECKED, non-MANUAL -> 'checked' (assumed rule shown as checked)     | caught   | text.test.ts "trust from rules.json status"
+M19 trustOf  | MANUAL -> 'assumed'                                                      | caught   | text.test.ts "trust from rules.json status"
+M20 verdictText | if (!manual.length) -> if (true) (needs-review counted as pass)       | caught   | verdict.test.ts (2 tests) + adversarial/second-pass.test.tsx S1
+M21 verdictText | if (off.length) -> if (false) (switched-off rule ignored)             | caught   | verdict.test.ts "a fail or a switched-off rule: no verdict of passing"
+M22 verdictText | [...new Set(manual.map(name))] -> manual.map(name) (no de-duplication)| survived | added "M22: a rule that needs review in several places is listed once" (also red: M25 test)
+M23 verdictText | fail.length === 1 -> fail.length > 1 (singular/plural swapped)        | survived | added "M23: one fail reads "1 check fails", two read "2 checks fail"" (also red: M24 test)
+M24 verdictText | if (fail.length) -> if (fail.length && !off.length) (off hides a fail)| survived | added "M24: a design that fails says it fails, even with a rule switched off"
+M25 verdictText | n = items.length -> n = manual.length (count repeats, not items)      | survived | added "M25: the count in the headline is the number of distinct items listed"
+
+Totals: 25 mutants; 13 caught by the existing tests; 12 survived. Of the 12, 11 now fail a new test in
+src/ui/__tests__/text-mutation.test.ts (each shown red against its mutant, then green on the restored
+code); M03 is equivalent and cannot be killed.
+
+Notes
+- M14 and M16: the unknown-rule fallback group and the hint wording are not written in any doc; the
+  M14 test pins the code as it is, the M16 test checks only that each hint names its own subject.
+- First attempt at the new file had a plain space where the thin space belonged (the editor dropped
+  U+2009); the M07 test then failed on the real code too. Fixed with ' ' before any red/green
+  was recorded.
+
+Whole suite: `npx tsc -b --noEmit` clean before and after. Full `npx vitest run` before any change:
+4 failed files / 5 failed tests / 531 passed / 6 skipped. After: the same 4 files / 5 tests fail,
+542 passed (+11 new), 6 skipped. All 5 are engine tests timing out (30-120 s limits) while other
+worktrees ran their suites on the same machine: adversarial/misleading.test.ts M1 orientations,
+manual.test.ts fire-road, orientation.test.ts 72 bearings, property.test.ts plots 1-50 and 101-150.
+None import src/ui. Not investigated (outside this task).
+
+Final run of src/ui (unmutated code, with the new file):
+ Test Files  12 passed (12)
+      Tests  74 passed (74)

@@ -1,49 +1,48 @@
-// Displayed numbers (block 2, 3 Dec). Pure, no UI imports, so engine notes
+// Displayed numbers (block 2, 3 Dec; wording ruling 4 Dec). Pure, no UI imports, so engine notes
 // and the panel round the same way.
-//  - Areas are rounded DOWN.
-//  - Heights and distances are rounded, then a passing value is held on its
-//    side of the limit; a failing value gets decimals until it shows on the
-//    wrong side.
+//  - Running-text areas (areaText) are rounded DOWN, so an "under 10,000 m2" claim stays true.
+//  - Check rows round to NEAREST: whole m2 and one decimal for metres in the row, exact (3 decimals) when the
+//    row is opened. A rounded value is never shown on the wrong side of its limit: decimals are added until it
+//    shows on its own side. Pass and fail are decided by the engine on the exact numbers, never on these.
 import type { Check } from './types';
-import { parameterDefaults } from '../rules/schema';
+import { ledger, parameterDefaults } from '../rules/schema';
 import { paramsOf } from './formulas';
 
 const P = (dp: number) => 10 ** dp;
 export const floorTo = (x: number, dp: number) => Math.floor(x * P(dp) + 1e-7) / P(dp);
 export const roundTo = (x: number, dp: number) => Math.round(x * P(dp)) / P(dp);
-const text = (x: number, dp: number) => x.toLocaleString('en-GB', { maximumFractionDigits: dp });
+const text = (x: number, dp: number, min = 0) => x.toLocaleString('en-GB', { maximumFractionDigits: dp, minimumFractionDigits: Math.min(min, dp) });
 
 /** An area in running text: whole square metres, rounded down. */
 export const areaText = (x: number) => text(floorTo(x, 0), 0);
 
-function shown(x: number, unit: string, dp: number) {
-  return unit === 'm2' ? floorTo(x, dp) : roundTo(x, dp);
-}
-
-/** Measured and limit for one check row. */
-export function rowValues(k: Pick<Check, 'measured' | 'limit' | 'unit' | 'compare' | 'status'>): { measured: string; limit: string } {
+/** Measured and limit for one check row: 'row' (whole m2, metres to 0.1) or 'exact' (3 decimals). */
+export function rowValues(k: Pick<Check, 'measured' | 'limit' | 'unit' | 'compare' | 'status'>, mode: 'row' | 'exact' = 'row'): { measured: string; limit: string } {
+  const dp0 = mode === 'exact' ? 3 : k.unit === 'm' ? 1 : 0;
+  const min = k.unit === 'm' ? 1 : 0;
+  const t = (x: number, dp: number) => text(x, dp, min);
   if (k.measured === null || k.limit === null) {
     return {
-      measured: k.measured === null ? '-' : text(shown(k.measured, k.unit, 2), 2),
-      limit: k.limit === null ? '-' : text(shown(k.limit, k.unit, 2), 2),
+      measured: k.measured === null ? '-' : t(roundTo(k.measured, dp0), dp0),
+      limit: k.limit === null ? '-' : t(roundTo(k.limit, dp0), dp0),
     };
   }
   const m0 = k.measured, l0 = k.limit;
   const wrongSide = (m: number, l: number) => (k.compare === '<=' ? m > l : k.compare === '<' ? m >= l : m < l);
-  for (let dp = 2; dp <= 6; dp++) {
-    let m = shown(m0, k.unit, dp);
-    const l = shown(l0, k.unit, dp);
+  for (let dp = dp0; dp <= 6; dp++) {
+    let m = roundTo(m0, dp);
+    const l = roundTo(l0, dp);
     if (k.status === 'fail') {
-      if (wrongSide(m, l) || dp === 6) return { measured: text(m, dp), limit: text(l, dp) };
+      if (wrongSide(m, l) || dp === 6) return { measured: t(m, dp), limit: t(l, dp) };
       continue;
     }
     if (k.status === 'pass' && wrongSide(m, l)) {
       if (k.compare === '<') { if (dp < 6) continue; m = l - 1 / P(dp); }
       else m = l; // within the check's tolerance: shown at the limit, never past it
     }
-    return { measured: text(m, dp), limit: text(l, dp) };
+    return { measured: t(m, dp), limit: t(l, dp) };
   }
-  return { measured: text(m0, 6), limit: text(l0, 6) };
+  return { measured: t(m0, 6), limit: t(l0, 6) };
 }
 
 /**
@@ -72,7 +71,7 @@ export function capacitySentence(c: { byEnvelope: number; byFar: number; byClass
     use: `the office rule: over ${text(paramsOf('Z10-USE-OFFICE').areaOver as number, 0)} m2 needs a ${text(paramsOf('Z10-USE-OFFICE').minRoad as number, 1)} m road or a station within ${text(paramsOf('Z10-USE-OFFICE').stationWithin as number, 0)} m`,
   }[c.binding];
   const head = c.binding === 'class' ? `Capacity: just under ${text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)} m2` : `Capacity: about ${areaText(lim)} m2`;
-  return `${head}, set by ${what}. FAR alone would allow ${areaText(c.byFar)} m2; the allowed space could hold about ${areaText(c.byEnvelope)} m2.`;
+  return `${head}, set by ${what}. FAR alone would allow ${areaText(c.byFar)} m2; the largest design this search found in the allowed space holds about ${areaText(c.byEnvelope)} m2.`;
 }
 
 /**
@@ -139,10 +138,11 @@ export function siteSentence(
     designs?: { gfa: number }[]; limit?: { ruleIds: string[]; labels: string[]; assumptions: string[]; together?: boolean; keys?: string[]; effects?: { key: string; label: string; gain: number; ruleIds?: string[] }[] } | null; limitPending?: boolean },
   roadWidth: number,
   far = paramsOf('Z10-FAR').far as number,
+  unitsEntered: number | null = null,
 ): string | null {
   // C11: one message: the reason, with the real minimum width, when the engine gives one.
   if (out.error === 'no-footprint') return (out as { footprintNote?: string }).footprintNote ?? 'Nothing can be built on this plot: the road setback and the boundary distances leave no ground.';
-  if (out.error === 'no-legal-design') return assumptionEmptySentence(out as never) ?? 'Nothing can be built on this plot: no design passes every rule.';
+  if (out.error === 'no-legal-design') return closestFailSentence(out as never, roadWidth, unitsEntered) ?? assumptionEmptySentence(out as never) ?? 'No design in this search passes every rule.';
   if (out.error) return null;
   // Ruling V3/V4: the limit is found by test (each rule relaxed alone) and comes after the result.
   const A = out.designs?.[0]
@@ -188,20 +188,38 @@ export function siteSentence(
       return ps
     })()
     if (out.limit.together) {
-      return `This plot is limited by several rules together: relaxing any one of them alone lets Design A grow by 1% or less. The two with the largest effect are ${join(phrases)}. Design A, ${areaText(A.gfa)} m2, is the largest design this search found that keeps to all of them.`
+      return `This plot is limited by several rules together: relaxing any one of them alone lets Design A grow by 1% or less. The two with the largest effect are ${join(phrases)}. Design A reaches ${areaText(A.gfa)} m2.`
     }
     // FAR reached (the engine names it only within 1%): it is the cap, whatever else a larger variant breaks.
     if (ids[0] === 'Z10-FAR') {
-      return `This plot is limited by its floor area ratio: FAR ${text(far, 2)} allows at most ${areaText(out.capacity.byFar)} m2 of floor area; Design A has ${areaText(A.gfa)} m2.`
+      return `This plot is limited by its floor area ratio: FAR ${text(far, 2)} allows at most ${areaText(out.capacity.byFar)} m2 of floor area. Design A reaches ${areaText(A.gfa)} m2.`
     }
     const r = paramsOf('R-33-road')
     const roadOnly = L.keys && L.keys.length === 1 && (L.keys[0] === 'class' || (L.keys[0].startsWith('road-') && effectOf(L.keys[0])?.ruleIds?.[0] === 'R-33-road'))
     if (!L.together && roadOnly && roadWidth < (r.minRoad as number)) {
       const hi = text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1), xl = text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0)
-      return `This plot is limited by its ${text(roadWidth, 1)} m road: on a road under ${text(r.minRoad as number, 1)} m a building must stay under ${hi} m and under ${xl} m2, and Design A, ${areaText(A.gfa)} m2, is the largest design this search found that does.`
+      return `This plot is limited by its ${text(roadWidth, 1)} m road: on a road under ${text(r.minRoad as number, 1)} m a building must stay under ${hi} m and under ${xl} m2. Design A reaches ${areaText(A.gfa)} m2.`
     }
-    return `This plot is limited by ${join(phrases)}: Design A, ${areaText(A.gfa)} m2, is the largest design this search found that keeps to ${phrases.length === 1 ? 'it' : 'them'}.`
+    // Three or more rules named (ruling 4 Dec): say they hold the design together and what relaxing each adds,
+    // so it does not read as a list of separate limits.
+    if (L.keys && phrases.length >= 3) {
+      const SHORT: Record<string, string> = { use: 'the office rule', class: 'the class line', open: 'the open ground', planted: 'the planted ground', height: 'the height line', far: 'the floor area ratio', 'road-setback': 'the road setback', boundary: 'the boundary distances', roof: 'the roof deck' }
+      const short = (k: string) => SHORT[k] ?? (k.startsWith('road-') ? `${/^(8|11|18)(\D|$)/.test(k.slice(5)) ? 'an' : 'a'} ${k.slice(5)} m road` : k.startsWith('other-road') ? 'removing the other road' : k)
+      const pct = (g: number) => `${Math.round(g * 100)}%`
+      const named = L.keys.filter((k, i) => L.keys!.findIndex((x) => phraseOf(x) === phraseOf(k)) === i)
+      const gs = named.map((k) => effectOf(k)?.gain ?? 0)
+      const equal = Math.max(...gs) - Math.min(...gs) <= 0.01
+      return equal
+        ? `${phrases.length} rules hold this plot equally: ${join(phrases)}. Relaxing any one of them alone would let Design A grow by about ${pct(Math.max(...gs))}. Design A reaches ${areaText(A.gfa)} m2.`
+        : `${phrases.length} rules hold this plot together: ${join(phrases)}. Relaxing one of them alone would let Design A grow by about ${join(named.map((k, i) => `${pct(gs[i])} (${short(k)})`))}. Design A reaches ${areaText(A.gfa)} m2.`
+    }
+    return `This plot is limited by ${join(phrases)}. Design A reaches ${areaText(A.gfa)} m2.`
   }
+  const fb = bindingSentence(out, roadWidth, far);
+  return A ? `${fb} Design A reaches ${areaText(A.gfa)} m2.` : fb;
+}
+
+function bindingSentence(out: { capacity: { byEnvelope: number; byFar: number; byClass: number | null; binding: 'FAR' | 'envelope' | 'class' | 'road' | 'use' } }, roadWidth: number, far: number): string {
   const c = out.capacity;
   const hi = text(paramsOf('R-CLASS-HIGH').highRiseMinHeight as number, 1);
   const xl = text(paramsOf('R-CLASS-XL').extraLargeMinArea as number, 0);
@@ -212,12 +230,55 @@ export function siteSentence(
     case 'FAR':
       return `This plot is limited by its floor area ratio: FAR ${text(far, 2)} allows at most ${areaText(c.byFar)} m2 of floor area.`;
     case 'envelope':
-      return `This plot is limited by its setbacks and height line: they leave room for about ${areaText(c.byEnvelope)} m2, less than the ${areaText(c.byFar)} m2 FAR allows.`;
+      return `This plot is limited by its setbacks and height line: the largest design this search found within them holds about ${areaText(c.byEnvelope)} m2, less than the ${areaText(c.byFar)} m2 FAR allows.`;
     case 'road':
       return `This plot is limited by its ${text(roadWidth, 1)} m road: above ${text(r.largeAreaOver as number, 0)} m2 a building needs an ${text(r.minRoadOverLargeArea as number, 1)} m road.`;
     case 'use':
       return `This plot is limited by the office rule: an office over ${text(o.areaOver as number, 0)} m2 needs a ${text(o.minRoad as number, 1)} m road or a station within ${text(o.stationWithin as number, 0)} m, and this plot has neither.`;
   }
+}
+
+/**
+ * Wording ruling (4 Dec): candidates exist but none passes. Say so, name the rule the closest (the largest
+ * rejected) design fails, with its numbers, say when that rule is an assumed reading, and say what to change.
+ */
+export function closestFailSentence(out: { rejected?: { checks: Check[] } | null }, roadWidth: number, units: number | null = null): string | null {
+  const k = out.rejected?.checks.find((c) => c.status === 'fail')
+  if (!k) return null
+  const assumed = ledger.rules.find((r) => r.id === k.ruleId)?.status === 'ASSUMED' ? ' (an assumed reading)' : ''
+  const head = 'No design in this search passes every rule.'
+  const n = (x: number | null) => (x === null ? '-' : text(x, 0))
+  if (k.ruleId === 'PARK-BMA' && k.unit === 'spaces') {
+    return `${head} The closest fails parking${assumed}: ${n(k.measured)} spaces fit, ${n(k.limit)} are needed${units !== null ? ` for the ${n(units)} flats entered` : ''}. ${units !== null ? 'Enter fewer flats, or see the parking assumption.' : 'Change the plot or the use, or see the parking assumption.'}`
+  }
+  if (k.ruleId === 'Z10-USE-OFFICE') {
+    const o = paramsOf('Z10-USE-OFFICE')
+    return `${head} The closest fails the office rule${assumed}: the road is ${text(roadWidth, 1)} m, and an office over ${text(o.areaOver as number, 0)} m2 needs a ${text(o.minRoad as number, 1)} m road or a station within ${text(o.stationWithin as number, 0)} m. Enter a wider road or a nearer station, or keep the office under ${text(o.areaOver as number, 0)} m2.`
+  }
+  const name = ledger.rules.find((r) => r.id === k.ruleId)?.name ?? k.ruleId
+  return `${head} The closest fails "${displayRuleName(name)}"${assumed}: ${rowText(k.label).label}. Change the plot, the road width or the use.`
+}
+
+/**
+ * Wording ruling (4 Dec): a row's visible label is 25 words at most. A longer label is cut at its first clause
+ * break; the rest is the row's detail, shown when the row is opened. The engine keeps the full text.
+ */
+export function rowText(label: string): { label: string; detail: string | null } {
+  const words = (x: string) => x.trim().split(/\s+/).length
+  if (words(label) <= 25) return { label, detail: null }
+  for (const sep of ['; ', ': ', ' (']) {
+    const i = label.indexOf(sep)
+    if (i > 0 && words(label.slice(0, i)) <= 25) {
+      const rest = (sep === ' (' ? '(' : '') + label.slice(i + sep.length)
+      return { label: label.slice(0, i), detail: rest.charAt(0).toUpperCase() + rest.slice(1).replace(/;\s+([a-z])/g, (_m, c: string) => `. ${c.toUpperCase()}`) + (/[.)]$/.test(rest) ? '' : '.') }
+    }
+  }
+  return { label, detail: null }
+}
+
+/** Wording ruling (4 Dec): rule names as the site shows them, without internal words ("regime", "size class"). */
+export function displayRuleName(name: string): string {
+  return name.replace(/^(Small|Large) regime:\s*/i, '').replace(/^./, (c) => c.toUpperCase())
 }
 
 /** Moment 3: one sentence per design giving floors, height, floor area and class. */

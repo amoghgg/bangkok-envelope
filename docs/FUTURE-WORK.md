@@ -1,0 +1,54 @@
+# Future work
+
+## A finer design search (branch search-fix-v34, head 6e24514; out of this submission, ruling 4 Dec)
+
+**Why.** Design A is the largest design this search found, not a proven maximum. On 172 random test plots measured against an extended finer search (seeds 900000 to 900198), 151 had a design; 132 matched it to within 0.01%; 16 were more than 2% smaller; the worst was 24.1% smaller, and that figure is a lower bound (DECISIONS D8;
+docs/review-fixes/finer-search-ext-900000.jsonl).
+
+There are two causes:
+
+- **Podium height.** Podiums are tried at 2 to 6 floors only.
+- **Plate steps.** Plate widths and depths are tried in steps of 20 to 25%, so a plate that fails an area
+  rule by a hair drops a whole step.
+
+**What the branch changes.** Only what the search tries:
+
+- every podium height below the building height;
+- a bisection to the plate that just fits when an area rule fails by a small margin (f06f635 is its own
+  commit, so it can be dropped);
+- a declared design assumption for ties: within 1 m2, a single block wins over a set-back top, then the
+  lower building.
+
+No rule, threshold or design assumption changes. Write-up: docs/review-fixes/search-fix.md on the branch.
+
+**Measured.** Old search vs new, against an extended finer search. The machine was loaded; old and new were
+run one after the other on each plot.
+
+| Measure | Old | New |
+|---|---|---|
+| Plots over 2% below the extended finer search (172 plots measured, 151 with a design) | 16 | 3 |
+| Worst gap | 24.1% (900143) | 12.2% (900099) |
+| Mean gap | 1.18% | 0.16% |
+| Plots within 0.01% | 132 | 146 |
+| Main result: median | 101 ms | 143 ms |
+| Main result: 95th percentile | 8.0 s | 20.9 s |
+| Main result: worst | 25.6 s | 107.7 s |
+| Plots over 5 s | 13 | 28 |
+| Soi 35, 12 m: result + limit sentence | 0.51 + 3.15 s | 1.03 + 7.26 s |
+| Soi 39: result + limit sentence | 0.05 + 0.81 s | 0.06 + 4.31 s |
+
+- **Design A never fails a check.** The tie rule shrinks A by under 1 m2 on 13 of 200 plots.
+- **Golden cases.** A, C-area, D-no-station and E are identical. B and C-height move by -0.006 m2. D-station
+  goes from 18,228 to 19,200 m2 (FAR), with cases.json unedited.
+- **Presets.** All four keep their A and B.
+- **N1.** The reviewer's three N1 plots: the old, new and finer searches agree. With the named rules switched
+  off, A now grows where it shrank before.
+
+**Why it is out.** Speed. The slow plots run 2 to 5.5 times slower, because each exact check costs up to 50 ms
+and the search is repeated for the allowed space and for each rule relaxed for the limit sentence.
+
+**What it needs.** The speed work on night-work, then a rebase onto it, then the gates again:
+
+- byte-identical old results;
+- speed within the targets;
+- the fresh seed set 901000 to 901199, which was not measured.

@@ -1,0 +1,23 @@
+// Pillar 3, item 6: the How to use panel says it in 5 to 7 short plain sentences.
+import { describe, expect, it } from 'vitest'
+import { HOW_TO_USE } from '../HowToUse'
+
+describe('How to use', () => {
+  it('has 5 to 7 sentences, each short and plain', () => {
+    expect(HOW_TO_USE.length).toBeGreaterThanOrEqual(5)
+    expect(HOW_TO_USE.length).toBeLessThanOrEqual(7)
+    for (const s of HOW_TO_USE) {
+      expect(s.length).toBeLessThan(160)
+      expect(s).toMatch(/\.$/)
+      expect(s).not.toMatch(/\p{Extended_Pictographic}/u)
+    }
+  })
+})
+
+describe('How to use names the real button', () => {
+  it('says "Draw your own plot", the label on the button', () => {
+    const all = HOW_TO_USE.join(' ')
+    expect(all).toContain('"Draw your own plot"')
+    expect(all).not.toMatch(/"Draw plot"/)
+  })
+})

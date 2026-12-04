@@ -1,0 +1,14 @@
+     × Soi 35-like 8 m road: the road sentence, then "Design A reaches 9,998 m2."
+     × no headline with a design carries the qualifier; each ends "Design A reaches N m2."
+     × 400 flats on 2,000 m2: never "Nothing can be built"; names parking with spaces, says it is assumed, says what to change
+     × no footprint keeps "nothing buildable is left"
+     × the first quantity a label states is in the row unit (parking: spaces against spaces)
+     × the parking row on the 400-flat plot: 299 spaces provided against 400 required, the flats in words below
+     × every label is 25 words at most
+     × the parking and fire-road rows keep the rest in their detail
+     × flag raised: ">=" against 4,000 m2; not raised: "<"
+     × Soi 35-like 8 m road: the row says the line allows 20.0 m at the setback line and the tightest point stands 2.5 m back at 21.0 m
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  10 failed | 1 passed (11)
+Error: Cannot find module '../Method' imported from /Users/amoghbajpai/Projects/gm-assignment/src/ui/__tests__/wording-pass.test.ts
+      Tests  no tests

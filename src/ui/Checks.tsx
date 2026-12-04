@@ -6,8 +6,8 @@ import type { EngineOutput } from '../state/engineClient'
 import { ledger, parameterDefaults } from '../rules/schema'
 import { paramsOf } from '../engine/formulas'
 import { rowValues } from './format'
-import { heightText } from '../engine/display'
-import { pretty, area, gloss, groupOf, GROUP_ORDER, GROUP_HINT, trustOf, TRUST, metreText, verdictText } from './text'
+import { heightText, rowText, displayRuleName } from '../engine/display'
+import { pretty, area, gloss, groupOf, GROUP_ORDER, GROUP_HINT, trustOf, TRUST, verdictText } from './text'
 
 type Design = EngineOutput['designs'][number]
 
@@ -55,11 +55,13 @@ export function checkCountSentence(checks: Check[]): string {
 const cmpText = (c: Check['compare']) => c.replace('<=', '≤').replace('>=', '≥')
 
 function Row({ k }: { k: Check }) {
-  const v0 = rowValues(k)
-  // Pillar 2: metres with at least one decimal.
-  const v = k.unit === 'm' ? { measured: metreText(v0.measured), limit: metreText(v0.limit) } : v0
+  // Wording ruling (4 Dec): whole m2 and metres to 0.1 in the row, exact values when opened; the label's
+  // first 25 words, the rest as the row's detail; names without internal words.
+  const v = rowValues(k, 'row')
+  const x = rowValues(k, 'exact')
+  const lt = rowText(k.label)
   const trust = trustOf(k.ruleId)
-  const name = ledger.rules.find((r) => r.id === k.ruleId)?.name ?? k.label
+  const name = displayRuleName(ledger.rules.find((r) => r.id === k.ruleId)?.name ?? k.label)
   const unit = pretty(`1 ${k.unit}`).slice(1)
   const valText = v.measured === '-' ? '' : `${v.measured}${k.limit === null ? '' : ` ${cmpText(k.compare)} ${v.limit}`}${unit}`
   return (
@@ -71,9 +73,10 @@ function Row({ k }: { k: Check }) {
         <span className="chev" aria-hidden>›</span>
       </summary>
       <dl className="working">
-        <dt>Check</dt><dd>{pretty(k.label)}</dd>
-        <dt>Measured</dt><dd>{v.measured === '-' ? 'not measured: a person must check this' : `${v.measured}${unit}`}</dd>
-        <dt>Limit</dt><dd>{k.limit === null ? 'no number: see the check' : `${cmpText(k.compare)} ${v.limit}${unit}`}</dd>
+        <dt>Check</dt><dd>{pretty(lt.label)}</dd>
+        {lt.detail && <><dt>Detail</dt><dd>{pretty(lt.detail)}</dd></>}
+        <dt>Measured</dt><dd>{x.measured === '-' ? 'not measured: a person must check this' : `${x.measured}${unit}`}</dd>
+        <dt>Limit</dt><dd>{k.limit === null ? 'no number: see the check' : `${cmpText(k.compare)} ${x.limit}${unit}`}</dd>
         <dt>Result</dt><dd><StatusMark s={k.status} assumes={k.assumes} /></dd>
         <dt>Source</dt><dd>{gloss(k.source)}</dd>
         <dt>Trust</dt><dd><span className={`chip ${trust}`}>{TRUST[trust]}</span></dd>
