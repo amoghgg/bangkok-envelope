@@ -26,9 +26,9 @@ describe('the review banner: three states, default unchanged', () => {
     expect(bannerText('hidden', 'abc1234')).toBeNull()
     expect(bannerText('issues', 'abc1234')).toBe(`Independent review: ${OPEN_ISSUES.length} known issues open`)
   })
-  it('the default is (a), and (c) links to the list in Method and limits', () => {
+  it('the state is (c) on the final build (Amogh, 15:05), and (c) links to the list in Method and limits', () => {
     const a = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8')
-    expect(a).toMatch(/const BANNER: BannerState = 'review'/)
+    expect(a).toMatch(/const BANNER: BannerState = 'issues'/)
     expect(src('Method.tsx')).toMatch(/id="open-issues"/)
   })
 })

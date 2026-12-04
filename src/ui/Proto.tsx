@@ -284,5 +284,5 @@ export function Warn({ children }: { children: React.ReactNode }) {
 export function NeighbourLegend() {
   const sat = useStore((s) => s.satellite)
   if (!sat) return null
-  return <div className="map-legend" aria-label="Map legend" style={{ left: 'auto', right: 56 }}>Neighbouring buildings: height from OpenStreetMap where mapped, otherwise an estimated 9 m</div>
+  return <div className="map-legend" aria-label="Map legend">Neighbouring buildings: height from OpenStreetMap where mapped, otherwise an estimated 9 m</div>
 }

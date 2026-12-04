@@ -26,7 +26,7 @@ import './ui/proto.css'
 const UNDER_REVIEW = true
 // The banner (Amogh, 4 Dec): 'review' (the current text), 'hidden', or 'issues' (the count, linked to Method and
 // limits). Set after the reviewer's final pass.
-const BANNER: BannerState = 'review'
+const BANNER: BannerState = 'issues'
 
 // bangkok3.html (4 Dec): Amogh's prototype layout. The map fills the page; glass cards stand over it.
 export default function App() {
@@ -160,7 +160,12 @@ export default function App() {
         {details && !drawing && !roadOpen && !buildOpen && <Details section={details} onClose={() => setDetails(null)} onExample={(p) => { setDetails(null); loadPreset(p) }} underReview={UNDER_REVIEW} />}
         <ReserveRight px={panelOn ? 380 : 0} />
         <Levels />
-        <NeighbourLegend />
+        <div id="strip">
+          {drawReady && bannerText(BANNER, __BUILD_COMMIT__.slice(0, 7)) && (BANNER === 'issues'
+            ? <button type="button" id="note" onClick={() => setDetails('method')}>{bannerText(BANNER, '')}</button>
+            : <div id="note" role="status">{bannerText(BANNER, __BUILD_COMMIT__.slice(0, 7))}</div>)}
+          <NeighbourLegend />
+        </div>
         <ZoneNotice />
         {alert && <Warn><p>{pretty(alert)}</p></Warn>}
         {roadThroughNote && !alert && (
@@ -178,9 +183,6 @@ export default function App() {
         <RoadCard forced={roadForced} onClose={() => setRoadForced(false)} onConfirm={(w) => { const fresh = !roadForced; useStore.getState().setFrontWidth(w); if (fresh) setBuildOffer((n) => n + 1) }} onRedraw={() => { setRoadForced(false); startNewPlot() }} />
         {tutorial && <DrawTutorial onDone={() => { setTutorial(false); if (tutorialHelp) setTutorialHelp(false); else beginDrawing() }} />}
         {!drawReady && <div id="note" role="status">Loading the map…</div>}
-        {drawReady && bannerText(BANNER, __BUILD_COMMIT__.slice(0, 7)) && (BANNER === 'issues'
-          ? <button type="button" id="note" onClick={() => setDetails('method')}>{bannerText(BANNER, '')}</button>
-          : <div id="note" role="status">{bannerText(BANNER, __BUILD_COMMIT__.slice(0, 7))}</div>)}
       </main>
       {intro && <IntroGlobe onDone={() => setIntro(false)} />}
     </div>

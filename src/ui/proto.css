@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; background: #161512; color: #141210; font-
 #capX:empty { display: none; }
 #capX.msg { color: #8A1C12; }
 
-#panel { position: absolute; top: 16px; right: 16px; width: 360px; max-width: calc(100% - 32px); max-height: calc(100% - 32px); overflow: auto; padding: 18px 18px 14px; transition: opacity .6s, transform .6s; z-index: 4; }
+#panel { position: absolute; top: 16px; right: 16px; width: 360px; max-width: calc(100% - 32px); max-height: calc(100% - 176px); overflow: auto; padding: 18px 18px 14px; transition: opacity .6s, transform .6s; z-index: 4; }
 #panel.hidden { opacity: 0; transform: translateX(24px); pointer-events: none; }
 #head { font: 500 28px/1.15 Newsreader, Georgia, serif; margin-bottom: 12px; }
 .row { display: flex; gap: 10px; justify-content: space-between; align-items: center; min-height: 42px; border-top: 1px solid #DAD6CE; font-size: 15px; color: #A7A6A2; transition: color .4s; }
@@ -95,3 +95,10 @@ html, body { margin: 0; height: 100%; background: #161512; color: #141210; font-
 .rw-use .lbl { font-size: 13px; color: #525150; width: 100%; }
 .rw-use input { width: 96px; min-height: 36px; border: 1px solid #DAD6CE; border-radius: 8px; padding: 0 8px; font: 14px 'IBM Plex Mono', monospace; background: #FEFEFE; }
 .map-legend { position: absolute; left: 16px; bottom: 8px; z-index: 3; display: grid; gap: 2px; padding: 4px 8px; font: 11px 'IBM Plex Mono', monospace; color: #5E5B56; background: rgba(250, 249, 246, .9); border: 1px solid #DAD6CE; border-radius: 6px; }
+
+/* Bottom strip (4 Dec): the banner and the neighbour note side by side in one row, never on top of each other;
+   it stops short of the zoom buttons and attribution on the right. */
+#strip { position: absolute; left: 16px; right: 72px; bottom: 8px; display: flex; justify-content: center; align-items: flex-end; gap: 8px; z-index: 4; pointer-events: none; }
+#strip > * { position: static; transform: none; left: auto; right: auto; bottom: auto; pointer-events: auto; }
+#strip:empty { display: none; }
+button#note { cursor: pointer; }
