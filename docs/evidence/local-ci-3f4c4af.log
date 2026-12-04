@@ -1,0 +1,467 @@
+hash: 3f4c4af23f378bdc1f5d5a1ff362ca8fce429538
+start: 2026-12-04 20:10:58 IST
+node: v25.6.0  machine: Darwin arm64, 10 cores
+
+== npm ci (20:10:58)
+
+added 149 packages in 2s
+-- PASS: npm ci
+
+== typecheck (20:11:00)
+
+> bangkok-envelope@0.0.0 typecheck
+> tsc -b --noEmit
+
+-- PASS: typecheck
+
+== test split covers every test file exactly once (20:11:00)
+test files: 147 = ui 107 + engine 38 + property + limit
+-- PASS: test split covers every test file exactly once
+test files in the repo: 147
+
+== vitest: ui list (20:11:01)
+
+ RUN  v4.1.12 /private/var/folders/dn/52_mcyq90xv335mqj94l41jc0000gn/T/tmp.npkAaoj114/wt
+
+
+ Test Files  103 passed | 4 skipped (107)
+      Tests  579 passed | 4 skipped (583)
+   Start at  20:11:01
+   Duration  33.23s (transform 1.85s, setup 0ms, import 36.53s, tests 117.78s, environment 12ms)
+
+-- PASS: vitest: ui list
+
+== vitest: engine list (20:11:34)
+
+ RUN  v4.1.12 /private/var/folders/dn/52_mcyq90xv335mqj94l41jc0000gn/T/tmp.npkAaoj114/wt
+
+
+ Test Files  34 passed | 4 skipped (38)
+      Tests  277 passed | 4 skipped (281)
+   Start at  20:11:35
+   Duration  29.47s (transform 935ms, setup 0ms, import 7.90s, tests 110.79s, environment 2ms)
+
+-- PASS: vitest: engine list
+
+== property (5 x 100 seeds) and limit (3 x 100 plots), in parallel (20:12:04)
+
+-- property seeds after 0
+
+ RUN  v4.1.12 /private/var/folders/dn/52_mcyq90xv335mqj94l41jc0000gn/T/tmp.npkAaoj114/wt
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  20:12:05
+   Duration  152.03s (transform 247ms, setup 0ms, import 320ms, tests 151.58s, environment 0ms)
+
+-- PASS: property seeds after 0
+
+-- property seeds after 100
+
+ RUN  v4.1.12 /private/var/folders/dn/52_mcyq90xv335mqj94l41jc0000gn/T/tmp.npkAaoj114/wt
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  20:12:05
+   Duration  184.33s (transform 156ms, setup 0ms, import 253ms, tests 183.96s, environment 0ms)
+
+-- PASS: property seeds after 100
+
+-- property seeds after 200
+
+ RUN  v4.1.12 /private/var/folders/dn/52_mcyq90xv335mqj94l41jc0000gn/T/tmp.npkAaoj114/wt
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  20:12:05
+   Duration  161.90s (transform 164ms, setup 0ms, import 245ms, tests 161.53s, environment 0ms)
+
+-- PASS: property seeds after 200
+
+-- property seeds after 300
+
+ RUN  v4.1.12 /private/var/folders/dn/52_mcyq90xv335mqj94l41jc0000gn/T/tmp.npkAaoj114/wt
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  20:12:05
+   Duration  169.17s (transform 204ms, setup 0ms, import 281ms, tests 168.76s, environment 0ms)
+
+-- PASS: property seeds after 300
+
+-- property seeds after 400
+
+ RUN  v4.1.12 /private/var/folders/dn/52_mcyq90xv335mqj94l41jc0000gn/T/tmp.npkAaoj114/wt
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  20:12:05
+   Duration  155.41s (transform 211ms, setup 0ms, import 274ms, tests 154.99s, environment 0ms)
+
+-- PASS: property seeds after 400
+
+-- limit plots from 0
+
+ RUN  v4.1.12 /private/var/folders/dn/52_mcyq90xv335mqj94l41jc0000gn/T/tmp.npkAaoj114/wt
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:12:05
+   Duration  158.42s (transform 252ms, setup 0ms, import 342ms, tests 157.95s, environment 0ms)
+
+-- PASS: limit plots from 0
+
+-- limit plots from 100
+
+ RUN  v4.1.12 /private/var/folders/dn/52_mcyq90xv335mqj94l41jc0000gn/T/tmp.npkAaoj114/wt
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:12:05
+   Duration  108.08s (transform 168ms, setup 0ms, import 254ms, tests 107.71s, environment 0ms)
+
+-- PASS: limit plots from 100
+
+-- limit plots from 200
+
+ RUN  v4.1.12 /private/var/folders/dn/52_mcyq90xv335mqj94l41jc0000gn/T/tmp.npkAaoj114/wt
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:12:05
+   Duration  176.40s (transform 161ms, setup 0ms, import 258ms, tests 176.03s, environment 0ms)
+
+-- PASS: limit plots from 200
+
+== build (20:15:09)
+
+> bangkok-envelope@0.0.0 build
+> tsc -b && vite build
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 1119 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                         0.93 kB │ gzip:   0.49 kB
+dist/assets/ibm-plex-sans-thai-latin-ext-400-normal-n-X-g5Z4.woff       4.84 kB
+dist/assets/ibm-plex-mono-vietnamese-400-normal-DDuiU_S-.woff           5.62 kB
+dist/assets/ibm-plex-mono-cyrillic-ext-400-normal-DMdlQ8Kv.woff         5.82 kB
+dist/assets/ibm-plex-mono-vietnamese-400-normal-BulugwFq.woff2          5.86 kB
+dist/assets/ibm-plex-sans-thai-latin-ext-400-normal-DBkYO1u-.woff2      6.35 kB
+dist/assets/ibm-plex-sans-vietnamese-400-normal-fK1oJ5dG.woff           6.39 kB
+dist/assets/ibm-plex-sans-vietnamese-600-normal-DgdngZtN.woff           6.58 kB
+dist/assets/ibm-plex-sans-vietnamese-500-normal-BEb3_waV.woff           6.58 kB
+dist/assets/ibm-plex-mono-cyrillic-ext-400-normal-xuaO2J-f.woff2        6.91 kB
+dist/assets/ibm-plex-mono-cyrillic-400-normal-CEL4l2ZJ.woff             7.20 kB
+dist/assets/ibm-plex-sans-vietnamese-400-normal-DG4YqDda.woff2          8.20 kB
+dist/assets/ibm-plex-mono-cyrillic-400-normal-BSMlKf0J.woff2            8.35 kB
+dist/assets/ibm-plex-sans-vietnamese-500-normal-e4dixQRQ.woff2          8.41 kB
+dist/assets/ibm-plex-sans-vietnamese-600-normal-DpPYBSTl.woff2          8.46 kB
+dist/assets/ibm-plex-sans-greek-400-normal-D9ESIMu3.woff                8.76 kB
+dist/assets/ibm-plex-sans-greek-500-normal-CuWXN6rf.woff                9.14 kB
+dist/assets/ibm-plex-sans-greek-600-normal-D-CqTdkO.woff                9.22 kB
+dist/assets/ibm-plex-sans-greek-400-normal-_efipK4i.woff2               9.94 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-400-normal-Dsrv2Tcn.woff        10.28 kB
+dist/assets/ibm-plex-sans-greek-600-normal-DzTrcv_p.woff2              10.36 kB
+dist/assets/ibm-plex-sans-greek-500-normal-JMMifIXV.woff2              10.37 kB
+dist/assets/ibm-plex-sans-thai-thai-400-normal-DKc8V4lk.woff           10.41 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-500-normal-DB5PtV2g.woff        10.59 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-600-normal-Bz0x94Yp.woff        10.61 kB
+dist/assets/ibm-plex-mono-latin-ext-400-normal-D3D2R8hC.woff           11.76 kB
+dist/assets/ibm-plex-sans-thai-thai-400-normal-Bt1rR4gi.woff2          11.80 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-400-normal-g30qAdWV.woff2       12.14 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-600-normal-DUMzJB7m.woff2       12.30 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-500-normal-Cs5J6C77.woff2       12.30 kB
+dist/assets/ibm-plex-mono-latin-400-normal-CvHOgSBP.woff               13.14 kB
+dist/assets/ibm-plex-mono-latin-ext-400-normal-BmRBH3aV.woff2          13.34 kB
+dist/assets/ibm-plex-sans-cyrillic-400-normal-BTotfTJu.woff            13.51 kB
+dist/assets/ibm-plex-sans-cyrillic-500-normal-ByOcLdNv.woff            13.85 kB
+dist/assets/ibm-plex-sans-cyrillic-600-normal-BGq0mW3O.woff            13.88 kB
+dist/assets/ibm-plex-sans-latin-ext-400-normal-RBey6euL.woff           14.36 kB
+dist/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2              14.70 kB
+dist/assets/ibm-plex-sans-latin-ext-500-normal-D0aIdm-b.woff           14.73 kB
+dist/assets/ibm-plex-sans-latin-ext-600-normal-DIrixKbi.woff           14.77 kB
+dist/assets/ibm-plex-sans-cyrillic-400-normal-DZqxrq2p.woff2           14.80 kB
+dist/assets/ibm-plex-sans-cyrillic-500-normal-CocWQlwt.woff2           15.00 kB
+dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2           15.04 kB
+dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2          15.98 kB
+dist/assets/ibm-plex-sans-thai-latin-400-normal-YXrLwNa7.woff          16.22 kB
+dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2          16.44 kB
+dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2          16.45 kB
+dist/assets/ibm-plex-sans-thai-latin-400-normal-CwmoKdEh.woff2         17.73 kB
+dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff               22.10 kB
+dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2              22.58 kB
+dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff               23.87 kB
+dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff               23.91 kB
+dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2              24.18 kB
+dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2              24.25 kB
+dist/assets/worker-BCigdg6D.js                                        197.91 kB
+dist/assets/maplibre-gl-worker-B9FtPRkf.mjs                           556.63 kB
+dist/assets/index-DOBcknQi.css                                        125.51 kB │ gzip:  23.88 kB
+dist/assets/webgl-Cs2-s_Xu.js                                          18.75 kB │ gzip:   6.55 kB
+dist/assets/index-CKmyZBfL.js                                       2,718.81 kB │ gzip: 769.12 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 427ms
+-- PASS: build
+
+== browser tests on the local build (20:15:10)
+
+-- e2e/smoke.mjs (20:15:11)
+smoke: http://localhost:4173 build 3f4c4af23f37; result on open; 14 floor features drawn
+SMOKE PASSED
+-- PASS: e2e/smoke.mjs
+
+-- e2e/drawing.mjs (20:15:18)
+PASS  zoom 17.5: a click 30 px from the first point adds a point  (points 4, drawing true)
+PASS  zoom 17.5: a click 8 px from the first point closes the plot  (drawing false, ring 4)
+PASS  zoom 17.5: a press 30 px from a corner does not grab it
+PASS  zoom 17.5: a press within 10 px of a corner grabs it
+PASS  zoom 17.5: undo is off: Ctrl/Cmd+Z leaves the dragged plot as it is
+PASS  zoom 17.5: Backspace removes the last point  (points 2)
+PASS  zoom 17.5: undo is off: Ctrl/Cmd+Z while drawing leaves the points  (points 2)
+PASS  zoom 17.5: redo is off: Ctrl/Cmd+Shift+Z while drawing leaves the points  (points 2)
+PASS  zoom 17.5: Esc cancels the drawing
+PASS  zoom 17.5: Enter closes the plot
+PASS  zoom 17.5: undo is off: the closed plot stays closed  (drawing false)
+PASS  zoom 17.5: redo is off: the plot stays as it is
+PASS  zoom 17.5: a point that would make sides cross is refused  (points 3, message "That point would make two sides of the plot cross, so it was not added. Click somewhere else.")
+PASS  zoom 17.5: double-click closes with the point it lands on  (drawing false, ring 3)
+PASS  zoom 17.5: no page errors
+PASS  zoom 19: a click 30 px from the first point adds a point  (points 4, drawing true)
+PASS  zoom 19: a click 8 px from the first point closes the plot  (drawing false, ring 4)
+PASS  zoom 19: a press 30 px from a corner does not grab it
+PASS  zoom 19: a press within 10 px of a corner grabs it
+PASS  zoom 19: undo is off: Ctrl/Cmd+Z leaves the dragged plot as it is
+PASS  zoom 19: Backspace removes the last point  (points 2)
+PASS  zoom 19: undo is off: Ctrl/Cmd+Z while drawing leaves the points  (points 2)
+PASS  zoom 19: redo is off: Ctrl/Cmd+Shift+Z while drawing leaves the points  (points 2)
+PASS  zoom 19: Esc cancels the drawing
+PASS  zoom 19: Enter closes the plot
+PASS  zoom 19: undo is off: the closed plot stays closed  (drawing false)
+PASS  zoom 19: redo is off: the plot stays as it is
+PASS  zoom 19: a point that would make sides cross is refused  (points 3, message "That point would make two sides of the plot cross, so it was not added. Click somewhere else.")
+PASS  zoom 19: double-click closes with the point it lands on  (drawing false, ring 3)
+PASS  zoom 19: no page errors
+PASS  first time: the tutorial card is shown
+PASS  first time: no point is added until "Got it"
+PASS  second time: the tutorial card shows again
+PASS  second time: Got it starts drawing
+DRAWING PASSED
+-- PASS: e2e/drawing.mjs
+
+-- e2e/road.mjs (20:16:13)
+PASS  the road card opens when the plot closes
+PASS  nothing is computed before the road is confirmed
+PASS  a road side is chosen (the map road by default, or a click)
+PASS  "Use this road" waits for a width
+PASS  a quick pick fills the width  (10.00)
+PASS  the stepper adds 0.5 m
+PASS  the stepper takes off 0.5 m
+PASS  one line says what 10 m unlocks (the caption card)
+PASS  stepping does not compute
+PASS  the card stays 16 px inside the window (the prototype margin)  (16,16 340x426)
+PASS  "Use this road" confirms the width and closes the card
+PASS  then the plot is computed
+PASS  "Change the road" is on the map afterwards (the build card, then the toolbar)
+PASS  "Change the road" reopens the card with the width in force
+PASS  Cancel leaves the road as it was
+PASS  "Redraw the plot" starts a new drawing
+PASS  outside ย.10: a fixed amber notice
+PASS  the outline is labelled approximate
+PASS  the ย.10 outline is drawn
+PASS  no road card outside the zone
+PASS  no page errors
+ROAD PASSED
+-- PASS: e2e/road.mjs
+
+-- e2e/build.mjs (20:16:29)
+PASS  confirming the road offers the build
+PASS  Begin and Play all
+PASS  step 1: the plot and the road, numbered
+PASS  step 1: the allowed space rises  (71.8 -> 95.2 m)
+PASS  the card numbers the step
+PASS  designs are hidden while the space is shown
+PASS  step 2 sum uses the confirmed 8 m road  (6.0 m from the road centre line − half the 8.0 m road = 2.0 m)
+PASS  Next walks the steps  (at step 5)
+PASS  each rule step shows a real space
+PASS  the overrun and labels wait until the floors are all up
+PASS  step 6: Design A's floors stack, then all show  (["<",["get","base"],-1] -> null)
+PASS  step 6 sum: floors × floor height + overrun
+PASS  Next after step 6 closes the card and shows the result
+PASS  "Change the road" does not replay the build
+PASS  no page errors
+PASS  Play all plays to the end and shows the result on its own
+PASS  Begin, Next, Play all, Change the road 300 ms apart: a sane end state
+PASS  an edit does not replay the build
+PASS  no page errors (play all, cancel)
+PASS  reduced motion: the space is shown at its final height at once
+PASS  reduced motion: all floors at once
+BUILD PASSED
+-- PASS: e2e/build.mjs
+
+-- e2e/result.mjs (20:17:39)
+PASS  after the build the panel reads "Design A"
+PASS  the panel stays inside the window  (990,16 360x592)
+PASS  the verdict is on the panel
+PASS  the caption card shows the result
+PASS  option B shows Design B and its figures
+PASS  the height i replays that rule on the map
+PASS  and explains it with this road  (How tall may the front be?2 × (12.0 m road + 6.0 m setback) = 36.0 m at the setb)
+PASS  and looks from the side
+PASS  the replay ends with the design and the result caption back
+PASS  four i buttons 300 ms apart: the last one shows
+PASS  four i buttons 300 ms apart: the map ends sane
+PASS  2D / 3D switches the view
+PASS  rotate right turns the view 45°  (0 -> 45)
+PASS  orbit turns the view
+PASS  a press on the map stops the orbit
+PASS  after drawing, the satellite photograph is on
+PASS  the toolbar switches to the plan
+PASS  and back to the satellite photograph, with its 3D buildings
+PASS  a click on the building shows one level button per floor  (15)
+PASS  a level button picks that floor  (hi 2, cap Floor 3level +6.00 m · 852 m²Floor 3 of )
+PASS  no page errors
+PASS  reduced motion: the rule is shown in its final state at once
+PASS  reduced motion: no orbit
+RESULT PASSED
+-- PASS: e2e/result.mjs
+
+-- e2e/design.mjs (20:18:45)
+PASS  intro: the prototype title and line
+PASS  tour: "Stop 1 of 3" in the caption card
+PASS  tour: a visible Skip intro button
+PASS  tour: a click does not skip the opening
+PASS  tour: a click speeds the rest up  (6912 ms)
+PASS  no left panel
+PASS  no header bar
+PASS  drawing tutorial card: "How to draw a plot"
+PASS  tutorial top left, 340 px  ({"x":16,"y":76,"width":340,"height":426.5})
+PASS  drawing caption in the caption card
+PASS  panel top right, 360 px  ({"x":990,"y":16,"width":360,"height":592})
+PASS  seven rows, Road setback to Parking  (7)
+PASS  an i on every row
+PASS  options A and B
+PASS  verdict shown
+PASS  panel head in Newsreader  (Newsreader, Georgia, serif)
+PASS  toolbar top left  ({"x":16,"y":16,"width":774.953125,"height":60})
+PASS  toolbar: "Switch to the satellite photograph"
+PASS  toolbar: "Switch between 2D and 3D"
+PASS  toolbar: "Rotate left"
+PASS  toolbar: "Rotate right"
+PASS  toolbar: "Orbit around the building"
+PASS  toolbar: "Change the road side or width"
+PASS  toolbar: "Draw another plot"
+PASS  caption bottom left  ({"x":16,"y":592,"width":552.984375,"height":140})
+PASS  review note bottom centre
+PASS  page background #161512
+PASS  floors: white slabs and glass  (#ffffff,#5d6b7e,#6fb9e6,#8ccdf2,#f4f6f9,#d5dbe3)
+PASS  no page errors
+DESIGN PASSED
+-- PASS: e2e/design.mjs
+
+-- e2e/routes.mjs (20:18:58)
+ok   full opening: closed plot -> road card
+ok   full opening (tutorial seen): closed plot -> road card
+ok   sped-up opening (two quick clicks): closed plot -> road card
+ok   sped-up opening (two quick clicks) (tutorial seen): closed plot -> road card
+ok   Esc skip: closed plot -> road card
+ok   Esc skip (tutorial seen): closed plot -> road card
+ok   Skip intro button: closed plot -> road card
+ok   Skip intro button (tutorial seen): closed plot -> road card
+ok   New plot: closed plot -> road card
+ok   Redraw the plot: closed plot -> road card
+ok   forced orphan shape: starts with no plot and no drawing
+ok   forced orphan shape: adopted, road card open
+ok   forced orphan shape: the page never says "No plot yet" with a plot on the map
+ROUTES PASSED
+-- PASS: e2e/routes.mjs
+
+-- e2e/use-toggle.mjs (20:20:33)
+ok   How to draw reopens the tutorial
+ok   Got it closes it; still drawing
+     (no road detected: yes, the sentence is shown)
+ok   before a side is picked: Office pressed at once  (pressed true, other false, state office)
+ok   before a side is picked: flat size hidden for Office
+ok   before a side is picked: Condominium pressed at once  (pressed true, other false, state condo)
+ok   before a side is picked: flat size shown for Condominium
+ok   before a side is picked: Office pressed at once  (pressed true, other false, state office)
+ok   before a side is picked: flat size hidden for Office
+ok   picking a side and a width does not change the type
+ok   after the side and width: Office pressed at once  (pressed true, other false, state office)
+ok   after the side and width: flat size hidden for Office
+ok   after the side and width: Condominium pressed at once  (pressed true, other false, state condo)
+ok   after the side and width: flat size shown for Condominium
+ok   after the side and width: Office pressed at once  (pressed true, other false, state office)
+ok   after the side and width: flat size hidden for Office
+ok   the result is worked out for the last choice (Office)
+ok   from the toolbar Road button: Office pressed at once  (pressed true, other false, state office)
+ok   from the toolbar Road button: flat size hidden for Office
+ok   from the toolbar Road button: Condominium pressed at once  (pressed true, other false, state condo)
+ok   from the toolbar Road button: flat size shown for Condominium
+ok   from the toolbar Road button: Office pressed at once  (pressed true, other false, state office)
+ok   from the toolbar Road button: flat size hidden for Office
+ok   from the toolbar: back to Condominium
+USE TOGGLE PASSED
+-- PASS: e2e/use-toggle.mjs
+
+-- e2e/details.mjs (20:20:43)
+ok   440 px: All checks opens the Checks tab
+ok   440 px: three cards (Shape, Amount, Access)
+ok   440 px: the card counts its passes  (5 of 5 pass)
+ok   440 px: the working is inside the panel's width  (working 40..400, panel 8..432)
+ok   440 px: the panel is inside the window
+ok   440 px: the working opens under the card's chips, inside the card
+ok   440 px: no working line is clipped  (0 clipped)
+ok   440 px: the panel background is solid  (rgb(250, 249, 246))
+ok   440 px: the status mark is a small icon  (13x17)
+ok   440 px: the Rules tab shows one card per rule with its clause
+ok   440 px: no page errors
+ok   768 px: All checks opens the Checks tab
+ok   768 px: three cards (Shape, Amount, Access)
+ok   768 px: the card counts its passes  (5 of 5 pass)
+ok   768 px: the working is inside the panel's width  (working 48..237, panel 16..494)
+ok   768 px: the panel is inside the window
+ok   768 px: the working opens under the card's chips, inside the card
+ok   768 px: no working line is clipped  (0 clipped)
+ok   768 px: the panel background is solid  (rgb(250, 249, 246))
+ok   768 px: the status mark is a small icon  (13x17)
+ok   768 px: the Rules tab shows one card per rule with its clause
+ok   768 px: no page errors
+ok   1366 px: All checks opens the Checks tab
+ok   1366 px: three cards (Shape, Amount, Access)
+ok   1366 px: the card counts its passes  (5 of 5 pass)
+ok   1366 px: the working is inside the panel's width  (working 48..237, panel 16..494)
+ok   1366 px: the panel is inside the window
+ok   1366 px: the working opens under the card's chips, inside the card
+ok   1366 px: no working line is clipped  (0 clipped)
+ok   1366 px: the panel background is solid  (rgb(250, 249, 246))
+ok   1366 px: the status mark is a small icon  (13x17)
+ok   1366 px: the Rules tab shows one card per rule with its clause
+ok   1366 px: no page errors
+ok   Choose this design (A): the sheet's figures equal the card's  (1.20 m|6.00 m|63.00 m|may be a high-rise|19,202 m²|1,440 m²|130 spaces vs 1.20 m|6.00 m|63.00 m|may be a high-rise|19,202 m²|1,440 m²|130 spaces)
+ok   Choose this design (A): titled for design A
+ok   Choose this design (A): one screen, no scrolling at 1366 x 768
+ok   Choose this design (A): Back closes the sheet
+ok   Choose this design (B): the sheet's figures equal the card's  (1.20 m|3.00 m|21.00 m|must stay under 23.00 m|9,998 m²|733 m²|68 spaces vs 1.20 m|3.00 m|21.00 m|must stay under 23.00 m|9,998 m²|733 m²|68 spaces)
+ok   Choose this design (B): titled for design B
+ok   Choose this design (B): one screen, no scrolling at 1366 x 768
+ok   Choose this design (B): Back closes the sheet
+DETAILS PASSED
+-- PASS: e2e/details.mjs
+
+end: 2026-12-04 20:21:09 IST
+LOCAL CI: ALL PASSED 3f4c4af23f378bdc1f5d5a1ff362ca8fce429538

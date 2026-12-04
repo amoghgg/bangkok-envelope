@@ -70,12 +70,19 @@ When no rule alone, and no pair, grows Design A by more than 1%, `limitByRelaxat
 effects, which can have no effect at all, and the sentence names them. Needs an engine change; the reviewer's
 `limit-sentence-4.test.ts` (L2) is the test.
 
-## Known gaps in the live build dba906d (4 Dec, 19:15)
+## Left out of the final build 3f4c4af (4 Dec)
 
-- A plot whose sides cross is discarded without a message.
-- The road width and the average flat size accept values out of any sensible range without a message.
-- With a rule switched off, the result card still shows Design A's figures.
-- In a narrow window the Details panel is see-through and its tick boxes are oversized.
-- Animated previews for each check row.
-- Wording: "a" and "an", the step 4 and step 5 sentences, and the i text for open ground and parking.
+The gaps listed for dba906d at 19:15 are fixed in 3f4c4af: a crossing plot is refused with the reason; the road width
+and the flat size have a range and a sentence under the field; with a rule switched off the card says only that; the
+Details panel is solid with small status icons at every width; checks with an i animation replay it on hover; the
+wording items are done. Still to do:
+
+- Compare: Design A and Design B side by side.
+- A section-cut view through the building and the allowed space.
+- A one-page PDF report (the sheet prints to one A4 page; there is no PDF file).
+- The headline answer as the largest element on the result screen.
+- Animations for the checks that have none (they show a one-line meaning).
+- Hover previews in their own small map view (they replay on the main map).
+- A picture of the plot and building on the Choose this design sheet.
+- At 440 px wide the result card covers the toolbar.
 - A textured "buildings forming" opening animation.

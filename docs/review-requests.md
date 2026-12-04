@@ -54,3 +54,14 @@ outlines in the views from above, "Building height", "Plot's frontage on the roa
 map's road check, and the open-issues list L2, W2, N1 (banner: 3 known issues open). Verified by a full local run,
 all passed (docs/evidence/local-ci-dba906d.log, 19:04:57 to 19:16:42), run alone; after it went live, the 911-item
 snapshot on dba906d is byte-identical to the baseline (19:24:06).
+
+## 4 Dec, 20:23: final build live from main
+
+Production serves 3f4c4af from main (deployed 20:23:15 IST, smoke test passed). 3f4c4af is the ux-fixes branch
+squashed onto main, UI only (no engine, rules, cases or reviewer-test change). Verified by a full local run, all passed
+(docs/evidence/local-ci-3f4c4af.log, 20:10:57 to 20:21:09), run alone; after it went live, the 911-item snapshot on
+3f4c4af is byte-identical to the baseline (20:27:51). Open issues on the page: L2 and W2 (banner: 2 known issues open);
+N1 closed, confirmed by the reviewer on dba906d.
+
+Request: please rule on whether L2 is still reachable. In 3f4c4af the page and the copied summary both leave the
+engine's limit sentence out when no rule clearly limits the design, and we found no other place that shows it.

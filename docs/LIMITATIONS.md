@@ -86,24 +86,28 @@ fixed; the reviewer decides when they close. Method and limits lists both among 
 
 ## 10. The final builds have no hosted CI run
 
-GitHub Actions stopped starting jobs at 14:55 on 4 Dec (billing). The final builds were verified by a full local
-run of the same tests on a clean checkout, logged in docs/evidence/local-ci-<hash>.log (DECISIONS 38), not by
-GitHub's runners.
+GitHub Actions stopped starting jobs at 14:55 on 4 Dec (billing). The final builds, up to and including the final
+build 3f4c4af, were verified by a full local run of the same tests on a clean checkout, logged in
+docs/evidence/local-ci-<hash>.log (DECISIONS 38), not by GitHub's runners. None of them has a hosted CI run.
 
 ## 11. No independent browser review of the new interface
 
-The new interface was tested by hand and by browser tests; it has had no independent browser review.
+The new interface in the final build 3f4c4af (the Details tabs and cards, Choose this design, the error messages,
+the satellite start, the glossary and the toolbar hints) was tested by hand and by browser tests; it has had no
+independent browser review.
 
 ## 12. Reviewer findings still open (verdict-5)
 
 L2 (the limit sentence when no rule clearly limits the design) and W2 (one floor-area figure rounded two ways).
-Neither makes a number wrong. The one-formatter change for W2 is uncommitted in .claude/worktrees/rounding, written
+Neither makes a number wrong. In 3f4c4af the page and the copied summary both leave the engine's limit sentence out in
+the L2 case; whether L2 is still reachable anywhere is for the reviewer to rule (docs/review-requests.md). The one-formatter change for W2 is uncommitted in .claude/worktrees/rounding, written
 against the earlier interface; it was not merged on 4 Dec. U1 and U2 are closed as "feature removed" only while
 undo stays switched off (verdict-5).
 
-## 13. Reviewer finding N1, listed as open (final-5)
+## 13. Reviewer finding N1: closed (final-5; confirmed by the reviewer on dba906d)
 
 The reviewer found that on the Soi 39 example the walkthrough printed the floor-area limit as 11,978.80 m² when the
 exact figure is 11,978.83 m² (docs/review/final-5.md). The live build dba906d works the sum from the exact plot area
 and prints "1,497.354 m² × FAR 8 = 11,978.83 m²", which passes the reviewer's test narration-sums-5 (3949020)
-unedited. N1 stays on the open-issues list (the banner counts 3: L2, W2, N1) until the reviewer confirms it closed.
+unedited. The reviewer confirmed it fixed on dba906d (4 Dec, 19:08 to 19:11: narration-sums-5 4 of 4, no test
+edited). N1 is off the open-issues list in 3f4c4af; the banner counts 2 (L2, W2).
