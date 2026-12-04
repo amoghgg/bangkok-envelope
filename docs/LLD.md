@@ -169,7 +169,7 @@ selectRules filters by `when`, then drops any rule switched off.
         the regime; size parking (ceil(non-parking floor area / 120) spaces x 28 m2, decision 6) into podium
         or basement; compute open and planted ground; run ALL checks.
       A = most floor area among survivors: the largest design this search found,
-      not a proven maximum (DECISIONS D8).
+      not a proven maximum (DECISIONS.md entry 33).
       B = most planted ground among survivors within 10% of A's area;
           prefer the other regime when one exists.
       Nothing is offered that has not passed every check.

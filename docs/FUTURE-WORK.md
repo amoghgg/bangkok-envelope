@@ -2,7 +2,7 @@
 
 ## A finer design search (branch search-fix-v34, head 6e24514; out of this submission, ruling 4 Dec)
 
-**Why.** Design A is the largest design this search found, not a proven maximum. On 172 random test plots measured against an extended finer search (seeds 900000 to 900198), 151 had a design; 132 matched it to within 0.01%; 16 were more than 2% smaller; the worst was 24.1% smaller, and that figure is a lower bound (DECISIONS D8;
+**Why.** Design A is the largest design this search found, not a proven maximum. On 172 random test plots measured against an extended finer search (seeds 900000 to 900198), 151 had a design; 132 matched it to within 0.01%; 16 were more than 2% smaller; the worst was 24.1% smaller, and that figure is a lower bound (DECISIONS.md entry 33;
 docs/review-fixes/finer-search-ext-900000.jsonl).
 
 There are two causes:
