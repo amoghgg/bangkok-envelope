@@ -47,6 +47,8 @@ try {
   ok(!(await card.isVisible().catch(() => false)) && await st(() => window.__store.getState().frontWidth === 9.5), 'Cancel leaves the road as it was')
   await chip.click().catch(() => {}); await page.waitForTimeout(300)
   await page.getByRole('button', { name: 'Redraw the plot' }).click().catch(() => {})
+  // The drawing guide shows every time drawing starts (4 Dec, 16:10): Got it starts the drawing.
+  await page.getByRole('button', { name: 'Got it' }).click({ timeout: 4000 }).catch(() => {})
   // From the 3D view the camera flattens first (0.9 s), then the drawing starts (4 Dec).
   await page.waitForFunction(() => window.__drawing.active(), null, { timeout: 4000 }).catch(() => {})
   ok(await st(() => window.__drawing.active()), '"Redraw the plot" starts a new drawing')

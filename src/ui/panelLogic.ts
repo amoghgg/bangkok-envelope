@@ -73,11 +73,12 @@ export function loneNote(out: { designs: { goal: string }[] }): string | null {
   return /Only one design is shown: [^.]*(\([^)]*\))?\./.exec(out.designs[0].goal)?.[0] ?? 'Only one design is shown: the search found no second design to offer.'
 }
 
-/** The independent reviewer's open findings, in the reviewer's own sentences (verdict-5 on 8da61a8,
- *  docs/review/verdict-5.md). N1 and N2 are fixed; U1 and U2 are closed as "feature removed" while undo stays off. */
+/** The independent reviewer's open findings, in the reviewer's own sentences (final pass on 58548f2,
+ *  docs/review/final-5.md). N1 is fixed here (the walkthrough sum from the exact area); N2 is closed; U1 and U2 are
+ *  closed as "feature removed" while undo stays off. */
 export const OPEN_ISSUES: { id: string; text: string }[] = [
-  { id: 'L2', text: 'When no single rule clearly limits the design, the "what limits it" sentence still names two rules as having the largest effect, and on a condominium plot one of them can be the office rule, which does not apply.' },
-  { id: 'W2', text: 'The floor-area total is rounded down while the check rows round to the nearest, so the same figure can read 19,202 m² in one place and 19,203 m² in another on the same page.' },
+  { id: 'L2', text: 'When no single rule clearly limits the design, the sentence still names two rules as having the largest effect, and on a condo plot one can be the office rule, which does not apply. It makes no number wrong.' },
+  { id: 'W2', text: 'The floor-area total rounds down while the check rows round to the nearest, so one figure can read 19,202 m² and 19,203 m² on the same page. It makes no number wrong.' },
 ]
 
 export type BannerState = 'review' | 'hidden' | 'issues'

@@ -46,6 +46,9 @@ for (const [name, go] of Object.entries(routes)) {
 {
   const p = await fresh(true)
   await p.getByRole('button', { name: 'Start in Bangkok' }).click(); await p.keyboard.press('Escape'); await gone(p, 5000); await mapReady(p)
+  // The drawing guide shows every time drawing starts (4 Dec, 16:10): Got it, then drawing.
+  await p.waitForFunction(() => window.__drawing.active() || !!document.querySelector('[data-tut]'), null, { timeout: 10000 })
+  if (await p.getByRole('button', { name: 'Got it' }).count()) await p.getByRole('button', { name: 'Got it' }).click()
   await p.waitForFunction(() => window.__drawing.active(), null, { timeout: 10000 })
   await p.keyboard.press('Escape'); await p.waitForTimeout(300)
   await p.evaluate(() => window.__preset('soi35-8')); await p.waitForSelector('[data-bar]', { timeout: 15000 })
@@ -62,6 +65,9 @@ for (const [name, go] of Object.entries(routes)) {
 {
   const p = await fresh(true)
   await p.getByRole('button', { name: 'Start in Bangkok' }).click(); await p.keyboard.press('Escape'); await gone(p, 5000); await mapReady(p)
+  // The drawing guide shows every time drawing starts (4 Dec, 16:10): Got it, then drawing.
+  await p.waitForFunction(() => window.__drawing.active() || !!document.querySelector('[data-tut]'), null, { timeout: 10000 })
+  if (await p.getByRole('button', { name: 'Got it' }).count()) await p.getByRole('button', { name: 'Got it' }).click()
   await p.waitForFunction(() => window.__drawing.active(), null, { timeout: 10000 })
   await p.keyboard.press('Escape'); await p.waitForTimeout(600)
   ok(await p.evaluate(() => !window.__store.getState().plotRing && !window.__drawing.active()), 'forced orphan shape: starts with no plot and no drawing')

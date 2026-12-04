@@ -27,3 +27,12 @@ written here, and the reviewer makes it.
 At Amogh's ruling, undo and redo are switched off: the buttons were already hidden, and Ctrl/Cmd+Z and Ctrl/Cmd+Y
 now do nothing (`UNDO_KEYS = false` in src/ui/UndoRedo.tsx; e2e/drawing.mjs now expects the keys to do nothing).
 This is not a fix and U1/U2 are not claimed closed; that is the reviewer's decision.
+
+## 4 Dec, 16:45: N1 format and the tightened narration test (3949020)
+
+Amogh first ruled the walkthrough's plot-and-FAR sum as a whole number rounded down ("1,497.35 m² × FAR 8 =
+11,978 m²"). That conflicts with narration-sums-5.test.ts at 3949020: the printed product must be within half a
+unit of both area × FAR and the engine's figure, and 11,978 is 0.8 and 0.83 away. The test was not edited. Amogh
+chose instead: the plot area to 3 decimals and the engine's product to 2 ("1,497.354 m² × FAR 8 = 11,978.83 m²"),
+which passes 3949020 unedited on every example. The open-issues list (and the banner count) is L2 and W2, in the
+sentences of final-5.md.

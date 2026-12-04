@@ -13,9 +13,9 @@ describe('N1: plot area × FAR = the printed product, exactly', () => {
     const st = useStore.getState(); st.setPlot(null); st.setPlot(normaliseRing(p.ring)); st.setUse(p.use)
     st.setFrontEdge(edgeNearest(useStore.getState().plotRing!, p.frontNear)); st.setFrontWidth(p.width)
     const input = buildInput(useStore.getState())!; const n = buildNarration(input, compute(input)); if (!n) return
-    const mm = n[0].sum.match(/^([\d,]+\.\d\d) m² × FAR ([\d.]+) = ([\d,]+\.\d\d) m²$/)
+    const mm = n[0].sum.match(/^([\d,]+\.\d{3}) m² × FAR ([\d.]+) = ([\d,]+\.\d\d) m²$/)
     expect(mm, n[0].sum).not.toBeNull()
-    expect(Math.round(num(mm![1]) * Number(mm![2]) * 100)).toBe(Math.round(num(mm![3]) * 100))
+    expect(Math.abs(num(mm![1]) * Number(mm![2]) - num(mm![3]))).toBeLessThanOrEqual(0.005 + 1e-9)
   })
 })
 describe('N2: no undo key in How to use', () => {
