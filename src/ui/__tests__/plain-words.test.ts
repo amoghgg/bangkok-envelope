@@ -91,3 +91,34 @@ describe('b. (18:45) views from above show flat outlines, not the 3D green volum
     expect(e).toMatch(/if \(s\.flat\)/)
   })
 })
+
+describe('c, d (18:45): plain row and check names', () => {
+  it('c. the row is "Building height"; its meaning first', async () => {
+    const { PANEL_ROWS, ROW_MEANING } = await import('../panelLogic')
+    expect(PANEL_ROWS[2]).toBe('Building height')
+    expect(ROW_MEANING[2].startsWith('Building height:')).toBe(true)
+  })
+  it("d. the second 'Road wide enough for the class' check is named for the plot's frontage", async () => {
+    const { checkName } = await import('../Checks')
+    expect(checkName({ ruleId: 'R-33-road', label: 'Frontage on that road at least 12 m' } as never)).toBe("Plot's frontage on the road")
+    expect(checkName({ ruleId: 'R-33-road', label: 'Road right-of-way at least 10 m' } as never)).toBe('Road wide enough for the class')
+  })
+})
+
+describe('e. (18:45) "No road found" only when the map check has run and found none', () => {
+  it('not while the road check is pending; a looking line instead', () => {
+    const r = read('../RoadCard.tsx')
+    expect(r).toMatch(/roadCheckPending: x\.roadCheckPending/)
+    expect(r).toMatch(/s\.frontEdge === null && !s\.roadCheckPending && !\(s\.mapRoadEdges\?\.length\) && <div className="rw-line" data-no-road>/)
+    expect(r).toMatch(/data-road-pending/)
+  })
+})
+
+describe('ship (19:04): the open-issues list adds the N1 rounding item', () => {
+  it('three items; the banner counts 3', async () => {
+    const { OPEN_ISSUES, bannerText } = await import('../panelLogic')
+    expect(OPEN_ISSUES.map((i) => i.id)).toEqual(['L2', 'W2', 'N1'])
+    expect(OPEN_ISSUES[2].text).toMatch(/11,978\.80 m².*11,978\.83 m²/)
+    expect(bannerText('issues', 'x')).toBe('Independent review: 3 known issues open')
+  })
+})

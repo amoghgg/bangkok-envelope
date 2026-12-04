@@ -18,6 +18,13 @@ export const STATUS: Record<Check['status'], { icon: string; word: string; color
   off: { icon: '–', word: 'off', color: '#6b7280' },
 }
 
+/** A check's name. The class rule (R-33-road) makes two checks under one ledger name: the second is the plot's
+ *  frontage on the road, and is named for it (Amogh, 4 Dec 18:45). */
+export function checkName(k: Pick<Check, 'ruleId' | 'label'>): string {
+  if (k.ruleId === 'R-33-road' && /^Frontage\b/i.test(k.label)) return "Plot's frontage on the road"
+  return displayRuleName(ledger.rules.find((r) => r.id === k.ruleId)?.name ?? k.label)
+}
+
 export function classText(c: DesignClass): string {
   if (c.highRise && c.extraLarge) return 'high-rise and extra-large'
   const hi = (paramsOf('R-CLASS-HIGH').highRiseMinHeight as number).toLocaleString('en-GB')
@@ -61,7 +68,7 @@ function Row({ k }: { k: Check }) {
   const x = rowValues(k, 'exact')
   const lt = rowText(k.label)
   const trust = trustOf(k.ruleId)
-  const name = displayRuleName(ledger.rules.find((r) => r.id === k.ruleId)?.name ?? k.label)
+  const name = checkName(k)
   const unit = pretty(`1 ${k.unit}`).slice(1)
   const valText = v.measured === '-' ? '' : `${v.measured}${k.limit === null ? '' : ` ${cmpText(k.compare)} ${v.limit}`}${unit}`
   return (

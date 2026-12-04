@@ -5,7 +5,7 @@ import type { EngineOutput } from '../state/engineClient'
 type Design = EngineOutput['designs'][number]
 type Check = Design['checks'][number]
 
-export const PANEL_ROWS = ['Road setback', 'Boundary clearance', 'Height at the front', 'Building class', 'Floor area', 'Open ground', 'Parking'] as const
+export const PANEL_ROWS = ['Road setback', 'Boundary clearance', 'Building height', 'Building class', 'Floor area', 'Open ground', 'Parking'] as const
 
 export const f2 = (v: number) => (Math.round(v * 100) / 100).toFixed(2)
 export const whole = (v: number) => Math.floor(v + 1e-9).toLocaleString('en-US')
@@ -15,7 +15,7 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 export const ROW_MEANING: string[] = [
   'Road setback: how far the building must stand back from the edge of the road.',
   'Boundary clearance: the gap the building must keep from the neighbouring plots.',
-  'Height at the front: how tall the building may be on the side facing the road; the further back it stands, the taller it may be.',
+  'Building height: how tall the building may be; on the side facing the road the limit grows the further back it stands.',
   'Building class: a building of 23 m or more is a high-rise under Thai law and needs a road of at least 10 m.',
   'Floor area: all the floors of the building added together.',
   'Open ground: the part of the plot with no building on it.',
@@ -79,6 +79,7 @@ export function loneNote(out: { designs: { goal: string }[] }): string | null {
 export const OPEN_ISSUES: { id: string; text: string }[] = [
   { id: 'L2', text: 'When no single rule clearly limits the design, the sentence still names two rules as having the largest effect, and on a condo plot one can be the office rule, which does not apply. It makes no number wrong.' },
   { id: 'W2', text: 'The floor-area total rounds down while the check rows round to the nearest, so one figure can read 19,202 m² and 19,203 m² on the same page. It makes no number wrong.' },
+  { id: 'N1', text: 'On the Soi 39 example the walkthrough prints the floor-area limit as 11,978.80 m² when the exact figure is 11,978.83 m².' },
 ]
 
 export type BannerState = 'review' | 'hidden' | 'issues'

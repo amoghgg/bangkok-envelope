@@ -15,7 +15,7 @@ function designOf(id: string) {
 
 describe('panel rows (prototype)', () => {
   it('names the seven rows of the prototype, in order', () => {
-    expect(PANEL_ROWS).toEqual(['Road setback', 'Boundary clearance', 'Height at the front', 'Building class', 'Floor area', 'Open ground', 'Parking'])
+    expect(PANEL_ROWS).toEqual(['Road setback', 'Boundary clearance', 'Building height', 'Building class', 'Floor area', 'Open ground', 'Parking'])
   })
   it('Soi 35, 8 m road: engine figures in the prototype format', () => {
     const [A, B] = designOf('soi35-8')

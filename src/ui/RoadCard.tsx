@@ -13,7 +13,7 @@ import { QUICK_WIDTHS, stepWidth, roadCardNeeded, defaultFrontEdge, tenMetreLine
 const fmt = (w: number) => w.toFixed(2)
 
 export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boolean; onClose: () => void; onConfirm: (w: number) => void; onRedraw: () => void }) {
-  const s = useStore(useShallow((x: AppState) => ({ plotRing: x.plotRing, zoneOk: x.zone !== null && !x.zoneNote, frontEdge: x.frontEdge, frontWidth: x.frontWidth, widthToConfirm: x.widthToConfirm, mapRoadEdges: x.mapRoadEdges, mapRoadNames: x.mapRoadNames })))
+  const s = useStore(useShallow((x: AppState) => ({ plotRing: x.plotRing, zoneOk: x.zone !== null && !x.zoneNote, frontEdge: x.frontEdge, roadCheckPending: x.roadCheckPending, frontWidth: x.frontWidth, widthToConfirm: x.widthToConfirm, mapRoadEdges: x.mapRoadEdges, mapRoadNames: x.mapRoadNames })))
   const needed = roadCardNeeded({ ...s, drawing: false })
   const open = !!s.plotRing && s.zoneOk && (needed || forced)
   const [draft, setDraft] = useState<number | null>(s.frontWidth)
@@ -56,7 +56,8 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
       <RoadCaption width={draft} side={side} fromMap={fromMap} />
       <div className="rw-title">The road it faces</div>
       <div className="rw-line">1. Click the side of the plot on the road. 2. Set the road width.</div>
-      {s.frontEdge === null && !(s.mapRoadEdges?.length) && <div className="rw-line" data-no-road><b>No road found next to this plot. Click the side that faces the road and set its width.</b></div>}
+      {s.frontEdge === null && s.roadCheckPending && <div className="rw-line" data-road-pending>Looking for the road on the map (it is read at street level; zoom in if this stays).</div>}
+      {s.frontEdge === null && !s.roadCheckPending && !(s.mapRoadEdges?.length) && <div className="rw-line" data-no-road><b>No road found next to this plot. Click the side that faces the road and set its width.</b></div>}
       {s.widthToConfirm && s.frontWidth !== null && <div className="rw-line">The plot moved since the width was entered. Is the road still {fmt(s.frontWidth)} m wide?</div>}
       <div className="rw-step">
         <button type="button" className="ic" aria-label="Narrower by half a metre" onClick={() => setW(stepWidth(draft, -1))}>−</button>
