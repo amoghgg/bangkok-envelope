@@ -1,0 +1,71 @@
+# Waiting on Amogh
+
+Newest first. Each item: what, the options, the recommendation, and what was done meanwhile.
+
+## 5. From the docs-pass merge: for you to read, nothing changed (4 Dec, 05:50)
+
+- README has no section called "Sessions and roles"; the nearest are "How this was built with AI" (README.md
+  lines 116-127) and "Second reviewer pass" (78-84). Not edited, flagged as asked.
+- Documents that still disagree (not resolved, per CLAUDE.md): who picks Design B (GEOMETRY.md:105 "most
+  planted within 10% of A", HLD.md:77 "most planted", DECISIONS entry 28 the thresholds); when "true maximum"
+  was answered (DOC-CONFLICTS.md:110 says 78e5e55, STATUS.md:150 says 4 Dec); reviewer documents
+  verdict-3.md:133 and findings-2.md:367 still treat it as open; STATUS.md:152 and SUBAGENTS.md:159 point at
+  old D-numbers.
+- docs/check-links.mjs: the README's CI badge and workflow links return 404 (the repository is private);
+  BIBLIOGRAPHY.md's orca.cardiff.ac.uk link returns 403 to scripts.
+- **Recommendation:** rule on Design B's wording (entry 28 is current) and I align GEOMETRY and HLD.
+
+## 4. Design reference file is missing (4 Dec, 05:50)
+
+The design brief says the reference is `docs/design/real-map-preview.html`. It is in no branch of the repo
+(local or origin) and nowhere on this Mac. The design steps are built from the written brief (theme values,
+step list) until the file arrives.
+
+- **Options:** (a) add the file to the repo, or put it in ~/Downloads, and I match it; (b) carry on from the
+  written brief alone.
+- **Recommendation:** (a) when you are back; meanwhile (b).
+
+## 3. Reviewer L2 needs an engine change (4 Dec, 05:45)
+
+The reviewer's test `src/engine/__tests__/adversarial/limit-sentence-4.test.ts` (L2) checks the engine's
+`limit.keys`. When no rule alone grows Design A by more than 1% and no pair helps by more than 1% together,
+`limitByRelaxation` falls back to `effects.slice(0, 2)` (src/engine/engine.ts, the line
+`const two = best && best.g > base * 1.01 ? best.pair : ...`). Those two can have gain 0, including the office
+rule on a condo plot, and the sentence then calls them "the two with the largest effect".
+
+A display-only filter (drop zero-gain keys) was tried and reverted: it also drops the V3 office pair (the road
+class and the office rule, each 0 alone but limiting together), which the third-pass V3 test and
+v3v4-limit-by-test require. Only the engine knows which branch picked the pair.
+
+- **Proposed engine fix (not made):** in the fallback, keep only effects with gain > 0; if none, return no
+  keys, and the sentence says "No single rule holds this plot back: relaxing any one of them alone changes
+  Design A by 1% or less." The pair branch (joint relaxation over 1%) is unchanged. Design A, the search and
+  every check are unchanged; only `limit.keys`/`ruleIds`/`labels` change on plots that hit the fallback.
+  Test ready: scratchpad limit-zero-effect.test.ts (red 3 of 4 on the old display, as written for the
+  display side); it would move into the engine tests.
+- **Consequence while waiting:** the reviewer's branch (review-findings-4, 0a840d6) cannot be merged, because
+  its L2 test keeps CI red and nothing could deploy. It is merged on the local branch `review4-merge`
+  (with L1, W1, W3 on top) and parked there. night-work carries L1, W1 and W3 without it; the reviewer's L1
+  test passes against them on review4-merge.
+- **Options:** (a) yes to the engine fix, then merge review4-merge; (b) the reviewer changes L2 to accept a
+  named pair only when the joint relaxation helps; (c) leave the sentence as is.
+- **Recommendation:** (a).
+
+## 2. Only one design on some plots (4 Dec, 05:36). Build nothing until you answer.
+
+On the 911 snapshot items: 738 show two designs, **62 show one** (7.8% of the 800 with a design), 111 none.
+Of the 62: 50 have no other passing design with a different floor area in this search; 12 have one, but it
+differs by less than the thresholds (2 floors, or 10% planted ground or plate).
+
+- **Proposal:** when no meaningfully different design passes, Design B is Design A with 2 fewer floors on the
+  same footprint, run through every check like any candidate; its card says "A lower option: Design A with 2
+  fewer floors (the search found no other design that differs enough)". If it fails any check, A stays alone
+  with today's note. Engine change to how B is picked; snapshot changes on those 62 items only, diff shown
+  before deploying.
+- **Recommendation:** yes.
+
+## 1. Rounding change waits for the reviewer (4 Dec, 03:54)
+
+One formatter (ruling, option 1) is built and tested in worktree branch `rounding`. The reviewer's
+`live-vs-engine.test.ts` pins the old round-down figures; request 2 in docs/review-requests.md. Merges, with
+USE-CASES.md:32, once the reviewer has updated that test.
