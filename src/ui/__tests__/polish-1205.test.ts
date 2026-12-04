@@ -4,10 +4,13 @@ import { readFileSync } from 'node:fs'
 const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 
 describe('1. New plot: the old plot leaves with a transition, at once', () => {
-  it('New plot fades the old plot out (camera.vanish) and clears it before the drawing guide', () => {
+  it('New plot fades the old plot out (camera.vanish); drawing\'s start clears it', () => {
     const app = src('App.tsx')
     expect(app).toMatch(/const startNewPlot[\s\S]{0,400}camera\.vanish\(/)
-    expect(app).toMatch(/vanish\([^)]*\)\.then\(\(\) => \{[^}]*drawRef\.current\?\.clear\(\)/)
+    // Outside review 14 (4 Dec 22:15): the old plot is only faded, not cleared, until drawing starts, so Esc while
+    // drawing brings it back; drawing's start clears it and puts the layers' opacity back.
+    expect(app).not.toMatch(/vanish\([^)]*\)\.then\(\(\) => \{[^}]*drawRef\.current\?\.clear\(\)/)
+    expect(app).toMatch(/const start = \(\) => \{ drawRef\.current\?\.startDrawing\(why\); camera\.unvanish\(\) \}/)
   })
   it('vanish fades every plot layer, the building and the allowed space, then restores them', () => {
     const m = src('map/MapView.tsx')

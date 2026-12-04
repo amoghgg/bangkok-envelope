@@ -86,13 +86,15 @@ export default function App() {
     useStore.getState().setFloorMarks(false); useStore.getState().setHiFloor(-1)
     const flat = camera.isTop() || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     camera.drawView(flat ? 600 : FLATTEN_MS)
-    if (flat) drawRef.current?.startDrawing(why)
-    else window.setTimeout(() => drawRef.current?.startDrawing(why), FLATTEN_MS)
+    const start = () => { drawRef.current?.startDrawing(why); camera.unvanish() }
+    if (flat) start()
+    else window.setTimeout(start, FLATTEN_MS)
   }
   // The drawing guide shows every time drawing starts (Amogh, 4 Dec 16:10); Got it starts the drawing.
-  // New plot (4 Dec, 20:40): the old plot fades out and its building sinks at once, then the space is empty.
+  // New plot (4 Dec, 20:40): the old plot fades out and its building sinks at once, then the space is empty. It is
+  // cleared when drawing starts (Got it), so Esc while drawing still brings it back (outside review 14).
   const startNewPlot = () => {
-    if (useStore.getState().plotRing) { camera.orbit(false); camera.vanish(700).then(() => { drawRef.current?.clear(); camera.unvanish(); camera.drawView(900) }) }
+    if (useStore.getState().plotRing) { camera.orbit(false); camera.vanish(700).then(() => camera.drawView(900)) }
     setTutorial(true); useUi.getState().setCap({ t: 'Before you draw', s: 'read the three steps', x: 'Press Got it on the card to start drawing.' })
   }
 
