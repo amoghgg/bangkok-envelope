@@ -1,0 +1,508 @@
+{
+ "base": "https://assignment.amoghbajpai.com",
+ "when": "2026-12-04T00:21:46.578Z",
+ "commit": "2c5aafd95da8e7aa4743149dfb6b42f3c60245a6",
+ "scenarios": [
+  {
+   "name": "slow drag: Soi 39 plot dragged 20 m east at zoom 20 in 400 pointer steps",
+   "before": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: Soi Phrom Sak (on the map) is not a public road (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 2 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "cornersMovedM": [
+    "19.9",
+    "19.9",
+    "19.9",
+    "19.9",
+    "19.9"
+   ],
+   "after": {
+    "sentence": null,
+    "answers": [],
+    "widthBox": "8",
+    "widthPrompt": "Is the road along the west side, north part still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+    "warnings": [
+     "The map shows a road along the north side, on Soi Phrom Sak (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road."
+    ],
+    "designA": null,
+    "verdictA": null,
+    "frontage": "Road frontage: the west side, north part (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyNTIwMCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywiYyI6MX0",
+    "widthButtons": [
+     "Yes",
+     "Change"
+    ]
+   },
+   "afterYes": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [
+     "The map shows a road along the north side, on Soi Phrom Sak (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road."
+    ],
+    "designA": null,
+    "verdictA": "No rule fails; 3 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyNTIwMCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6M30",
+    "widthButtons": []
+   },
+   "errs": []
+  },
+  {
+   "name": "fast drag: Soi 39 plot dragged 20 m east at zoom 18 in 3 pointer steps",
+   "before": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: Soi Phrom Sak (on the map) is not a public road (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 2 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "cornersMovedM": [
+    "13.3",
+    "13.3",
+    "13.3",
+    "13.3",
+    "13.3"
+   ],
+   "after": {
+    "sentence": null,
+    "answers": [],
+    "widthBox": "8",
+    "widthPrompt": "Is the road along the west side, north part, on Soi Sukhumvit 39 still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+    "warnings": [
+     "The map shows a road along the north side, on Soi Phrom Sak (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road."
+    ],
+    "designA": null,
+    "verdictA": null,
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyNDU5MiwxMzczNzA5ODYsNDUsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywiYyI6MX0",
+    "widthButtons": [
+     "Yes",
+     "Change"
+    ]
+   },
+   "errs": []
+  },
+  {
+   "name": "drag onto another street: Soi 39 plot dragged 70 m north, over Soi Phrom Sak",
+   "before": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: Soi Phrom Sak (on the map) is not a public road (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 2 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "cornersMovedM": [
+    "67.7",
+    "67.7",
+    "67.7",
+    "67.7",
+    "67.7"
+   ],
+   "after": {
+    "sentence": null,
+    "answers": [],
+    "widthBox": "8",
+    "widthPrompt": "Is the road along the west side, north part, on Soi Sukhumvit 39 still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+    "warnings": [],
+    "designA": null,
+    "verdictA": null,
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzcxMDIsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywiYyI6MX0",
+    "widthButtons": [
+     "Yes",
+     "Change"
+    ]
+   },
+   "errs": []
+  },
+  {
+   "name": "nudge: Soi 39 plot dragged 0.5 m east at zoom 21",
+   "before": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: Soi Phrom Sak (on the map) is not a public road (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 2 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "cornersMovedM": [
+    "0.5",
+    "0.5",
+    "0.5",
+    "0.5",
+    "0.5"
+   ],
+   "after": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: Soi Phrom Sak (on the map) is not a public road (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 2 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzQwMSwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNSwzMTAsNiwtNTY1LC05MywtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6M30",
+    "widthButtons": []
+   },
+   "errs": []
+  },
+  {
+   "name": "undo and redo after a drag: Undo button, Redo button, then Ctrl+Z / Cmd+Z, then the browser Back button",
+   "before": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: Soi Phrom Sak (on the map) is not a public road (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 2 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "afterDrag": {
+    "sentence": null,
+    "answers": [],
+    "widthBox": "8",
+    "widthPrompt": "Is the road along the west side, north part still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+    "warnings": [
+     "The map shows a road along the north side, on Soi Phrom Sak (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road."
+    ],
+    "designA": null,
+    "verdictA": null,
+    "frontage": "Road frontage: the west side, north part (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyNDY3NywxMzczNzA5ODYsNDQsMjE2MiwtNTUwNSwzMTAsNiwtNTY1LC05MywtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywiYyI6MX0",
+    "widthButtons": [
+     "Yes",
+     "Change"
+    ]
+   },
+   "dragMovedM": [
+    "14.3",
+    "14.3",
+    "14.3",
+    "14.3",
+    "14.3"
+   ],
+   "afterUndo": {
+    "sentence": null,
+    "answers": [],
+    "widthBox": "8",
+    "widthPrompt": "Is the road along the west side, north part, on Soi Sukhumvit 39 still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+    "warnings": [
+     "The map shows a road along the north side, on Soi Phrom Sak (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road."
+    ],
+    "designA": null,
+    "verdictA": null,
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzQ5OCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNSwzMTAsNiwtNTY1LC05MywtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywiYyI6MX0",
+    "widthButtons": [
+     "Yes",
+     "Change"
+    ]
+   },
+   "undoMovedFromStartM": [
+    "1.5",
+    "1.5",
+    "1.5",
+    "1.5",
+    "1.5"
+   ],
+   "crash": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Redo', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button disabled type=\"button\" class=\"btn quiet\" title=\"Redo (⇧⌘Z)\" aria-keyshortcuts=\"Shift+Meta+Z\">Redo</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b",
+   "errs": []
+  },
+  {
+   "name": "copied link before any drag: answers given, URL opened in a new window",
+   "before": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: Soi Phrom Sak (on the map) is not a public road (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 2 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "copiedUrl": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+   "reopened": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [
+     "The map shows a road along the north side, on Soi Phrom Sak (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road."
+    ],
+    "designA": null,
+    "verdictA": "No rule fails; 3 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "reopenedRingMatchesM": [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0"
+   ],
+   "errs": []
+  },
+  {
+   "name": "copied link: the URL after drawing, answering and dragging, opened in a new window",
+   "before": {
+    "sentence": null,
+    "answers": [],
+    "widthBox": "8",
+    "widthPrompt": "Is the road along the west side, north part still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+    "warnings": [
+     "The map shows a road along the north side, on Soi Phrom Sak (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road."
+    ],
+    "designA": null,
+    "verdictA": null,
+    "frontage": "Road frontage: the west side, north part (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyNDY3NywxMzczNzA5ODYsNDQsMjE2MiwtNTUwNSwzMTAsNiwtNTY1LC05MywtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywiYyI6MX0",
+    "widthButtons": [
+     "Yes",
+     "Change"
+    ]
+   },
+   "copiedUrl": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyNDY3NywxMzczNzA5ODYsNDQsMjE2MiwtNTUwNSwzMTAsNiwtNTY1LC05MywtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywiYyI6MX0",
+   "reopened": {
+    "sentence": null,
+    "answers": [],
+    "widthBox": "8",
+    "widthPrompt": "Is the road along the west side, north part still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+    "warnings": [
+     "The map shows a road along the north side, on Soi Phrom Sak (dashed amber). The height check needs review until you mark it as a road or confirm it is not a public road."
+    ],
+    "designA": null,
+    "verdictA": null,
+    "frontage": "Road frontage: the west side, north part (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyNDY3NywxMzczNzA5ODYsNDQsMjE2MiwtNTUwNSwzMTAsNiwtNTY1LC05MywtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywiYyI6MX0",
+    "widthButtons": [
+     "Yes",
+     "Change"
+    ]
+   },
+   "reopenedRingMatchesM": [
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0",
+    "0.0"
+   ],
+   "errs": []
+  },
+  {
+   "name": "copied link of a drawn plot before a width is entered",
+   "before": {
+    "sentence": null,
+    "answers": [],
+    "widthBox": "",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": null,
+    "frontage": "Road frontage: not chosen",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTc0NTAwMCwxMzczNzAwMDAsMzY5OSwwLDAsMzYxNSwtMzY5OSwwXSwiZiI6bnVsbCwidyI6bnVsbCwidSI6ImMiLCJoIjozLCJvIjozfQ",
+    "widthButtons": []
+   },
+   "ring": [
+    [
+     100.5745,
+     13.737
+    ],
+    [
+     100.574869857,
+     13.737
+    ],
+    [
+     100.574869857,
+     13.737361543
+    ],
+    [
+     100.5745,
+     13.737361543
+    ]
+   ],
+   "copiedUrl": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTc0NTAwMCwxMzczNzAwMDAsMzY5OSwwLDAsMzYxNSwtMzY5OSwwXSwiZiI6bnVsbCwidyI6bnVsbCwidSI6ImMiLCJoIjozLCJvIjozfQ",
+   "reopened": {
+    "sentence": null,
+    "answers": [],
+    "widthBox": "",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": null,
+    "frontage": "Road frontage: not chosen",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTc0NTAwMCwxMzczNzAwMDAsMzY5OSwwLDAsMzYxNSwtMzY5OSwwXSwiZiI6bnVsbCwidyI6bnVsbCwidSI6ImMiLCJoIjozLCJvIjozfQ",
+    "widthButtons": []
+   },
+   "reopenedRing": [
+    [
+     100.5745,
+     13.737
+    ],
+    [
+     100.5748699,
+     13.737
+    ],
+    [
+     100.5748699,
+     13.7373615
+    ],
+    [
+     100.5745,
+     13.7373615
+    ]
+   ],
+   "errs": []
+  },
+  {
+   "name": "reshape only non-road corners: pentagon, front south 12 m, east marked 6 m, apex moved 5 m north",
+   "before": {
+    "sentence": null,
+    "answers": [
+     "The east side: marked as a road, 6.0 m (your answer)"
+    ],
+    "widthBox": "12",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 7 items need a person to confirm.",
+    "frontage": "Road frontage: the south side",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTc0NTAwMCwxMzczNzAwMDAsMzY5OSwwLDAsMzYxNSwtMTg1MCwxMzU2LC0xODQ5LC0xMzU2XSwiZiI6MCwidyI6MTIsInUiOiJjIiwiaCI6MywibyI6MywicyI6W1sxLDZdXX0",
+    "widthButtons": []
+   },
+   "cornersMovedM": [
+    "0.0",
+    "0.0",
+    "0.0",
+    "5.0",
+    "0.0"
+   ],
+   "after": {
+    "sentence": null,
+    "answers": [
+     "The east side: marked as a road, 6.0 m (your answer)"
+    ],
+    "widthBox": "12",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 7 items need a person to confirm.",
+    "frontage": "Road frontage: the south side",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTc0NTAwMCwxMzczNzAwMDAsMzY5OSwwLDAsMzYxNSwtMTg1MCwxODA4LC0xODQ5LC0xODA4XSwiZiI6MCwidyI6MTIsInUiOiJjIiwiaCI6MywibyI6MywicyI6W1sxLDZdXX0",
+    "widthButtons": []
+   },
+   "errs": []
+  },
+  {
+   "name": "header \"Draw your own plot\" after Soi 39 with answers",
+   "before": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: Soi Phrom Sak (on the map) is not a public road (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 2 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "afterClick": {
+    "sentence": null,
+    "answers": [],
+    "widthBox": "",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": null,
+    "frontage": "Road frontage: not chosen",
+    "url": "https://assignment.amoghbajpai.com/?debug",
+    "widthButtons": []
+   },
+   "mode": null,
+   "errs": []
+  },
+  {
+   "name": "\"Mark as road\" on the Soi 39 warning: width prompt, before and after a width",
+   "focused": "INPUT#pending-rw-1 ",
+   "noWidth": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: marked as a road, width not given yet (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 3 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywicyI6W1sxLG51bGxdXSwieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "heightRowNoWidth": "Height against road width; Parking; EIA likely required (informational). What is not modelled.\nDesign B",
+   "widthInputs": 1,
+   "withWidth": {
+    "sentence": "This plot is limited by the height line (at most twice the distance to the far side of the road) and the height line of the 6 m road along another side. Design A reaches 5,824 m².",
+    "answers": [
+     "The north side: marked as a road, 6.0 m (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 3 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywicyI6W1sxLDZdXSwieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "heightRowWithWidth": "Height against road width; Parking; EIA likely required (informational). What is not modelled.\nDesign B",
+   "errs": []
+  }
+ ]
+}
