@@ -76,6 +76,15 @@ describe('history wired to the store', () => {
     ctl = connectHistory()
   })
 
+  it('design step 3: the road side picked by default (quietly) is part of the closing step, not a step of its own', async () => {
+    const { quietly } = await import('../history')
+    st().setPlot(ring0, 'new'); await tick()
+    quietly(() => st().setFrontEdge(edgeNearest(st().plotRing!, P.frontNear))); await tick()
+    expect(st().frontEdge).not.toBeNull()
+    ctl.back()
+    expect(st().plotRing).toBeNull() // one undo goes back to before the plot, as before the default pick
+  })
+
   it('records inputs only, and undo restores every input and the derived roads', async () => {
     st().setPlot(ring0, 'new'); st().setFrontEdge(edgeNearest(st().plotRing!, P.frontNear)); st().setFrontWidth(12)
     await tick()

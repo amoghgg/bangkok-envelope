@@ -115,7 +115,8 @@ export function connectHistory(): HistoryControl {
     if (!changedKeys(h.present, now).length) return
     // The map's own updates (roads found near the plot) can drop a stale answer: not a user step.
     const fromMap = (s.mapRoadEdges !== p.mapRoadEdges || s.roadThrough !== p.roadThrough) && s.plotRing === p.plotRing
-    if (fromMap && !pending) { h.amend(now); return }
+    // Design step 3: a change the app makes on its own (the road side picked by default) joins the present step.
+    if ((fromMap || quiet) && !pending) { h.amend(now); return }
     if (pending) return
     pending = true
     queueMicrotask(() => {
