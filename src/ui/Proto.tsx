@@ -16,7 +16,7 @@ import type { EngineOutput } from '../state/engineClient'
 import { MISSING_ROADS_NOTE } from './RoadWarnings'
 
 type Design = EngineOutput['designs'][number]
-export type Cap = { t: string; s: string; x?: string; msg?: boolean }
+export type Cap = { t: string; s: string; x?: string; msg?: boolean; clamp?: boolean }
 
 /** What the caption card and the panel show; not part of the inputs or the history. */
 export const useUi = create<{
@@ -52,6 +52,7 @@ function limitNow(): string | null {
 export function resultCap(d: Design, count: number): Cap {
   return {
     t: `Result · Design ${d.id}`,
+    clamp: true, // a long limit sentence must not grow the card over the map; the full one is in the panel
     s: `${whole(d.gfa)} m² · ${d.floors.length} floors · ${f2(d.height)} m`,
     x: d.id === 'A'
       ? limitNow() ?? `The largest building this search found. Press i on any line for how its number is made, click the building for its floors${count > 1 ? ', or compare Design B' : ''}.`
@@ -65,7 +66,7 @@ export function Caption({ children }: { children?: React.ReactNode }) {
   if (!cap && !children) return null
   return (
     <div id="cap" className="glass" data-cap aria-live="polite">
-      {cap && <><div id="capT">{cap.t}</div><div id="capS">{cap.s}</div><div id="capX" className={cap.msg ? 'msg' : ''} data-draw-message={cap.msg ? '' : undefined}>{cap.x ?? ''}</div></>}
+      {cap && <><div id="capT">{cap.t}</div><div id="capS">{cap.s}</div><div id="capX" className={cap.msg ? 'msg' : cap.clamp ? 'clamp' : ''} title={cap.clamp ? cap.x : undefined} data-draw-message={cap.msg ? '' : undefined}>{cap.x ?? ''}</div></>}
       {children}
     </div>
   )

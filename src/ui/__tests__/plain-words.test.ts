@@ -73,3 +73,10 @@ describe('a. (16:23) the limit sentence is in the caption card, under the headli
     expect(read('../panelLogic.ts')).toMatch(/Press i on any row for how its number is made; click the building for its floors\./)
   })
 })
+
+describe('the caption never grows over the map (4 Dec, 18:50)', () => {
+  it('its third line (the limit sentence) is clamped to 4 lines; the full sentence is in the panel', () => {
+    expect(read('../proto.css')).toMatch(/#capX\.clamp \{[^}]*-webkit-line-clamp: 4/)
+    expect(read('../Proto.tsx')).toMatch(/clamp: true/)
+  })
+})

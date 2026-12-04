@@ -15,6 +15,7 @@ html, body { margin: 0; height: 100%; background: #161512; color: #141210; font-
 #capT { font: 400 12px 'IBM Plex Mono', monospace; color: #1E7F3A; letter-spacing: .02em; }
 #capS { font: 500 26px/1.25 Newsreader, Georgia, serif; color: #141210; margin-top: 4px; }
 #capX { font-size: 15px; line-height: 1.55; color: #525150; margin-top: 6px; max-width: 54ch; }
+#capX.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 #capX:empty { display: none; }
 #capX.msg { color: #8A1C12; }
 
