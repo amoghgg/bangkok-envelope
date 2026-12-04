@@ -94,13 +94,16 @@ export default function App() {
   const noDesign = !!output && !!plotRing && output.designs.length === 0 && !roadOpen && !drawing && drawReady
   // The result's caption, whenever a result stands on its own (no road card, build or drawing in front of it).
   const shownDesign = useStore((s) => s.shownDesign)
+  // Keyed to what the caption shows, not to the request: a recompute with the same result (the map reading road
+  // names a moment later, or the limit arriving) must not reset a caption the reader has moved on to (a floor).
+  const resultKey = output ? `${output.designs.length}:${output.designs.map((d) => `${d.id}/${Math.round(d.gfa)}/${d.floors.length}/${d.height.toFixed(2)}`).join(',')}:${err ?? ''}` : ''
   useEffect(() => {
     if (noDesign && output) { useUi.getState().setCap(noDesignCap(pretty(err ?? site ?? 'No design was found for this plot.'))); window.setTimeout(() => camera.home(1400), 80); return }
     if (!resultShown || roadOpen || buildOpen || drawing || !output) return
     const d = output.designs.find((x) => x.id === shownDesign) ?? output.designs[0]
     if (d) useUi.getState().setCap(resultCap(d, output.designs.length))
     // Keyed to the request: the limit arriving later (V3/V4) fills in the same result and must not reset the caption.
-  }, [output?.requestId, resultShown, roadOpen, buildOpen, drawing, noDesign]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resultKey, resultShown, roadOpen, buildOpen, drawing, noDesign]) // eslint-disable-line react-hooks/exhaustive-deps
   // A plot drawn with no result yet: nothing to show until the road is set.
   // BLOCKER guard (4 Dec): whenever the page has no plot but a closed shape is on the map, adopt it (the road card
   // opens) or, if it is not a valid plot, clear it and ask for it again. Checked on every change and twice a second.
