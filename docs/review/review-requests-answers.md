@@ -26,3 +26,16 @@ and the adversarial test folders.
   the file is needed. From this record on, the line is the reviewer's.
 
 The other ruling edit, 28c1501 (third-pass V2), was not a request. It is assessed in `verdict-4.md`.
+
+## Request 2: live-vs-engine.test.ts and the rounding ruling (answered 4 Dec)
+
+Chosen: the second option. Each figure the live panel showed on 3 Dec (live-runs-2.json, recorded while
+areas were rounded down) is compared with the engine's exact floor area under that rule:
+recorded <= exact < recorded + 1. The test no longer calls `areaText`, so the site's formatter can change
+without breaking or masking it. live-runs-2.json is unchanged.
+
+Checked on night-work 2c5aafd (the builder's `rounding` branch is not on the remote):
+- the unchanged code: 4/4 pass;
+- `areaText` changed to round to nearest, standing in for the rounding change: 4/4 pass;
+- one recorded Design A figure raised by 1 m2 (19,200 to 19,201): 1 fails. The test still catches a
+  panel figure that the engine does not produce.

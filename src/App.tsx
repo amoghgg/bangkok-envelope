@@ -124,6 +124,7 @@ export default function App() {
   useEffect(() => {
     if (plotRing || drawing || intro || !drawReady) return
     const check = () => {
+      if (useStore.getState().plotRing) return // a link may have set the plot in this same render
       const r = drawRef.current?.adopt()
       if (r === 'cleared') { setRedraw(true); useUi.getState().setCap({ t: 'Draw the plot again', s: 'that shape could not be used', x: 'Press New plot and click each corner of the land, then the first corner again to close it.' }) }
     }

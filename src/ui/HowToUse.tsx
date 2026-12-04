@@ -11,7 +11,7 @@ export const HOW_TO_USE = [
   '"Begin" walks through how the rules shape the plot; the large sentence says what limits it, and Options A and B show the two designs.',
   'Press the "i" on any check to see it on the map with its measured value, limit and Thai clause; "needs review" means a person must confirm it.',
   'If the map shows another road along a side, mark it as a road with its width, or say it is not a public road.',
-  'Drag a corner to reshape the plot and Ctrl+Z (⌘Z on a Mac) to undo; the page address holds your inputs, so you can share it.',
+  'Drag a corner to reshape the plot; the page address holds your inputs, so you can share it.',
 ]
 
 export function HowToUse() {

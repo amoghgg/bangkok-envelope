@@ -1,0 +1,126 @@
+{
+ "base": "https://assignment.amoghbajpai.com",
+ "when": "2026-12-04T00:31:11.069Z",
+ "commit": "05b1a33545c7ccc9a394c30da595ca171db15701",
+ "scenarios": [
+  {
+   "name": "undo depth: Undo pressed until the plot is back where it started after one 14 m drag",
+   "before": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: Soi Phrom Sak (on the map) is not a public road (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 2 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "steps": [
+    {
+     "i": 1,
+     "fromStartM": [
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0"
+     ],
+     "answers": [],
+     "prompt": "Is the road along the west side, north part, on Soi Sukhumvit 39 still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+     "redoEnabled": false
+    },
+    {
+     "i": 2,
+     "fromStartM": [
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0"
+     ],
+     "answers": [],
+     "prompt": "Is the road along the west side, north part, on Soi Sukhumvit 39 still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+     "redoEnabled": false
+    },
+    {
+     "i": 3,
+     "fromStartM": [
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0"
+     ],
+     "answers": [],
+     "prompt": "Is the road along the west side, north part, on Soi Sukhumvit 39 still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+     "redoEnabled": false
+    },
+    {
+     "i": 4,
+     "fromStartM": [
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0"
+     ],
+     "answers": [],
+     "prompt": "Is the road along the west side, north part, on Soi Sukhumvit 39 still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+     "redoEnabled": false
+    },
+    {
+     "i": 5,
+     "fromStartM": [
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0"
+     ],
+     "answers": [],
+     "prompt": "Is the road along the west side, north part, on Soi Sukhumvit 39 still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+     "redoEnabled": false
+    },
+    {
+     "i": 6,
+     "fromStartM": [
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0",
+      "3.0"
+     ],
+     "answers": [],
+     "prompt": "Is the road along the west side, north part, on Soi Sukhumvit 39 still 8.0 m wide? The plot moved since the width was entered; nothing is computed until you answer.",
+     "redoEnabled": false
+    }
+   ],
+   "errs": []
+  },
+  {
+   "name": "redo without a drag: Use set to Office, Undo, then Redo",
+   "before": {
+    "sentence": "This plot is limited by its 8 m road: on a road under 10 m a building must stay under 23 m and under 10,000 m². Design A reaches 6,258 m².",
+    "answers": [
+     "The north side: Soi Phrom Sak (on the map) is not a public road (your answer)"
+    ],
+    "widthBox": "8",
+    "widthPrompt": null,
+    "warnings": [],
+    "designA": null,
+    "verdictA": "No rule fails; 2 items need a person to confirm.",
+    "frontage": "Road frontage: the west side, north part, on Soi Sukhumvit 39 (2 near-straight sides taken as one)",
+    "url": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+    "widthButtons": []
+   },
+   "afterOffice": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJvIiwiaCI6MywibyI6M30",
+   "afterUndoUrl": "https://assignment.amoghbajpai.com/?debug#v1=eyJyIjpbMTAwNTcyMzM2MCwxMzczNzA5ODYsNDQsMjE2MiwtNTUwNiwzMTAsNiwtNTY1LC05MiwtMTgwOF0sImYiOjIsInciOjgsInUiOiJjIiwiaCI6MywibyI6MywieCI6InNvaTM5LWFsb25nc2lkZSJ9",
+   "redoEnabledAfterUndo": false,
+   "errs": []
+  }
+ ]
+}

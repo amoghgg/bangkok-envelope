@@ -62,12 +62,11 @@ export function loneNote(out: { designs: { goal: string }[] }): string | null {
   return /Only one design is shown: [^.]*(\([^)]*\))?\./.exec(out.designs[0].goal)?.[0] ?? 'Only one design is shown: the search found no second design to offer.'
 }
 
-/** The independent reviewer's open findings (verdict-4 on 05b1a33, docs/review on review-findings-4). */
+/** The independent reviewer's open findings, in the reviewer's own sentences (verdict-5 on 8da61a8,
+ *  docs/review/verdict-5.md). N1 and N2 are fixed; U1 and U2 are closed as "feature removed" while undo stays off. */
 export const OPEN_ISSUES: { id: string; text: string }[] = [
-  { id: 'U1', text: 'After dragging the plot, Undo does not bring it back to where it was (it stays a few metres away).' },
-  { id: 'U2', text: 'Redo is not available after Undo.' },
-  { id: 'L2', text: 'When no single rule or pair of rules limits Design A by more than 1%, the limit sentence can still name two rules that have no effect.' },
-  { id: 'W2', text: 'The headline rounds floor area down and the check rows round to the nearest, so one quantity can show two figures (19,202 and 19,203 m²).' },
+  { id: 'L2', text: 'When no single rule clearly limits the design, the "what limits it" sentence still names two rules as having the largest effect, and on a condominium plot one of them can be the office rule, which does not apply.' },
+  { id: 'W2', text: 'The floor-area total is rounded down while the check rows round to the nearest, so the same figure can read 19,202 m² in one place and 19,203 m² in another on the same page.' },
 ]
 
 export type BannerState = 'review' | 'hidden' | 'issues'
