@@ -118,7 +118,8 @@ for (const Z of ZOOMS) {
   if (await got.count()) await got.click()
   await page.waitForTimeout(300)
   await page.keyboard.press('Escape'); await page.waitForTimeout(400)
-  await page.getByRole('button', { name: 'New plot', exact: true }).click().catch(() => {}); await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'New plot', exact: true }).click().catch(() => {})
+  await page.waitForFunction(() => window.__drawing.active(), null, { timeout: 4000 }).catch(() => {}) // flattens first from 3D (4 Dec)
   check('second time: no tutorial card', (await card.count()) === 0 && (await page.evaluate(() => window.__drawing.active())))
   await ctx.close()
 }

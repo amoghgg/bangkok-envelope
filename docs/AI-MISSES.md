@@ -340,3 +340,8 @@ The repo is the source of truth.
 57. Nobody watched the CI quota. The CI split added parallel jobs (up to 11 per run) and every push ran CI, but
     no session checked the account's Actions minutes or spending limit. At 14:55 on 4 Dec GitHub stopped starting
     jobs, an hour before the freeze. Found when run 47306250475 failed in under a minute with no jobs run.
+
+58. The smooth 3D-to-2D change (c2afc68) made drawing start after a 0.9 s flatten. road.mjs waited a fixed 0.8 s
+    after "Redraw the plot" and failed. The change was tested locally on six browser tests but not road.mjs, and
+    hosted CI never ran on it (billing). Caught by the first full local run (docs/evidence/local-ci-8da61a8.log).
+    The tests now wait for the drawing to start.
