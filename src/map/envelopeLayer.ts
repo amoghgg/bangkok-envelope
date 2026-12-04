@@ -13,8 +13,10 @@ type P3 = [number, number, number]
 type RGBA = [number, number, number, number]
 
 export const COLORS = {
-  allowed: [94, 159, 214] as const,
-  heightline: [214, 138, 28] as const,
+  // Design brief (4 Dec): pale green for the allowed space; the law line (height line) in plum, not green,
+  // and not the red or amber the checks use for fail and needs review.
+  allowed: [0x95, 0xd7, 0xa2] as const,
+  heightline: [0x7a, 0x3e, 0x9d] as const,
   A: [57, 73, 171] as const,
   B: [43, 138, 110] as const,
 }
@@ -104,7 +106,7 @@ export function createEnvelopeOverlay(map: MlMap): EnvelopeOverlay {
           }),
           new LineLayer<{ a: P3; b: P3 }>({
             id: 'allowed-space-edges', ...common, data: edges(s.mesh),
-            getSourcePosition: (d) => d.a, getTargetPosition: (d) => d.b, getColor: [36, 96, 160, 235], getWidth: 1.5,
+            getSourcePosition: (d) => d.a, getTargetPosition: (d) => d.b, getColor: [0x1e, 0x7f, 0x3a, 235], getWidth: 1.5,
           }),
         )
       }

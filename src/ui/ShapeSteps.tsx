@@ -92,7 +92,7 @@ export function ShapeSteps({ input, regime }: { input: EngineInput; regime: 'sma
   return (
     <section aria-label="How the rules shape this site" className="section">
       <h2>How the rules shape this site <button type="button" className="btn small" onClick={replay}>Replay</button></h2>
-      <p role="status" aria-live="polite" className="small" style={{ minHeight: 36 }}>{gloss(pretty(current ?? (allOn ? 'All four applied: the blue space is what the rules allow.' : 'Some rules are switched off: the blue space ignores them, and no design is shown.')))}</p>
+      <p role="status" aria-live="polite" className="small" style={{ minHeight: 36 }}>{gloss(pretty(current ?? (allOn ? 'All four applied: the green space is what the rules allow.' : 'Some rules are switched off: the green space ignores them, and no design is shown.')))}</p>
       <p className="xs muted">
         {pretty(withoutThemText(unconstrained.shape?.footprintArea, unconstrained.shape?.refHeight))} Untick a rule to see the space without it.
       </p>

@@ -41,8 +41,8 @@ describe('no internal words in visible names', () => {
     expect(allowedSpaceToggleText('large')).not.toMatch(/size class|regime/i)
   })
   it('reviewer W1: the toggle never claims the most the rules allow; it matches Method and limits (a minimum)', () => {
-    expect(allowedSpaceToggleText('small')).toBe('Show the allowed space (translucent blue) for a building under 23 m and under 10,000 m2: the space this search found, so the rules may allow more')
-    expect(allowedSpaceToggleText('large')).toBe('Show the allowed space (translucent blue) for a high-rise or extra-large building: the space this search found, so the rules may allow more')
+    expect(allowedSpaceToggleText('small')).toBe('Show the allowed space (translucent green) for a building under 23 m and under 10,000 m2: the space this search found, so the rules may allow more')
+    expect(allowedSpaceToggleText('large')).toBe('Show the allowed space (translucent green) for a high-rise or extra-large building: the space this search found, so the rules may allow more')
     for (const r of ['small', 'large'] as const) expect(allowedSpaceToggleText(r)).not.toMatch(/the most the rules allow/)
   })
 })
