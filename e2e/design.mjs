@@ -62,7 +62,8 @@ if (await bar.count()) {
 } else ok(false, 'toolbar present')
 const cap = page.locator('[data-cap]')
 if (await cap.count()) { const b = await cap.boundingBox(); ok(Math.round(b.x) === 16 && Math.round(768 - b.y - b.height) === 36, 'caption bottom left', JSON.stringify(b)) } else ok(false, 'caption present')
-ok(/Engine under review/.test(await page.locator('#note').innerText().catch(() => '')), 'review note bottom centre')
+// The banner is a setting (4 Dec): the review text, or 'Independent review: N known issues open'.
+ok(/Engine under review|Independent review: \d+ known issues? open/.test(await page.locator('#note').innerText().catch(() => '')), 'review note bottom centre')
 ok(await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(22, 21, 18)', 'page background #161512')
 const cols = await page.evaluate(() => [...new Set((window.__map.getSource('design-floors')?.serialize().data.features || []).map((f) => f.properties.color))])
 ok(cols.includes('#ffffff') && cols.some((c) => /#(6fb9e6|8ccdf2)/.test(c)), 'floors: white slabs and glass', cols.join(','))
