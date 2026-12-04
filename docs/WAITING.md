@@ -2,6 +2,33 @@
 
 Newest first. Each item: what, the options, the recommendation, and what was done meanwhile.
 
+## 7. Parking view: bay size is not in the rule file (4 Dec, 07:45)
+
+Design step 5 asks the parking i to show true-size cars in bays, square to the road side, with the engine's
+exact count level by level. The engine has a count and one assumed figure, 28 m2 a space including aisles
+(rules.json `parkingAreaPerSpace`, ASSUMED). It has no bay or aisle size, and where parking goes is not
+modelled (the design card already says so). Drawing bays needs a size the engine does not have.
+
+- **Options:** (a) bays 2.4 x 5.0 m with 6.0 m aisles, the common Thai figure (to be confirmed against the
+  regulation before it is called a rule), labelled "illustrative layout; the count is the engine's"; levels filled
+  from the ground at 28 m2 a space so the level count agrees with the engine's area; (b) no bays: the i shows the
+  count and area per level as text only; (c) leave the parking i as the other i buttons (explanation only).
+- **Recommendation:** (a), with the size added to rules.json only by you.
+- **Meanwhile:** the parking i explains, like every other row. Nothing drawn.
+
+## 6. Satellite view: which imagery (4 Dec, 07:45)
+
+Design step 5 asks for a satellite or plan toggle that hides any existing building on the plot. The only
+imagery checked so far whose licence allows this use is EOX Sentinel-2 cloudless 2016 (CC BY 4.0, used by the
+opening globe). It is 10 m a pixel: at street zoom a plot is a few blurred pixels and no building can be seen,
+so hiding one means nothing. Sharp imagery (Esri World Imagery, Mapbox, Google) comes with terms of use that
+need your acceptance (attribution, account and key, limits on use).
+
+- **Options:** (a) Esri World Imagery with its attribution, if you accept its terms for this project;
+  (b) Sentinel-2 at its 10 m limit, labelled as such, no building hiding; (c) no satellite toggle.
+- **Recommendation:** (a) if you accept the terms; otherwise (c).
+- **Meanwhile:** no satellite button (controls appear only when they can act).
+
 ## 5. From the docs-pass merge: for you to read, nothing changed (4 Dec, 05:50)
 
 - README has no section called "Sessions and roles"; the nearest are "How this was built with AI" (README.md

@@ -12,11 +12,12 @@ try {
   await page.waitForFunction(() => window.__map?.loaded() && window.__drawing && window.__store, null, { timeout: 30000 })
   const skip = page.getByRole('button', { name: 'Skip', exact: true }); if (await skip.count()) await skip.click()
   await page.waitForTimeout(1200)
-  const draw = async () => {
+  const draw = async (center = [100.57014, 13.73570]) => {
     await page.getByRole('button', { name: /Draw your own plot|Draw plot|New plot/ }).first().click()
     const got = page.getByRole('button', { name: 'Got it' }); await page.waitForTimeout(400); if (await got.count()) await got.click()
     await page.waitForTimeout(900)
-    const b = await page.locator('.map .maplibregl-canvas').first().boundingBox(); const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+    await page.evaluate((c) => window.__map.jumpTo({ center: c, zoom: 18.3, pitch: 0, bearing: 0 }), center); await page.waitForTimeout(600)
+  const b = await page.locator('.map .maplibregl-canvas').first().boundingBox(); const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 }
     for (const [x, y] of [[-120, -80], [120, -80], [120, 80], [-120, 80]]) { await page.mouse.click(c.x + x, c.y + y); await page.waitForTimeout(250) }
     await page.keyboard.press('Enter'); await page.waitForTimeout(1500)
     return c
@@ -53,8 +54,7 @@ try {
   ok(await st(() => window.__drawing.active()), '"Redraw the plot" starts a new drawing')
   await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   // Outside ย.10 (Silom): a fixed amber notice and the approximate outline; no road card.
-  await page.evaluate(() => window.__map.jumpTo({ center: [100.5300, 13.7280], zoom: 18 })); await page.waitForTimeout(1500)
-  await draw()
+  await draw([100.5300, 13.7280])
   ok(await page.locator('[data-zone-notice]').isVisible().catch(() => false), 'outside ย.10: a fixed amber notice')
   ok(/approximate/.test(await page.locator('[data-zone-notice]').textContent().catch(() => '') ?? ''), 'the outline is labelled approximate')
   ok(await st(() => window.__map.getLayoutProperty('zone-y10', 'visibility') === 'visible'), 'the ย.10 outline is drawn')

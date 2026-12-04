@@ -23,7 +23,7 @@ function risen(m: Mesh, t: number): Mesh {
   return { positions: p, indices: m.indices }
 }
 
-export function BuildPlayer({ offer, onDone }: { offer: number; onDone: () => void }) {
+export function BuildPlayer({ offer, onDone, onOpen }: { offer: number; onDone: () => void; onOpen?: (open: boolean) => void }) {
   const output = useStore((s) => s.output)
   const [step, setStep] = useState<number | null>(null) // null: the offer; 0..5: the step shown
   const [open, setOpen] = useState(false)
@@ -66,6 +66,7 @@ export function BuildPlayer({ offer, onDone }: { offer: number; onDone: () => vo
     })
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => restore(), []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onOpen?.(open) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const show = (k: number) => {
     if (!steps) return

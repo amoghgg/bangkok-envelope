@@ -16,13 +16,14 @@ import { toLngLat, toLocal } from '../state/localFrame'
 import { edgesNearLines, canBePublicRoad, roadInPlot } from '../state/roadsNear'
 import { unmarkedRoadEdges } from '../state/store'
 import polygonClipping from 'polygon-clipping'
-import { createEnvelopeOverlay, type EnvelopeOverlay, type Scene } from './envelopeLayer'
+import { createEnvelopeOverlay, type EnvelopeOverlay, type Scene, type SceneLabel } from './envelopeLayer'
 import { sceneLabels } from './sceneLabels'
 import { addContextLayer, type ContextLayer } from './contextLayer'
 import { estimatedShare } from './contextBuildings'
 import { setGesture } from '../state/history'
 import { CLICK_PX } from './drawGeom'
 import { zoneOutline } from '../ui/intro'
+import { floorMarkers } from '../ui/resultCardLogic'
 
 export const STYLE_URLS = [
   'https://tiles.openfreemap.org/styles/liberty',
@@ -36,6 +37,8 @@ const TILT = 55
 
 /** Camera helpers: draw in a flat top view, look at results in 3D. */
 let mapRef: MlMap | null = null
+let orbitRaf = 0
+const orbitFns = new Set<(on: boolean) => void>()
 export const camera = {
   top() {
     mapRef?.easeTo({ pitch: 0, bearing: 0, duration: 600 })
@@ -78,6 +81,39 @@ export const camera = {
     const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1])
     mapRef.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 120, maxZoom: 18.3, pitch: 0, bearing: 0, duration: 0 })
   },
+  /** Design step 5: keep `px` on the map's right for a card, so camera moves centre the plot in the rest. */
+  reserveRight(px: number) {
+    // The toolbar keeps 72 px on the left whenever a card is on the right.
+    const left = px > 0 ? 72 : 0
+    if (!mapRef || (mapRef.getPadding().right === px && mapRef.getPadding().left === left)) return
+    // Set at once, as the card appears: an eased padding is cut short by the camera move that follows.
+    mapRef.setPadding({ top: 0, bottom: 0, left, right: px })
+  },
+  /** Design step 5: turn the view by `deg` degrees (reduced motion: at once). */
+  rotate(deg: number) {
+    if (!mapRef) return
+    camera.orbit(false)
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    mapRef.easeTo({ bearing: mapRef.getBearing() + deg, duration: reduce ? 0 : 500 })
+  },
+  /** Design step 5: a slow orbit round the plot until stopped (by the button, a press on the map or any camera action). */
+  orbit(on: boolean) {
+    cancelAnimationFrame(orbitRaf); orbitRaf = 0
+    orbitFns.forEach((f) => f(on))
+    if (!on || !mapRef) return
+    const m = mapRef
+    let last = performance.now()
+    const stop = () => camera.orbit(false)
+    m.getCanvasContainer().addEventListener('pointerdown', stop, { once: true })
+    m.getCanvasContainer().addEventListener('wheel', stop, { once: true })
+    const step = (now: number) => {
+      m.setBearing(m.getBearing() + (now - last) * 0.008); last = now
+      orbitRaf = requestAnimationFrame(step)
+    }
+    orbitRaf = requestAnimationFrame(step)
+  },
+  onOrbit(fn: (on: boolean) => void) { orbitFns.add(fn); return () => { orbitFns.delete(fn) } },
+  orbiting: () => orbitRaf !== 0,
   /** Design step 4: show only the floors that start below `z` metres (null shows them all): floors stacking. */
   floorsUpTo(z: number | null) {
     if (!mapRef?.getLayer('design-floors')) return
@@ -210,6 +246,15 @@ function shadowGeoJSON(floors: GeoJSON.FeatureCollection): GeoJSON.FeatureCollec
   }
 }
 
+/** Design step 5: a marker at the top of each floor, on the design's corner furthest from the plot's centre. */
+function markersOf(d: NonNullable<AppState['output']>['designs'][number]): SceneLabel[] {
+  const top = d.floors[d.floors.length - 1]
+  if (!top) return []
+  const c = top.ring.reduce((s, p) => [s[0] + p[0] / top.ring.length, s[1] + p[1] / top.ring.length], [0, 0])
+  const corner = top.ring.reduce((b, p) => (Math.hypot(p[0] - c[0], p[1] - c[1]) > Math.hypot(b[0] - c[0], b[1] - c[1]) ? p : b), top.ring[0])
+  return floorMarkers(d).map((mk) => ({ at: [corner[0], corner[1], mk.z] as [number, number, number], text: mk.text, offset: [10, 0] as [number, number] }))
+}
+
 /** Pillar 2: the 3D scene for the deck.gl overlay, from engine output (display only). */
 function sceneOf(s: AppState): Scene {
   const origin = s.output?.origin ?? null
@@ -222,7 +267,9 @@ function sceneOf(s: AppState): Scene {
     showSpace: s.stepMesh ? true : s.showEnvelope,
     floorHeight: s.floorHeight,
     overrun: !s.stacking && design && top && design.height > top.z1 + 0.01 ? { ring: top.ring as [number, number][], z0: top.z1, z1: design.height, design: design.id } : null,
-    labels: !s.stacking && s.output && s.frontWidth !== null && ring.length ? sceneLabels({ output: s.output, ring, frontEdges: s.frontEdges, width: s.frontWidth, design }) : [],
+    labels: !s.stacking && s.output && s.frontWidth !== null && ring.length
+      ? [...sceneLabels({ output: s.output, ring, frontEdges: s.frontEdges, width: s.frontWidth, design }), ...(s.floorMarks && design ? markersOf(design) : [])]
+      : [],
   }
 }
 
@@ -424,7 +471,7 @@ export default function MapView({ onReady }: MapViewProps) {
             ctx.want(fl.features.length > 0)
             if (!p || s.plotRing !== p.plotRing) ctx.update()
           }
-          if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope || s.stepMesh !== p.stepMesh || s.shownDesign !== p.shownDesign || s.frontEdges !== p.frontEdges || s.frontWidth !== p.frontWidth || s.stacking !== p.stacking) {
+          if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope || s.stepMesh !== p.stepMesh || s.shownDesign !== p.shownDesign || s.frontEdges !== p.frontEdges || s.frontWidth !== p.frontWidth || s.stacking !== p.stacking || s.floorMarks !== p.floorMarks) {
             envelope?.set(sceneOf(s))
           }
         }
@@ -435,6 +482,8 @@ export default function MapView({ onReady }: MapViewProps) {
           const s = useStore.getState()
           if (!s.plotRing || !draw) return
           if (performance.now() - draw.lastFinishAt() < 400) return // the click that closed the polygon
+          // Design step 5: a click on the building shows or hides its floor markers.
+          if (s.output?.designs.length && !s.stepMesh && m.queryRenderedFeatures(e.point, { layers: ['design-floors'] }).length) { s.setFloorMarks(!s.floorMarks); return }
           const i = pickEdge(m, s.plotRing, e.point)
           if (i === null) return
           if (s.pickMode === 'road') { s.addRoadEdge(i); s.setPickMode('front') }

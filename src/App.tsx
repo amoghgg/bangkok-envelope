@@ -28,6 +28,8 @@ import { introMode } from './ui/intro'
 import { DrawingBar, DrawTutorial, tutorialSeen } from './ui/DrawingUi'
 import { RoadCard, ZoneNotice } from './ui/RoadCard'
 import { BuildPlayer } from './ui/BuildPlayer'
+import { ResultCard, MapToolbar } from './ui/ResultCard'
+import { roadCardNeeded } from './ui/roadCardLogic'
 
 const SUGGESTED_WIDTH = 8
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
@@ -115,6 +117,10 @@ export default function App() {
   const [roadForced, setRoadForced] = useState(false)
   // Design step 4: confirming the road on a fresh plot offers the build (a counter, so each confirmation is one offer).
   const [buildOffer, setBuildOffer] = useState(0)
+  // Design step 5: the result card shows once neither the road card nor the build card is open.
+  const [buildOpen, setBuildOpen] = useState(false)
+  const resultShown = useStore((s) => !!s.output?.designs.length && !!s.plotRing)
+  const roadOpen = useStore((s) => roadCardNeeded({ plotRing: s.plotRing, zoneOk: s.zone !== null && !s.zoneNote, frontEdge: s.frontEdge, frontWidth: s.frontWidth, widthToConfirm: s.widthToConfirm, drawing: false })) || roadForced
   const beginDrawing = () => { camera.drawView(); drawRef.current?.startDrawing() }
   const startNewPlot = () => { if (tutorialSeen()) beginDrawing(); else setTutorial(true) }
   // The first preset loads on page open, unless a plot is already there.
@@ -313,11 +319,11 @@ export default function App() {
           <FirstRunStrip />
           <DrawingBar />
           <ZoneNotice />
-          <BuildPlayer offer={buildOffer} onDone={() => {}} />
+          <BuildPlayer offer={buildOffer} onDone={() => {}} onOpen={setBuildOpen} />
+          <ResultCard hidden={roadOpen || buildOpen} />
+          <ReserveRight px={!roadOpen && drawReady && (buildOpen || resultShown) ? 360 + 48 : 0} />
+          {drawReady && <MapToolbar onRoad={() => setRoadForced(true)} onNewPlot={startNewPlot} />}
           <RoadCard forced={roadForced} onClose={() => setRoadForced(false)} onConfirm={(w) => { const fresh = !roadForced; applyWidth(String(w)); if (fresh) setBuildOffer((n) => n + 1) }} onRedraw={() => { setRoadForced(false); startNewPlot() }} />
-          {plotRing && frontEdge !== null && frontWidth !== null && !roadForced && (
-            <button type="button" className="map-chip" data-change-road onClick={() => setRoadForced(true)}>Change the road</button>
-          )}
           {tutorial && <DrawTutorial onDone={() => { setTutorial(false); beginDrawing() }} />}
           <MapView
             onReady={(d) => {
@@ -330,4 +336,10 @@ export default function App() {
       {intro && <IntroGlobe onDone={() => setIntro(false)} />}
     </div>
   )
+}
+
+/** Design step 5: while a card stands on the map's right, the camera centres the plot in the space left of it. */
+function ReserveRight({ px }: { px: number }) {
+  useEffect(() => { camera.reserveRight(px) }, [px])
+  return null
 }

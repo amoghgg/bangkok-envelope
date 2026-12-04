@@ -15,6 +15,7 @@ async function fresh(reducedMotion) {
   await page.getByRole('button', { name: /Draw your own plot/ }).click()
   const got = page.getByRole('button', { name: 'Got it' }); await page.waitForTimeout(400); if (await got.count()) await got.click()
   await page.waitForTimeout(900)
+  await page.evaluate(() => window.__map.jumpTo({ center: [100.57014, 13.73570], zoom: 18.3, pitch: 0, bearing: 0 })); await page.waitForTimeout(600)
   const b = await page.locator('.map .maplibregl-canvas').first().boundingBox(); const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 }
   for (const [x, y] of [[-128, -110], [40, -110], [40, 110], [-128, 110]]) { await page.mouse.click(c.x + x, c.y + y); await page.waitForTimeout(250) }
   await page.keyboard.press('Enter'); await page.waitForTimeout(2500)

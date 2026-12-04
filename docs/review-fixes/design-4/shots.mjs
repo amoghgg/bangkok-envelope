@@ -7,7 +7,8 @@ await p.getByRole('button', { name: 'Skip', exact: true }).click(); await p.wait
 await p.getByRole('button', { name: /Draw your own plot/ }).click(); await p.waitForTimeout(500)
 const got = p.getByRole('button', { name: 'Got it' }); if (await got.count()) await got.click()
 await p.waitForTimeout(1200)
-const bx = await p.locator('.map .maplibregl-canvas').first().boundingBox(); const c = { x: bx.x + bx.width / 2, y: bx.y + bx.height / 2 }
+await p.evaluate(() => window.__map.jumpTo({ center: [100.57014, 13.73570], zoom: 18.3, pitch: 0, bearing: 0 })); await p.waitForTimeout(600)
+  const bx = await p.locator('.map .maplibregl-canvas').first().boundingBox(); const c = { x: bx.x + bx.width / 2, y: bx.y + bx.height / 2 }
 for (const [x, y] of [[-128, -110], [40, -110], [40, 110], [-128, 110]]) { await p.mouse.click(c.x + x, c.y + y); await p.waitForTimeout(250) }
 await p.keyboard.press('Enter'); await p.waitForTimeout(3000)
 await p.getByRole('group', { name: 'Quick picks' }).getByRole('button', { name: '12 m' }).click()

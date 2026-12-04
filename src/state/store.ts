@@ -139,6 +139,9 @@ export interface AppState {
   /** Design step 4: Design A's floors are stacking; the scene leaves out the overrun and labels meanwhile. */
   stacking: boolean
   setStacking(on: boolean): void
+  /** Design step 5: floor markers on the shown design (a click on the building). */
+  floorMarks: boolean
+  setFloorMarks(on: boolean): void
   requestReplay(): void
   setFloorHeight(h: number): void
   setOverrun(h: number): void
@@ -418,6 +421,8 @@ export const useStore = create<AppState>()((set, get) => ({
   replaySeq: 0,
   stacking: false,
   setStacking: (stacking) => set({ stacking }),
+  floorMarks: false,
+  setFloorMarks: (floorMarks) => set({ floorMarks }),
   requestReplay: () => set({ replaySeq: get().replaySeq + 1 }),
   setFloorHeight: (floorHeight) => set({ floorHeight }),
   setOverrun: (overrun) => set({ overrun }),
