@@ -44,3 +44,13 @@ unit of both area × FAR and the engine's figure, and 11,978 is 0.8 and 0.83 awa
 chose instead: the plot area to 3 decimals and the engine's product to 2 ("1,497.354 m² × FAR 8 = 11,978.83 m²"),
 which passes 3949020 unedited on every example. The open-issues list (and the banner count) is L2 and W2, in the
 sentences of final-5.md.
+
+## 4 Dec, 19:19: final build live from main
+
+Production serves dba906d from main (deployed 19:19:07 IST, smoke test passed). dba906d is the plain-words branch
+squashed onto main, UI only: the map key, the limit sentence (result caption clamped to 4 lines, and under the
+verdict), the exact N1 sum, the drawing guide every time, the centred globe, tall designs framed by the camera, flat
+outlines in the views from above, "Building height", "Plot's frontage on the road", "No road found" only after the
+map's road check, and the open-issues list L2, W2, N1 (banner: 3 known issues open). Verified by a full local run,
+all passed (docs/evidence/local-ci-dba906d.log, 19:04:57 to 19:16:42), run alone; after it went live, the 911-item
+snapshot on dba906d is byte-identical to the baseline (19:24:06).

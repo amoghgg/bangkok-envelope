@@ -70,12 +70,12 @@ When no rule alone, and no pair, grows Design A by more than 1%, `limitByRelaxat
 effects, which can have no effect at all, and the sentence names them. Needs an engine change; the reviewer's
 `limit-sentence-4.test.ts` (L2) is the test.
 
-## Branch plain-words (built 4 Dec, not shipped)
+## Known gaps in the live build dba906d (4 Dec, 19:15)
 
-For a reader who has never heard of setbacks or FAR: a key on the 3D view; the limit sentence in the result caption
-and under the verdict (with a plain line when no rule clearly limits the design); the name "Buildable Bangkok"; the
-drawing guide every time drawing starts; the opening globe large in the lower half; plain row names, each i panel
-opening with what the row means; the N1 fix (walkthrough sum from the exact area, "1,497.354 m² × FAR 8 =
-11,978.83 m²"). Left out at the 17:10 cut-off because one browser check fails on the branch and not on 58548f2:
-e2e/result.mjs "a press on the map stops the orbit". The cause is not found (not the limit-caption refresh, not the
-map key). Also: a textured "buildings forming" opening animation.
+- A plot whose sides cross is discarded without a message.
+- The road width and the average flat size accept values out of any sensible range without a message.
+- With a rule switched off, the result card still shows Design A's figures.
+- In a narrow window the Details panel is see-through and its tick boxes are oversized.
+- Animated previews for each check row.
+- Wording: "a" and "an", the step 4 and step 5 sentences, and the i text for open ground and parking.
+- A textured "buildings forming" opening animation.

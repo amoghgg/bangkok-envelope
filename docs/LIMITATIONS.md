@@ -101,9 +101,9 @@ Neither makes a number wrong. The one-formatter change for W2 is uncommitted in 
 against the earlier interface; it was not merged on 4 Dec. U1 and U2 are closed as "feature removed" only while
 undo stays switched off (verdict-5).
 
-## 13. Reviewer finding N1 open on the live build (final-5)
+## 13. Reviewer finding N1, listed as open (final-5)
 
-On the Soi 39 example the walkthrough's plot-area sum prints 11,978.80 m² where the exact figure is 11,978.83 m²;
-the printed number is wrong by 0.03 m², in its second decimal (docs/review/final-5.md on review-findings-4,
-69e6f71). The live banner counts 2 open issues (L2, W2); the reviewer lists 3 (L2, W2, N1). The fix, from the exact
-area, is on branch plain-words and passes the reviewer's test 3949020, but that branch was not shipped (FUTURE-WORK).
+The reviewer found that on the Soi 39 example the walkthrough printed the floor-area limit as 11,978.80 m² when the
+exact figure is 11,978.83 m² (docs/review/final-5.md). The live build dba906d works the sum from the exact plot area
+and prints "1,497.354 m² × FAR 8 = 11,978.83 m²", which passes the reviewer's test narration-sums-5 (3949020)
+unedited. N1 stays on the open-issues list (the banner counts 3: L2, W2, N1) until the reviewer confirms it closed.
