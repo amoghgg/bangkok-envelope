@@ -18,6 +18,9 @@ try {
   const sep = BASE.includes('?') ? '&' : '?'
   await page.goto(`${BASE}/${sep}debug`, { waitUntil: 'load', timeout: 60000 })
   await page.waitForFunction(() => window.__map && window.__map.loaded(), null, { timeout: 60000 })
+  // Design step 1: the globe opening covers the page on first load; a reader skips it, so the smoke does too.
+  const skip = page.getByRole('button', { name: 'Skip', exact: true })
+  if (await skip.count()) { await skip.click(); await page.waitForSelector('[data-intro]', { state: 'detached', timeout: 10000 }) }
 
   const designDrawn = () => page.evaluate(() => {
     const src = window.__map.getSource('design-floors')

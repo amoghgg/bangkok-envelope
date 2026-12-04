@@ -23,6 +23,8 @@ import { FirstRunStrip } from './ui/FirstRunStrip'
 import { LinkSync } from './ui/LinkSync'
 import { CopySummary } from './ui/CopySummary'
 import { HowToUse } from './ui/HowToUse'
+import { IntroGlobe } from './map/IntroGlobe'
+import { introMode } from './ui/intro'
 
 const SUGGESTED_WIDTH = 8
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
@@ -62,6 +64,8 @@ export default function App() {
     .map((edge) => ({ edge, label: sideLabel(useStore.getState(), edge) }))
   const [isTop, setIsTop] = useState(true)
   const [noWebgl] = useState(() => webglNote())
+  // Design step 1: the globe opening, unless a link opens a plot or the reader prefers reduced motion.
+  const [intro, setIntro] = useState(() => !noWebgl && introMode({ hash: location.hash, reducedMotion: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches }) === 'play')
 
   useEffect(() => (drawReady ? camera.onPitch(setIsTop) : undefined), [drawReady])
 
@@ -304,6 +308,7 @@ export default function App() {
           />
         </main>
       </div>
+      {intro && <IntroGlobe onDone={() => setIntro(false)} />}
     </div>
   )
 }

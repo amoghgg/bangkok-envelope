@@ -41,6 +41,12 @@ export const camera = {
     mapRef?.easeTo({ pitch: TILT, duration: 600 })
   },
   isTop: () => (mapRef ? mapRef.getPitch() < 5 : false),
+  /** Design step 1: where the plan map stands, so the opening can land on it. */
+  view(): { center: [number, number]; zoom: number; pitch: number; bearing: number } | null {
+    if (!mapRef) return null
+    const c = mapRef.getCenter()
+    return { center: [c.lng, c.lat], zoom: mapRef.getZoom(), pitch: mapRef.getPitch(), bearing: mapRef.getBearing() }
+  },
   /** Pillar 2: ease to a three-quarter view from across the fronting road. */
   threeQuarter(ring: [number, number][], frontEdges: number[]) {
     if (!mapRef || !frontEdges.length) return
@@ -320,9 +326,12 @@ export default function MapView({ onReady }: MapViewProps) {
         zoom: 16.5,
         pitch: 0,
         maxPitch: 75,
+        // Design step 1: credits collapsed by default (the i button opens them).
+        attributionControl: { compact: true },
       })
       map = m
       mapRef = m
+      m.once('load', () => el.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
       // ?debug exposes the map for the scripted browser checks (docs/night).
       const debug = new URLSearchParams(location.search).has('debug')
       if (debug) (window as unknown as { __map: MlMap }).__map = m

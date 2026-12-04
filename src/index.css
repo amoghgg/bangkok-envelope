@@ -1,18 +1,22 @@
 /* Pillar 2 (3 Dec): tokens and components from docs/DESIGN.md. */
 :root {
-  --ink: #16181d; --ink-2: #4b5160; --ink-3: #6b7280;
-  --rule: #e3e5e9; --rule-2: #cfd3da; --paper: #fff; --paper-2: #f5f6f8;
-  --action: #1f4fd1; --action-hover: #1a43b3; --action-press: #15378f; --focus: #ffbf47;
+  /* Design step 1 (4 Dec): theme from the brief. Background, card, muted, canvas, text, secondary, border, primary. */
+  --bg: #F3F2EF; --card: #FAF9F6; --muted: #EAE8E2; --canvas: #E4E3DB;
+  --ink: #141210; --ink-2: #5E5B56; --ink-3: #6B675F;
+  --rule: #DAD6CE; --rule-2: #C9C4BA; --paper: #FAF9F6; --paper-2: #F3F2EF;
+  --action: #004E23; --action-ink: #FEFEFE; --action-hover: #1E7F3A; --action-press: #003A1A; --focus: #ffbf47;
+  --pale-green: #95D7A2; --radius: 8px; --shadow: 0 1px 2px rgba(20, 18, 16, .06), 0 2px 8px rgba(20, 18, 16, .04);
+  --serif: 'Newsreader', Georgia, serif;
   --allowed: #5e9fd6; --heightline: #d68a1c; --design-a: #3949ab; --design-b: #2b8a6e; --parking: #9aa1ad;
   --pass: #1e7a46; --review: #946200; --fail: #b3261e; --off: #6b7280;
   --t-xs: 12px; --t-sm: 13px; --t-md: 14px; --t-lg: 16px; --t-xl: 20px; --t-xxl: 24px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
-  --sans: 'IBM Plex Sans', 'IBM Plex Sans Thai', system-ui, sans-serif;
+  --sans: 'Inter', 'IBM Plex Sans Thai', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
   --panel-w: min(560px, 45vw);
 }
 html, body, #root { margin: 0; height: 100%; }
-body { font: 400 var(--t-md)/20px var(--sans); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+body { font: 400 var(--t-md)/20px var(--sans); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
 .tnum, .num { font-variant-numeric: tabular-nums; }
 *:focus { outline: none; }
 *:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; box-shadow: 0 0 0 1px var(--ink); }
@@ -159,3 +163,20 @@ code { font-family: var(--mono); }
 .card .fig:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
 .card .big.fig { display: block; }
 .card .counts .fig.status { display: inline-flex; align-items: center; }
+
+/* Design step 1 (4 Dec): the globe opening (src/map/IntroGlobe.tsx). */
+.intro { position: fixed; inset: 0; z-index: 50; background: #E4E3DB; transition: opacity .9s ease-in; }
+.intro.fading { opacity: 0; pointer-events: none; }
+.intro-map { position: absolute !important; inset: 0; width: 100%; height: 100%; }
+.intro-card { position: absolute; left: 24px; bottom: 24px; max-width: 460px; padding: 16px 20px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
+.intro-line { font: 500 22px/28px var(--serif); color: var(--ink); margin: 0; }
+.intro-actions { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
+.intro-hint { margin: 8px 0 0; font: 400 12px/16px var(--mono); color: var(--ink-2); }
+.intro .btn.primary { background: var(--action); color: var(--action-ink); border: 1px solid var(--action); border-radius: var(--radius); padding: 8px 16px; font: 500 14px/20px var(--sans); cursor: pointer; }
+.intro .btn.primary:hover { background: var(--action-hover); border-color: var(--action-hover); }
+.intro .btn.link { background: none; border: 0; color: var(--ink-2); font: 400 13px/18px var(--sans); text-decoration: underline; cursor: pointer; padding: 4px; }
+.intro-bkk { width: 14px; height: 14px; border-radius: 50%; background: #FEFEFE; border: 3px solid var(--action); box-shadow: 0 0 0 1px rgba(20,18,16,.3); cursor: pointer; padding: 0; }
+.intro-marker { display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.intro-marker .dot { width: 12px; height: 12px; border-radius: 50%; background: #FEFEFE; border: 3px solid var(--action); }
+.intro-marker .lbl { font: 500 12px/16px var(--mono); color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; }
+.intro .maplibregl-ctrl-attrib { font: 400 11px/15px var(--sans); }

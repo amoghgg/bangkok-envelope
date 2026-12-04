@@ -1,0 +1,10 @@
+a       Tests  1 passed | 2 skipped (3)
+b       Tests  1 passed | 2 skipped (3)
+c       Tests  1 passed | 2 skipped (3)
+d       Tests  1 passed | 2 skipped (3)
+e       Tests  1 passed | 2 skipped (3)
+f       Tests  1 passed | 2 skipped (3)
+g       Tests  1 passed | 2 skipped (3)
+05:52
+
+[exited with code 0]
