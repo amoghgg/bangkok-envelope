@@ -1,0 +1,19 @@
+PASS  1280 px: "Soi 35, 8 m road" shown in full
+PASS  1280 px: "Soi 35, 12 m road" shown in full
+FAIL  1280 px: "Soi 39, second road alongside" shown in full
+FAIL  1280 px: "Blocked: 6 m lot" shown in full
+FAIL  1280 px: the examples fit before "Draw your own plot"
+PASS  1280 px: no sideways scroll
+PASS  1366 px: "Soi 35, 8 m road" shown in full
+PASS  1366 px: "Soi 35, 12 m road" shown in full
+PASS  1366 px: "Soi 39, second road alongside" shown in full
+FAIL  1366 px: "Blocked: 6 m lot" shown in full
+FAIL  1366 px: the examples fit before "Draw your own plot"
+PASS  1366 px: no sideways scroll
+PASS  1440 px: "Soi 35, 8 m road" shown in full
+PASS  1440 px: "Soi 35, 12 m road" shown in full
+FAIL  1440 px: "Soi 39, second road alongside" shown in full
+FAIL  1440 px: "Blocked: 6 m lot" shown in full
+FAIL  1440 px: the examples fit before "Draw your own plot"
+PASS  1440 px: no sideways scroll
+HEADER FAILED: 8

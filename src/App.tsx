@@ -176,7 +176,7 @@ export default function App() {
         <span className="brand"><img src="/favicon.svg" width={22} height={22} alt="" />Bangkok envelope <small>Sukhumvit, zone ย.10</small></span>
         <div className="seg" role="group" aria-label="Examples">
           {PRESETS.map((p) => (
-            <button key={p.id} type="button" disabled={!drawReady} aria-pressed={presetId === p.id} onClick={() => loadPreset(p)}>{p.title}</button>
+            <button key={p.id} type="button" disabled={!drawReady} aria-pressed={presetId === p.id} onClick={() => loadPreset(p)}>{p.title.replace(/(\d) m\b/g, '$1\u00a0m')}</button>
           ))}
         </div>
         <button type="button" className="btn small" disabled={!drawReady} aria-pressed={!presetId && !!plotRing} onClick={startNewPlot}>Draw your own plot</button>
