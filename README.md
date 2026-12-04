@@ -6,7 +6,7 @@ Draw a plot on a map of Bangkok (zone ย.10, Sukhumvit between Asok and Thong L
 The tool works out the space the building rules allow there, in 3D, and searches for designs inside it.
 It shows two designs where it can, each with every check it ran, the clause behind each, and what still needs a person.
 
-**What you can do** (final build 3f4c4af):
+**What you can do** (final build 0bea3c7):
 - Draw a plot on the map; a plot whose sides cross is refused with the reason.
 - Pick the side that faces the road, its width (2 to 100 m) and the building type (condominium or office, with an
   average flat size of 20 to 500 m² if you know it).
@@ -15,7 +15,8 @@ It shows two designs where it can, each with every check it ran, the clause behi
 - Compare two designs, A (most floor area) and B, on the result card; press i on a row for how its number is made.
 - Read every check in Details, as cards by group (Shape, Amount, Access), each with its working and clause.
 - Try the rules: switch a rule off and see the allowed space without it.
-- Choose a design and print it: a one-page sheet with the inputs, the figures and what a person must confirm.
+- Choose a design and print it: a one-page sheet with the building's plan, the inputs, the figures and what a
+  person must confirm; save the plan as a JPG and the coordinates as CSV or GeoJSON.
 
 **Run:** Node 25.6.0, then `npm ci && npm run dev`. **Test:** `npm run test` (unit), `npm run typecheck`,
 `npm run build`, and the browser tests in `e2e/` (`node e2e/smoke.mjs <url>`; CI runs all of them). Details in

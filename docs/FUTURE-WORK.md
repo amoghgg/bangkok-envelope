@@ -83,6 +83,7 @@ wording items are done. Still to do:
 - The headline answer as the largest element on the result screen.
 - Animations for the checks that have none (they show a one-line meaning).
 - Hover previews in their own small map view (they replay on the main map).
-- A picture of the plot and building on the Choose this design sheet.
+- The JPG uses Georgia and Arial (web fonts do not load inside an image); the plan's dashed top-floor outline sits on
+  the ground-floor edge when every floor is the same size.
 - At 440 px wide the result card covers the toolbar.
 - A textured "buildings forming" opening animation.

@@ -65,3 +65,12 @@ N1 closed, confirmed by the reviewer on dba906d.
 
 Request: please rule on whether L2 is still reachable. In 3f4c4af the page and the copied summary both leave the
 engine's limit sentence out when no rule clearly limits the design, and we found no other place that shows it.
+
+## 4 Dec, 21:08: final build 0bea3c7 live from main
+
+Production serves 0bea3c7 from main (deployed 21:08:22 IST, smoke test passed), UI only (no engine, rules, cases or
+reviewer-test change): New plot fades the old plot out; intro captions on arrival, the city stop centred on the zone,
+Soi 35 lit end to end; Checks as tiles in one column; the Choose this design sheet shows the plan, with Save as JPG
+and the coordinates as CSV and GeoJSON. Full local run all passed (docs/evidence/local-ci-0bea3c7.log, 20:56:03 to
+21:06:18); after it went live, the 911-item snapshot on 0bea3c7 is byte-identical to the baseline (21:13:11).
+The L2 ruling request above stands for 0bea3c7.
