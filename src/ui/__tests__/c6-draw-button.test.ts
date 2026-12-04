@@ -4,10 +4,10 @@ import { readFileSync } from 'fs'
 
 const app = readFileSync('src/App.tsx', 'utf8')
 describe('C6: drawing your own plot', () => {
-  it('the header has a "Draw your own plot" button that starts drawing', () => {
-    const header = app.slice(app.indexOf('<header'), app.indexOf('</header>'))
-    expect(header).toMatch(/Draw your own plot/)
-    expect(header).toMatch(/startNewPlot/)
+  it('a "New plot" button starts drawing (bangkok3.html, 4 Dec: the toolbar, or the bar when there is no plot)', () => {
+    expect(app).toMatch(/<TopBar onRoad=\{[^}]*\} onNewPlot=\{startNewPlot\} \/>/)
+    expect(app).toMatch(/className="tb" onClick=\{startNewPlot\}>New plot<\/button>/)
+    expect(readFileSync('src/ui/Proto.tsx', 'utf8')).toMatch(/title="Draw another plot"[^\n]*onNewPlot\(\)/)
   })
   it('"New plot" starts drawing in one click: no confirm dialog', () => {
     expect(app).not.toMatch(/window\.confirm/)

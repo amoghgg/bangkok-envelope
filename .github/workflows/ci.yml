@@ -33,7 +33,7 @@ jobs:
           node e2e/road.mjs http://localhost:4173
           node e2e/build.mjs http://localhost:4173
           node e2e/result.mjs http://localhost:4173
-          node e2e/header.mjs http://localhost:4173
+          node e2e/design.mjs http://localhost:4173
   property:
     runs-on: ubuntu-latest
     strategy:

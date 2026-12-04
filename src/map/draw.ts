@@ -28,7 +28,7 @@ export interface DrawCallbacks {
   /** Design step 2: a press on the plot starts (true) or ends (false) one drag: one undo step. */
   onGesture?(on: boolean): void
   /** Design step 2: the drawing's one hint line and caption changed (null when not drawing). */
-  onDrawingState?(s: { hint: string; caption: string | null; message: string | null } | null): void
+  onDrawingState?(s: { hint: string; caption: string | null; message: string | null; points?: number } | null): void
   /** A sentence explaining why the drawn or edited plot was refused; null clears it. */
   onReject(message: string | null): void
 }
@@ -70,7 +70,7 @@ function ringOf(f: GeoJSONStoreFeatures | undefined): LngLat[] | null {
 /** Design step 2 (4 Dec): the drawing itself, on the map's own layers, so every distance is ours: a click
  *  closes only within CLOSE_PX of the first point (which grows and fills when in range), a press that moves
  *  CLICK_PX or more is a drag (the map's clickTolerance), the line follows the cursor with no snapping. */
-function createDrawer(map: MlMap, o: { onClose(ring: LngLat[]): void; onState(s: { hint: string; caption: string | null; message: string | null } | null): void }) {
+function createDrawer(map: MlMap, o: { onClose(ring: LngLat[]): void; onState(s: { hint: string; caption: string | null; message: string | null; points?: number } | null): void }) {
   let active = false
   let pts: LngLat[] = []
   let redo: LngLat[] = []
@@ -81,14 +81,15 @@ function createDrawer(map: MlMap, o: { onClose(ring: LngLat[]): void; onState(s:
   const ensure = () => {
     if (map.getSource('drawing')) return
     map.addSource('drawing', { type: 'geojson', data: EMPTY })
-    map.addLayer({ id: 'drawing-fill', type: 'fill', source: 'drawing', filter: ['==', ['get', 'k'], 'fill'], paint: { 'fill-color': '#95D7A2', 'fill-opacity': 0.18 } })
-    map.addLayer({ id: 'drawing-line', type: 'line', source: 'drawing', filter: ['==', ['get', 'k'], 'line'], paint: { 'line-color': '#141210', 'line-width': 2 } })
-    map.addLayer({ id: 'drawing-rubber', type: 'line', source: 'drawing', filter: ['==', ['get', 'k'], 'rubber'], paint: { 'line-color': '#141210', 'line-width': 2, 'line-dasharray': [2, 1.5] } })
+    map.addLayer({ id: 'drawing-fill', type: 'fill', source: 'drawing', filter: ['==', ['get', 'k'], 'fill'], paint: { 'fill-color': '#95D7A2', 'fill-opacity': 0 } })
+    map.addLayer({ id: 'drawing-line', type: 'line', source: 'drawing', filter: ['==', ['get', 'k'], 'line'], paint: { 'line-color': '#004E23', 'line-width': 3 } })
+    map.addLayer({ id: 'drawing-rubber', type: 'line', source: 'drawing', filter: ['==', ['get', 'k'], 'rubber'], paint: { 'line-color': '#004E23', 'line-width': 3 } })
     map.addLayer({ id: 'drawing-pts', type: 'circle', source: 'drawing', filter: ['==', ['get', 'k'], 'pt'], paint: {
-      'circle-radius': ['case', ['all', ['get', 'first'], ['get', 'hot']], 9, ['get', 'first'], 6, 4],
-      'circle-color': ['case', ['all', ['get', 'first'], ['get', 'hot']], '#004E23', '#FEFEFE'],
-      'circle-stroke-color': ['case', ['get', 'first'], '#004E23', '#141210'],
-      'circle-stroke-width': ['case', ['get', 'first'], 2.5, 1.5],
+      // bangkok3.html: white points ringed in green; the first grows when a click would close the plot.
+      'circle-radius': ['case', ['all', ['get', 'first'], ['get', 'hot']], 12, ['get', 'first'], 7, 5],
+      'circle-color': '#FEFEFE',
+      'circle-stroke-color': '#004E23',
+      'circle-stroke-width': 2.5,
     } })
   }
   const render = () => {
@@ -105,7 +106,7 @@ function createDrawer(map: MlMap, o: { onClose(ring: LngLat[]): void; onState(s:
     }
     ;(map.getSource('drawing') as import('maplibre-gl').GeoJSONSource).setData({ type: 'FeatureCollection', features: fs })
     map.getCanvas().style.cursor = active ? (inRange ? 'pointer' : 'crosshair') : ''
-    o.onState(active ? { hint: drawingHint(pts.length), caption: inRange ? 'Click to close the plot' : drawingCaption(pts, cursor), message } : null)
+    o.onState(active ? { hint: drawingHint(pts.length), caption: inRange ? 'Click to close the plot' : drawingCaption(pts, cursor), message, points: pts.length } : null)
   }
   const px = (p: LngLat) => map.project(p)
   const close = (): boolean => {
@@ -200,7 +201,8 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
     pointerDistance: coarse ? GRAB_PX.touch : GRAB_PX.mouse,
     cursors: { pointerOver: 'crosshair', pointerOverFeature: 'crosshair', pointerOverCoordinate: 'grab', dragStart: 'grabbing', dragEnd: 'grab', insertMidpoint: 'copy' },
     // Faint fill so the design floors underneath stay readable.
-    styles: { selectedPolygonColor: '#f2c94c', selectedPolygonFillOpacity: 0.05, selectedPolygonOutlineColor: '#333333', selectedPolygonOutlineWidth: 2 },
+    // bangkok3.html: the plot's own fill and dashed outline are drawn underneath; Terra Draw adds only the corners.
+    styles: { selectedPolygonColor: '#95D7A2', selectedPolygonFillOpacity: 0, selectedPolygonOutlineColor: '#004E23', selectedPolygonOutlineWidth: 0, selectionPointColor: '#FEFEFE', selectionPointOutlineColor: '#004E23', selectionPointOutlineWidth: 2.5, selectionPointWidth: 5, midPointColor: '#FEFEFE', midPointOutlineColor: '#004E23', midPointOutlineWidth: 1.5, midPointWidth: 3 },
     flags: {
       polygon: {
         feature: {

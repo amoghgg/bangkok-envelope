@@ -26,12 +26,15 @@ describe('the descent', () => {
     expect(INTRO_STOPS[0].outline).toBe(true)
     expect(INTRO_STOPS[1].caption).toMatch(/ย\.10/)
     expect(INTRO_STOPS[2].marker).toBeTruthy()
+    expect(INTRO_STOPS.map((s) => s.title)).toEqual(['Stop 1 of 3 · The city', 'Stop 2 of 3 · The district', 'Stop 3 of 3 · The street'])
   })
   it('each stop holds about 2 s, and the plan map cross-fades 2 s after landing', () => {
     const t = introTimeline()
     for (const s of t.stops) expect(s.hold).toBeGreaterThanOrEqual(1500), expect(s.hold).toBeLessThanOrEqual(2500)
     expect(t.fadeDelay).toBe(2000)
-    expect(t.total).toBeLessThan(20000)
+    // bangkok3.html's flights: 6 s to the city, 3.6 s to the district, 4.2 s to the street.
+    expect(t.stops.map((s) => s.fly)).toEqual([6000, 3600, 4200])
+    expect(t.total).toBeLessThan(25000)
   })
 })
 
@@ -45,13 +48,9 @@ describe('the zone outline is the bundled CP2556 slice, labelled as such', () =>
 })
 
 describe('imagery licence and credit', () => {
-  it('uses the EOX Sentinel-2 cloudless 2016 layer (CC BY 4.0), never a later non-commercial year', () => {
-    expect(IMAGERY.tiles[0]).toMatch(/tiles\.maps\.eox\.at\/wmts\/1\.0\.0\/s2cloudless_3857\//)
-    expect(IMAGERY.tiles[0]).not.toMatch(/s2cloudless-20\d\d/)
-    expect(IMAGERY.licence).toBe('CC BY 4.0')
-  })
-  it('credits EOX and Copernicus as the licence asks', () => {
-    expect(IMAGERY.attribution).toContain('EOX IT Services GmbH')
-    expect(IMAGERY.attribution).toContain('Contains modified Copernicus Sentinel data 2016 & 2017')
+  it('uses Esri World Imagery (Amogh accepted its terms, 4 Dec), with its credit', () => {
+    expect(IMAGERY.tiles[0]).toMatch(/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Imagery\/MapServer\/tile\//)
+    expect(IMAGERY.attribution).toMatch(/Esri/)
+    expect(IMAGERY.maxzoom).toBeGreaterThanOrEqual(18)
   })
 })

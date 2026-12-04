@@ -2,6 +2,7 @@
 //   node e2e/drawing.mjs <base url>
 // Distances are screen pixels. Each check prints PASS or FAIL; the script exits 1 on any FAIL.
 import { chromium } from 'playwright'
+import { openApp, newPlot } from './open.mjs'
 
 const BASE = (process.argv[2] ?? 'http://localhost:4173').replace(/\/$/, '')
 const ZOOMS = [17.5, 19]
@@ -14,11 +15,7 @@ for (const Z of ZOOMS) {
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto(`${BASE}/?debug`, { waitUntil: 'load', timeout: 60000 })
-  await page.waitForFunction(() => window.__map && window.__map.loaded() && window.__drawing, null, { timeout: 60000 })
-  const skip = page.getByRole('button', { name: 'Skip', exact: true })
-  if (await skip.count()) { await skip.click(); await page.waitForSelector('[data-intro]', { state: 'detached', timeout: 10000 }) }
-  await page.waitForTimeout(1500)
+  await openApp(page, BASE)
 
   const box = await page.locator('.map .maplibregl-canvas').first().boundingBox()
   const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 + 40 }
@@ -29,10 +26,7 @@ for (const Z of ZOOMS) {
   const ring = () => page.evaluate(() => window.__store.getState().plotRing)
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
   const startDrawing = async () => {
-    await page.getByRole('button', { name: 'Draw your own plot' }).click()
-    await page.waitForTimeout(700)
-    const got = page.getByRole('button', { name: 'Got it' })
-    if (await got.count()) await got.click()
+    await newPlot(page)
     await page.evaluate((z) => window.__map.jumpTo({ zoom: z, pitch: 0, bearing: 0 }), Z)
     await page.waitForTimeout(600)
   }
@@ -113,11 +107,8 @@ for (const Z of ZOOMS) {
 {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   const page = await ctx.newPage()
-  await page.goto(`${BASE}/?debug`, { waitUntil: 'load', timeout: 60000 })
-  await page.waitForFunction(() => window.__map && window.__map.loaded() && window.__drawing, null, { timeout: 60000 })
-  const skip = page.getByRole('button', { name: 'Skip', exact: true })
-  if (await skip.count()) { await skip.click(); await page.waitForSelector('[data-intro]', { state: 'detached', timeout: 10000 }) }
-  await page.getByRole('button', { name: 'Draw your own plot' }).click(); await page.waitForTimeout(700)
+  await openApp(page, BASE)
+  await page.waitForSelector('[data-tut]', { timeout: 8000 }).catch(() => {})
   const card = page.getByRole('dialog', { name: /how to draw/i })
   check('first time: the tutorial card is shown', (await card.count()) > 0)
   const box = await page.locator('.map .maplibregl-canvas').first().boundingBox()
@@ -125,8 +116,10 @@ for (const Z of ZOOMS) {
   check('first time: no point is added until "Got it"', (await page.evaluate(() => window.__drawing.points())) === 0)
   const got = page.getByRole('button', { name: 'Got it' })
   if (await got.count()) await got.click()
-  await page.getByRole('button', { name: 'Draw your own plot' }).click().catch(() => {}); await page.waitForTimeout(500)
-  check('second time: no tutorial card', (await card.count()) === 0)
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400)
+  await page.getByRole('button', { name: 'New plot', exact: true }).click().catch(() => {}); await page.waitForTimeout(500)
+  check('second time: no tutorial card', (await card.count()) === 0 && (await page.evaluate(() => window.__drawing.active())))
   await ctx.close()
 }
 

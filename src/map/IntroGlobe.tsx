@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MlMap, StyleSpecification } from 'maplibre-gl'
-import { INTRO_STOPS, IMAGERY, INTRO_LINE, introTimeline, zoneOutline } from '../ui/intro'
+import { INTRO_STOPS, IMAGERY, introTimeline, zoneOutline, type IntroStop } from '../ui/intro'
 import { camera } from './MapView'
 
 const BANGKOK: [number, number] = [100.52, 13.75]
@@ -14,15 +14,16 @@ function style(): StyleSpecification {
   return {
     version: 8,
     projection: { type: 'globe' },
+    sky: { 'sky-color': '#0b1a33', 'horizon-color': '#9fc3ee', 'fog-color': '#c9dcf2', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.55, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 8, 0] },
     sources: {
       sat: { type: 'raster', tiles: [...IMAGERY.tiles], tileSize: 256, maxzoom: IMAGERY.maxzoom, attribution: IMAGERY.attribution },
       zone: { type: 'geojson', data: { type: 'FeatureCollection', features: z.features } },
     },
     layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': '#E4E3DB' } },
-      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 200 } },
+      { id: 'bg', type: 'background', paint: { 'background-color': '#03060b' } },
+      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.12, 'raster-contrast': 0.08, 'raster-fade-duration': 300 } },
       { id: 'zone-fill', type: 'fill', source: 'zone', paint: { 'fill-color': '#95D7A2', 'fill-opacity': 0 } },
-      { id: 'zone-line', type: 'line', source: 'zone', paint: { 'line-color': '#FEFEFE', 'line-width': 2.5, 'line-opacity': 0 } },
+      { id: 'zone-line', type: 'line', source: 'zone', paint: { 'line-color': '#FEFEFE', 'line-width': 2.5, 'line-opacity': 0, 'line-dasharray': [2, 1.5] } },
     ],
   } as StyleSpecification
 }
@@ -33,7 +34,7 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const [phase, setPhase] = useState<Phase>('globe')
-  const [caption, setCaption] = useState<string>(INTRO_LINE)
+  const [stop, setStop] = useState<IntroStop | null>(null)
   const [fading, setFading] = useState(false)
   const timers = useRef<number[]>([])
   const done = useRef(false)
@@ -66,17 +67,17 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
         // The street stop lands over the plan map's view at a zoom the satellite imagery can still show
         // (Sentinel-2 is 10 m a pixel); the cross-fade then zooms the rest of the way into the plan map.
         const view = i === INTRO_STOPS.length - 1 ? camera.view() : null
-        m.flyTo({ center: view?.center ?? s.center, zoom: s.zoom, pitch: view ? Math.min(view.pitch, s.pitch) : s.pitch, bearing: view?.bearing ?? s.bearing, duration: step.fly, essential: true, curve: 1.3 })
-        setCaption(s.caption)
-        const show = s.outline ? 0.9 : 0
+        m.flyTo({ center: view?.center ?? s.center, zoom: s.zoom, pitch: s.pitch, bearing: s.bearing, duration: step.fly, essential: true, curve: i === 0 ? 1.6 : 1.3 })
+        setStop(s)
+        const show = s.outline ? 1 : 0
         m.setPaintProperty('zone-line', 'line-opacity', show)
-        m.setPaintProperty('zone-fill', 'fill-opacity', s.outline ? 0.18 : 0)
+        m.setPaintProperty('zone-fill', 'fill-opacity', s.outline ? (i === 0 ? 0.28 : 0.18) : 0.08)
         if (s.marker) {
           const lab = document.createElement('div')
-          lab.className = 'intro-marker'
-          lab.innerHTML = `<span class="dot"></span><span class="lbl"></span>`
-          lab.querySelector('.lbl')!.textContent = s.marker.label
-          timers.current.push(window.setTimeout(() => new maplibregl.Marker({ element: lab, anchor: 'left', offset: [-7, 0] }).setLngLat(s.marker!.at).addTo(m), step.fly * 0.6))
+          lab.className = 'pin'
+          lab.innerHTML = `<i></i><span></span>`
+          lab.querySelector('span')!.textContent = s.marker.label
+          timers.current.push(window.setTimeout(() => new maplibregl.Marker({ element: lab, anchor: 'left', offset: [-10, 0] }).setLngLat(s.marker!.at).addTo(m), step.fly * 0.6))
         }
       }, t))
       t += step.fly + (i === INTRO_STOPS.length - 1 ? 0 : step.hold)
@@ -86,7 +87,7 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     if (!el.current) return
-    const m = new maplibregl.Map({ container: el.current, style: style(), center: [90, 15], zoom: 1.6, attributionControl: false, interactive: true, dragRotate: false, pitchWithRotate: false, fadeDuration: 0 })
+    const m = new maplibregl.Map({ container: el.current, style: style(), center: [78, 16], zoom: 1.55, attributionControl: false, interactive: true, dragRotate: false, pitchWithRotate: false, fadeDuration: 0 })
     map.current = m
     const credit = new maplibregl.AttributionControl({ compact: true })
     m.addControl(credit, 'bottom-right')
@@ -98,7 +99,7 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
       const dt = now - last; last = now
       if (!started.current && !m.isMoving()) {
         const c = m.getCenter()
-        m.jumpTo({ center: [c.lng + dt * 0.004, c.lat] })
+        m.jumpTo({ center: [c.lng + dt * 0.006, c.lat] })
       }
       if (!started.current) raf = requestAnimationFrame(spin)
     }
@@ -109,10 +110,6 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
       const p = m.project(BANGKOK), d = Math.hypot(p.x - e.point.x, p.y - e.point.y)
       if (d < 40) start()
     })
-    const bkk = document.createElement('button')
-    bkk.type = 'button'; bkk.className = 'intro-bkk'; bkk.setAttribute('aria-label', 'Bangkok on the globe: click to start here'); bkk.title = 'Bangkok'
-    bkk.onclick = (e) => { e.stopPropagation(); start() }
-    bkkMarker.current = new maplibregl.Marker({ element: bkk }).setLngLat(BANGKOK).addTo(m)
     return () => { cancelAnimationFrame(raf); for (const t of timers.current) clearTimeout(t); m.remove(); map.current = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -130,16 +127,19 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
   return (
     <div className={`intro${fading ? ' fading' : ''}`} data-intro={phase} aria-label="Opening: a globe descending to Bangkok">
       <div ref={el} className="intro-map" />
-      <div className="intro-card" role="dialog" aria-live="polite">
-        <p className="intro-line">{caption}</p>
-        {phase === 'globe' && (
-          <div className="intro-actions">
-            <button type="button" className="btn primary" onClick={start} autoFocus>Start in Bangkok</button>
-            <button type="button" className="btn link" onClick={() => finish(250)}>Skip</button>
-          </div>
-        )}
-        {phase === 'descent' && <p className="intro-hint">Click anywhere or press a key to skip.</p>}
-      </div>
+      {phase === 'globe' && (
+        <div id="intro" role="dialog" aria-label="Bangkok Envelope">
+          <b>Bangkok Envelope · 1.0</b>
+          <h1>What can be built on a plot, and why.</h1>
+          <p>Draw a plot on the map. The building rules are applied in front of you, one at a time.</p>
+          <button id="go" type="button" onClick={start} autoFocus>Start in Bangkok</button>
+        </div>
+      )}
+      {phase !== 'globe' && stop && (
+        <div id="cap" className="glass" data-cap aria-live="polite">
+          <div id="capT">{stop.title}</div><div id="capS">{stop.headline}</div><div id="capX">{stop.caption}</div>
+        </div>
+      )}
     </div>
   )
 }

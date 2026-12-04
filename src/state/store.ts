@@ -141,6 +141,12 @@ export interface AppState {
   setStacking(on: boolean): void
   /** Design step 5: floor markers on the shown design (a click on the building). */
   floorMarks: boolean
+  /** bangkok3.html: the floor picked from the level buttons (-1: none); drawn green. */
+  hiFloor: number
+  setHiFloor(i: number): void
+  /** bangkok3.html: the plan map or the satellite photograph. */
+  satellite: boolean
+  setSatellite(on: boolean): void
   setFloorMarks(on: boolean): void
   requestReplay(): void
   setFloorHeight(h: number): void
@@ -423,6 +429,10 @@ export const useStore = create<AppState>()((set, get) => ({
   setStacking: (stacking) => set({ stacking }),
   floorMarks: false,
   setFloorMarks: (floorMarks) => set({ floorMarks }),
+  hiFloor: -1,
+  setHiFloor: (hiFloor) => set({ hiFloor }),
+  satellite: false,
+  setSatellite: (satellite) => set({ satellite }),
   requestReplay: () => set({ replaySeq: get().replaySeq + 1 }),
   setFloorHeight: (floorHeight) => set({ floorHeight }),
   setOverrun: (overrun) => set({ overrun }),

@@ -1,5 +1,6 @@
 // Design step 3: the road card. Usage: node e2e/road.mjs <base url>
 import { chromium } from 'playwright'
+import { openApp, newPlot } from './open.mjs'
 const BASE = (process.argv[2] || 'http://localhost:4173').replace(/\/$/, '')
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
@@ -8,14 +9,9 @@ let fails = 0
 const ok = (cond, name, extra = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${extra ? `  (${extra})` : ''}`); if (!cond) fails++ }
 const st = (f) => page.evaluate(f)
 try {
-  await page.goto(`${BASE}/?debug`)
-  await page.waitForFunction(() => window.__map?.loaded() && window.__drawing && window.__store, null, { timeout: 30000 })
-  const skip = page.getByRole('button', { name: 'Skip', exact: true }); if (await skip.count()) await skip.click()
-  await page.waitForTimeout(1200)
+  await openApp(page, BASE)
   const draw = async (center = [100.57014, 13.73570]) => {
-    await page.getByRole('button', { name: /Draw your own plot|Draw plot|New plot/ }).first().click()
-    const got = page.getByRole('button', { name: 'Got it' }); await page.waitForTimeout(400); if (await got.count()) await got.click()
-    await page.waitForTimeout(900)
+    await newPlot(page)
     await page.evaluate((c) => window.__map.jumpTo({ center: c, zoom: 18.3, pitch: 0, bearing: 0 }), center); await page.waitForTimeout(600)
   const b = await page.locator('.map .maplibregl-canvas').first().boundingBox(); const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 }
     for (const [x, y] of [[-120, -80], [120, -80], [120, 80], [-120, 80]]) { await page.mouse.click(c.x + x, c.y + y); await page.waitForTimeout(250) }
@@ -29,24 +25,24 @@ try {
   if (await st(() => window.__store.getState().frontEdge === null)) { await page.mouse.click(c.x, c.y + 80); await page.waitForTimeout(400) }
   ok(await st(() => window.__store.getState().frontEdge !== null), 'a road side is chosen (the map road by default, or a click)')
   ok(await page.getByRole('button', { name: 'Use this road' }).isDisabled().catch(() => false), '"Use this road" waits for a width')
-  await page.getByRole('group', { name: 'Quick picks' }).getByRole('button', { name: '10 m' }).click().catch(() => {})
-  ok((await page.locator('#rc-width').inputValue().catch(() => '')) === '10', 'a quick pick fills the width', await page.locator('#rc-width').inputValue().catch(() => ''))
-  await page.getByRole('button', { name: '0.5 m wider' }).click().catch(() => {})
-  ok((await page.locator('#rc-width').inputValue().catch(() => '')) === '10.5', 'the stepper adds 0.5 m')
-  await page.getByRole('button', { name: '0.5 m narrower' }).click().catch(() => {}); await page.getByRole('button', { name: '0.5 m narrower' }).click().catch(() => {})
-  ok((await page.locator('#rc-width').inputValue().catch(() => '')) === '9.5', 'the stepper takes off 0.5 m')
-  ok(/A road of 10 m or more allows/.test(await card.textContent().catch(() => '') ?? ''), 'one line says what 10 m unlocks')
+  await page.getByRole('group', { name: 'Quick picks' }).getByRole('button', { name: '10', exact: true }).click().catch(() => {})
+  ok((await page.locator('#rc-width').inputValue().catch(() => '')) === '10.00', 'a quick pick fills the width', await page.locator('#rc-width').inputValue().catch(() => ''))
+  await page.getByRole('button', { name: 'Wider by half a metre' }).click().catch(() => {})
+  ok((await page.locator('#rc-width').inputValue().catch(() => '')) === '10.50', 'the stepper adds 0.5 m')
+  await page.getByRole('button', { name: 'Narrower by half a metre' }).click().catch(() => {}); await page.getByRole('button', { name: 'Narrower by half a metre' }).click().catch(() => {})
+  ok((await page.locator('#rc-width').inputValue().catch(() => '')) === '9.50', 'the stepper takes off 0.5 m')
+  ok(/A road of 10 m or more allows/.test(await page.locator('[data-cap]').textContent().catch(() => '') ?? ''), 'one line says what 10 m unlocks (the caption card)')
   ok(await st(() => window.__store.getState().frontWidth === null), 'stepping does not compute')
   const box = await card.boundingBox().catch(() => null)
-  ok(!!box && box.x >= 24 && box.y >= 24 && box.x + box.width <= 1366 - 24 && box.y + box.height <= 768 - 24, 'the card stays 24 px inside the window', box ? `${Math.round(box.x)},${Math.round(box.y)} ${Math.round(box.width)}x${Math.round(box.height)}` : 'none')
+  ok(!!box && box.x >= 16 && box.y >= 16 && box.x + box.width <= 1366 - 16 && box.y + box.height <= 768 - 16, 'the card stays 16 px inside the window (the prototype margin)', box ? `${Math.round(box.x)},${Math.round(box.y)} ${Math.round(box.width)}x${Math.round(box.height)}` : 'none')
   await page.getByRole('button', { name: 'Use this road' }).click().catch(() => {}); await page.waitForTimeout(400)
   ok(!(await card.isVisible().catch(() => false)) && await st(() => window.__store.getState().frontWidth === 9.5), '"Use this road" confirms the width and closes the card')
   await page.waitForFunction(() => window.__store.getState().output !== null, null, { timeout: 15000 }).catch(() => {})
   ok(await st(() => window.__store.getState().output !== null), 'then the plot is computed')
-  const chip = page.locator('[data-change-road]')
-  ok(await chip.isVisible().catch(() => false), '"Change the road" is on the map afterwards')
+  const chip = page.locator('[data-change-road]:visible').first()
+  ok(await chip.isVisible().catch(() => false), '"Change the road" is on the map afterwards (the build card, then the toolbar)')
   await chip.click().catch(() => {}); await page.waitForTimeout(300)
-  ok(await card.isVisible().catch(() => false) && (await page.locator('#rc-width').inputValue().catch(() => '')) === '9.5', '"Change the road" reopens the card with the width in force')
+  ok(await card.isVisible().catch(() => false) && (await page.locator('#rc-width').inputValue().catch(() => '')) === '9.50', '"Change the road" reopens the card with the width in force')
   await page.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); await page.waitForTimeout(300)
   ok(!(await card.isVisible().catch(() => false)) && await st(() => window.__store.getState().frontWidth === 9.5), 'Cancel leaves the road as it was')
   await chip.click().catch(() => {}); await page.waitForTimeout(300)

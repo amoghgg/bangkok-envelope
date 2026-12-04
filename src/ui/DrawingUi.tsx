@@ -25,9 +25,9 @@ export function DrawingBar() {
 
 const KEY = 'envelope.drawTutorialSeen'
 export const TUTORIAL_STEPS = [
-  'Click each corner of your plot on the map.',
-  'Close it: click the first point when it grows, press Enter, or double-click.',
-  'Backspace removes the last point, Esc cancels. Drag a corner later to adjust it.',
+  'Click each corner of the land, one after another.',
+  'Click the first point again to close the plot.',
+  'Backspace removes the last corner. Esc cancels.',
 ] as const
 
 export function tutorialSeen(): boolean {
@@ -37,18 +37,25 @@ export function markTutorialSeen(): void {
   try { browserStore()?.setItem(KEY, '1') } catch { /* shown again next visit */ }
 }
 
-/** A looping drawing of a plot being drawn and closed (static under reduced motion). */
+/** bangkok3.html: a plot being drawn by a pointer, in a loop. */
 function Loop() {
+  const d = 'M60 40 L230 28 L250 110 L50 120 Z'
+  const pts: [number, number, number][] = [[60, 40, 0.08], [230, 28, 0.32], [250, 110, 0.48], [50, 120, 0.72]]
   return (
-    <svg className="tut-loop" viewBox="0 0 200 120" aria-hidden>
-      <rect x="0" y="0" width="200" height="120" rx="6" fill="#E4E3DB" />
-      <path className="tut-road" d="M0 104 H200" stroke="#FEFEFE" strokeWidth="10" />
-      <polygon className="tut-fill" points="40,30 150,24 162,88 46,92" fill="#95D7A2" />
-      <polyline className="tut-line" points="40,30 150,24 162,88 46,92 40,30" fill="none" stroke="#141210" strokeWidth="2" />
-      {[[40, 30], [150, 24], [162, 88], [46, 92]].map(([x, y], i) => (
-        <circle key={i} className={`tut-pt tut-pt${i}`} cx={x} cy={y} r={i === 0 ? 5 : 3.5} fill="#FEFEFE" stroke={i === 0 ? '#004E23' : '#141210'} strokeWidth={i === 0 ? 2.5 : 1.5} />
+    <svg viewBox="0 0 300 150" style={{ width: '100%', borderRadius: 8, background: '#E4E3DB', display: 'block' }} aria-hidden>
+      <path d={d} fill="rgba(149,215,162,.35)" stroke="#A7A6A2" strokeDasharray="4 4" />
+      <path d={d} fill="none" stroke="#004E23" strokeWidth="2.5" pathLength={100} strokeDasharray="100" strokeDashoffset="100">
+        <animate attributeName="stroke-dashoffset" values="100;100;0;0" keyTimes="0;0.08;0.85;1" dur="5s" repeatCount="indefinite" />
+      </path>
+      {pts.map(([x, y, k]) => (
+        <circle key={x} cx={x} cy={y} r="5" fill="#FEFEFE" stroke="#004E23" strokeWidth="2.5" opacity="0">
+          <animate attributeName="opacity" values="0;0;1;1" keyTimes={`0;${k};${k + 0.01};1`} dur="5s" repeatCount="indefinite" />
+        </circle>
       ))}
-      <circle className="tut-close" cx="40" cy="30" r="8" fill="#004E23" />
+      <g>
+        <animateMotion dur="5s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.08;0.85;1" calcMode="linear" path={d} />
+        <path d="M0 0 L0 17 L5 13 L8 20 L11 19 L8 12 L14 12 Z" fill="#141210" stroke="#FEFEFE" strokeWidth="1.2" />
+      </g>
     </svg>
   )
 }
@@ -56,12 +63,11 @@ function Loop() {
 export function DrawTutorial({ onDone }: { onDone: () => void }) {
   const done = () => { markTutorialSeen(); onDone() }
   return (
-    <div className="tut-backdrop">
-      <div className="tut-card" role="dialog" aria-modal="true" aria-label="How to draw your plot">
-        <Loop />
-        <ol className="tut-steps">{TUTORIAL_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
-        <button type="button" className="btn primary" onClick={done} autoFocus>Got it</button>
-      </div>
+    <div id="tut" className="glass" role="dialog" aria-label="How to draw a plot" data-tut>
+      <div className="tut-title">How to draw a plot</div>
+      <Loop />
+      <ol className="tut-ol">{TUTORIAL_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
+      <button type="button" className="go2" onClick={done} autoFocus><span>Got it</span></button>
     </div>
   )
 }

@@ -22,7 +22,9 @@ describe('C11: the blocked example', () => {
   it('one message: the headline is the reason, and the reason is not repeated as a warning', () => {
     expect(siteSentence(o as never, 8)).toBe(o.footprintNote)
     const app = readFileSync('src/App.tsx', 'utf8')
-    expect(app).toMatch(/output\?\.footprintNote && output\.designs\.length > 0 &&/)
+    // bangkok3.html layout (4 Dec): with no design the reason is the one amber warning, and nothing repeats it.
+    expect(app).toMatch(/\(output && !output\.designs\.length && err\)/)
+    expect(app).not.toMatch(/footprintNote && output\.designs\.length > 0 && \{ kind/)
   })
   it('the road and setback labels are drawn apart on screen whatever the edge direction', () => {
     const L = sceneLabels({ output: o as never, ring, frontEdges: [0], width: 8, design: undefined })

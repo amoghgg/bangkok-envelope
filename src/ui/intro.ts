@@ -17,7 +17,9 @@ export interface IntroStop {
   zoom: number
   pitch: number
   bearing: number
-  /** One line shown at this stop. */
+  /** The caption card at this stop (bangkok3.html): its label, its headline and one line. */
+  title: string
+  headline: string
   caption: string
   outline?: boolean
   marker?: { at: [number, number]; label: string }
@@ -26,16 +28,16 @@ export interface IntroStop {
 const SOI35_CENTRE: [number, number] = [100.57014, 13.73570]
 
 export const INTRO_STOPS: IntroStop[] = [
-  { id: 'city', center: [100.535, 13.745], zoom: 10.6, pitch: 0, bearing: 0, caption: 'Bangkok. The outlined district is zone ย.10, the zone this tool models.', outline: true },
-  { id: 'district', center: [100.572, 13.737], zoom: 13.6, pitch: 20, bearing: 0, caption: 'Zone ย.10, around Sukhumvit: high-density housing under the 2013 Bangkok city plan.', outline: true },
-  { id: 'street', center: SOI35_CENTRE, zoom: 15.5, pitch: 40, bearing: -20, caption: 'Soi Sukhumvit 35: the example plot.', marker: { at: SOI35_CENTRE, label: 'Example plot, Soi 35' } },
+  { id: 'city', center: [100.5872, 13.7257], zoom: 10.6, pitch: 0, bearing: 0, title: 'Stop 1 of 3 · The city', headline: 'Bangkok', caption: 'The marked patch is the district this demonstration works in: the Sukhumvit area, in planning zone ย.10. The rules shown later are that zone\'s rules.', outline: true },
+  { id: 'district', center: [100.572, 13.737], zoom: 14.6, pitch: 30, bearing: -15, title: 'Stop 2 of 3 · The district', headline: 'Sukhumvit · zone ย.10', caption: 'A dense residential and commercial zone, ย.10. Its plan allows a floor area of up to 8 times the plot. Next: one street inside it.', outline: true },
+  { id: 'street', center: SOI35_CENTRE, zoom: 18.3, pitch: 50, bearing: -28, title: 'Stop 3 of 3 · The street', headline: 'a soi off Sukhumvit Road', caption: 'Narrow side streets like this one are where the road width decides most of what can be built. Draw a plot beside it next.', marker: { at: SOI35_CENTRE, label: 'The street we are working on' } },
 ]
 
 /** Flight time to each stop, the hold at each, and the fade to the plan map (milliseconds). */
 export function introTimeline() {
-  const stops = INTRO_STOPS.map((s, i) => ({ id: s.id, fly: i === 0 ? 2600 : 2200, hold: 2000 }))
+  const stops = INTRO_STOPS.map((s, i) => ({ id: s.id, fly: [6000, 3600, 4200][i], hold: [2500, 2200, 2000][i] }))
   const fadeDelay = 2000
-  const fade = 900
+  const fade = 1500
   const total = stops.reduce((t, s) => t + s.fly + s.hold, 0) - stops[stops.length - 1].hold + fadeDelay + fade
   return { stops, fadeDelay, fade, total }
 }
@@ -46,12 +48,12 @@ export function zoneOutline(): FeatureCollection<Polygon | MultiPolygon, { zone:
   return { type: 'FeatureCollection', features, label: 'Zone ย.10 outline from a third-party extraction of the 2013 Bangkok city plan, not an official BMA file' }
 }
 
-/** Satellite imagery for the globe: EOX Sentinel-2 cloudless, the 2016 layer only (CC BY 4.0). */
+/** Satellite imagery: Esri World Imagery, as in Amogh's prototype (he accepted Esri's terms, 4 Dec). */
 export const IMAGERY = {
-  tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'],
-  maxzoom: 15,
-  licence: 'CC BY 4.0',
-  attribution: 'Sentinel-2 cloudless, s2maps.eu, by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017), CC BY 4.0',
+  tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+  maxzoom: 19,
+  licence: 'Esri terms of use',
+  attribution: 'Imagery: Esri, Maxar, Earthstar Geographics',
 } as const
 
 export const INTRO_LINE = 'A teaching model of the Bangkok building rules: what a plot in zone ย.10 may hold, in 3D.'
