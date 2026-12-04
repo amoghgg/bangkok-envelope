@@ -7,7 +7,11 @@
 #  3. promote it to production
 #  4. check production serves the hash and passes the smoke test; otherwise roll back
 #     to the previous production deployment automatically and say so.
+#  --local-ci <logfile> (4 Dec, GitHub Actions not starting jobs): instead of a passing hosted CI run, a full local
+#     run by scripts/local-ci.sh whose log names HEAD and ends "LOCAL CI: ALL PASSED <HEAD>". Everything else as before.
 set -euo pipefail
+LOCAL_CI=""
+if [ "${1:-}" = "--local-ci" ]; then LOCAL_CI=$(cd "$(dirname "${2:?--local-ci needs a log file}")" && pwd)/$(basename "$2"); fi
 cd "$(git rev-parse --show-toplevel)"
 ROOT=$PWD
 SCOPE=amoghggs-projects
@@ -18,8 +22,16 @@ BRANCH=$(git rev-parse --abbrev-ref HEAD)
 HASH=$(git rev-parse HEAD)
 git fetch -q origin
 if [ "$(git rev-parse "origin/$BRANCH" 2>/dev/null)" != "$HASH" ]; then echo "REFUSED: $HASH is not what origin/$BRANCH points to. Push first."; exit 1; fi
+if [ -n "$LOCAL_CI" ]; then
+  [ -f "$LOCAL_CI" ] || { echo "REFUSED: no local CI log at $LOCAL_CI"; exit 1; }
+  [ "$(head -1 "$LOCAL_CI")" = "hash: $HASH" ] || { echo "REFUSED: the local CI log is for '$(head -1 "$LOCAL_CI")', not $HASH"; exit 1; }
+  [ "$(tail -1 "$LOCAL_CI")" = "LOCAL CI: ALL PASSED $HASH" ] || { echo "REFUSED: the local CI log does not end in an all-passed summary for $HASH"; exit 1; }
+  echo "local CI: $LOCAL_CI passed on $HASH"
+fi
 CI=0
-for i in 1 2 3 4 5 6; do  # the runs list lags a few seconds behind a finished run
+[ -n "$LOCAL_CI" ] && CI=local
+for i in 1 2 3 4 5 6; do
+  [ -n "$LOCAL_CI" ] && break  # the runs list lags a few seconds behind a finished run
   CI=$(gh api "repos/amoghgg/bangkok-envelope/actions/runs?head_sha=$HASH&status=success" -q '.total_count')
   [ "$CI" != "0" ] && break; sleep 5
 done

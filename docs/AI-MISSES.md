@@ -336,3 +336,7 @@ The repo is the source of truth.
     Amogh found it does not: Office does not show when clicked, appears later
     by itself after a road side is clicked, and Condominium cannot be selected
     again. Caught by Amogh in a manual test.
+
+57. Nobody watched the CI quota. The CI split added parallel jobs (up to 11 per run) and every push ran CI, but
+    no session checked the account's Actions minutes or spending limit. At 14:55 on 4 Dec GitHub stopped starting
+    jobs, an hour before the freeze. Found when run 47306250475 failed in under a minute with no jobs run.

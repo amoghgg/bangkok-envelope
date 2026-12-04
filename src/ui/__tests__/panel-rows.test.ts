@@ -19,13 +19,13 @@ describe('panel rows (prototype)', () => {
   })
   it('Soi 35, 8 m road: engine figures in the prototype format', () => {
     const [A, B] = designOf('soi35-8')
-    expect(panelValues(A)).toEqual(['2.00', '3.00', '21.00', 'under 23.00', '9,998 m²', '731 m²', '68 spaces'])
+    expect(panelValues(A)).toEqual(['2.00 m', '3.00 m', '21.00 m', 'under 23.00 m', '9,998 m²', '731 m²', '68 spaces'])
     expect(optionLabel(A)).toBe('Most floor area')
     expect(optionLabel(B)).toBe('More planted ground')
   })
   it('Soi 35, 12 m road: a large building', () => {
     const [A] = designOf('soi35-12')
-    expect(panelValues(A)).toEqual(['1.20', '6.00', '63.00', 'high-rise allowed', '19,202 m²', '1,440 m²', '130 spaces'])
+    expect(panelValues(A)).toEqual(['1.20 m', '6.00 m', '63.00 m', 'high-rise allowed', '19,202 m²', '1,440 m²', '130 spaces'])
   })
 })
 

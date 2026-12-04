@@ -656,3 +656,20 @@ Two numbering schemes appear in the sources: the night decisions (NIGHT-REPORT.m
   fully green commit.
 - **Who decided:** Amogh (ruling).
 - **Status:** Active.
+
+## 38. Final builds verified by a full local run (GitHub Actions stopped)
+
+- **Date:** 2026-12-04
+- **Context:** GitHub Actions stopped starting jobs at 14:55 on 4 Dec because the account's included minutes or
+  spending limit ran out ("recent account payments have failed or your spending limit needs to be increased";
+  run 47306250475). Billing will not be fixed today.
+- **Decision:** (ruling, Amogh) The final builds were verified by a full local run, `scripts/local-ci.sh`, on a
+  clean checkout of the commit: everything ci.yml runs on main (typecheck, the test-split check, all test files,
+  500 property seeds, 300 limit plots, build, every browser test). Logs in docs/evidence/. `scripts/deploy.sh
+  --local-ci <log>` deploys only if the log names HEAD and ends in an all-passed summary, the tree is clean and
+  pushed; without the option it behaves as before. ci.yml runs on workflow_dispatch only, every job unchanged.
+- **Reasons:** pushes were producing failed runs that never started, and the deploy guard needs passing tests.
+- **Consequences:** the final builds have no hosted CI run (LIMITATIONS 10). Restore the push and pull_request
+  triggers when billing is fixed.
+- **Who decided:** Amogh (ruling).
+- **Status:** Active.

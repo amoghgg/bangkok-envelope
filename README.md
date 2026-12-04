@@ -9,6 +9,9 @@ It shows two designs where it can, each with every check it ran, the clause behi
 **Run:** Node 25.6.0, then `npm ci && npm run dev`. **Test:** `npm run test` (unit), `npm run typecheck`,
 `npm run build`, and the browser tests in `e2e/` (`node e2e/smoke.mjs <url>`; CI runs all of them). Details in
 [Quick start](#quick-start) and [Tests](#tests).
+The final builds have no hosted CI run (GitHub Actions stopped starting jobs on 4 Dec, billing); they were
+verified by a full local run, logs in [docs/evidence/](docs/evidence/). Full suite locally, one command:
+`scripts/local-ci.sh` (about 20 min).
 
 **Limits:** [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and the [Limits](#limits) section below; in the tool, Details →
 Method and limits. **Review findings:** the independent reviewer's verdicts are on the `review-findings`,

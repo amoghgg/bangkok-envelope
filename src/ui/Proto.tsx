@@ -41,7 +41,7 @@ export function plotArea(out: EngineOutput, far: number): number | null {
 export function resultCap(d: Design, count: number): Cap {
   return {
     t: `Result · Design ${d.id}`,
-    s: `${whole(d.gfa)} m² · ${d.floors.length} floors · ${f2(d.height)}`,
+    s: `${whole(d.gfa)} m² · ${d.floors.length} floors · ${f2(d.height)} m`,
     x: d.id === 'A'
       ? `The largest building this search found. Press i on any line for how its number is made, click the building for its floors${count > 1 ? ', or compare Design B' : ''}.`
       : `${optionLabel(d)}: ${pretty(d.goal.split(':')[0])}. Press i on any line for how its number is made.`,
@@ -262,9 +262,9 @@ export function Levels() {
             e.stopPropagation()
             const next = hi === i ? -1 : i
             useStore.getState().setHiFloor(next)
-            if (next >= 0) useUi.getState().setCap({ t: `Floor ${i + 1}`, s: `level +${f2(f.z0)} · ${whole(area(f.ring as [number, number][]))} m²`, x: `Floor ${i + 1} of ${d.floors.length}, ${f2(f.z1 - f.z0)} m floor to floor.` })
+            if (next >= 0) useUi.getState().setCap({ t: `Floor ${i + 1}`, s: `level +${f2(f.z0)} m · ${whole(area(f.ring as [number, number][]))} m²`, x: `Floor ${i + 1} of ${d.floors.length}, ${f2(f.z1 - f.z0)} m floor to floor.` })
             else useUi.getState().setCap(resultCap(d, output.designs.length))
-          }}>{`L${i + 1}  +${f2(f.z0)}`}</button>
+          }}>{`L${i + 1}  +${f2(f.z0)} m`}</button>
       ))}
     </div>
   )

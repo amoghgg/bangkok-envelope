@@ -83,3 +83,9 @@ After a drag, Undo does not bring the plot back (it stays a few metres away), an
 Undo (verdict-4, browser-4.md on review-findings-4). Undo and redo are switched off in this version because of two open faults: the
 buttons are hidden and Ctrl/Cmd+Z and Ctrl/Cmd+Y do nothing (`UNDO_KEYS` in src/ui/UndoRedo.tsx). Neither fault is
 fixed; the reviewer decides when they close. Method and limits lists both among the open issues.
+
+## 10. The final builds have no hosted CI run
+
+GitHub Actions stopped starting jobs at 14:55 on 4 Dec (billing). The final builds were verified by a full local
+run of the same tests on a clean checkout, logged in docs/evidence/local-ci-<hash>.log (DECISIONS 38), not by
+GitHub's runners.

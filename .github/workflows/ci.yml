@@ -1,8 +1,9 @@
+# 4 Dec 2026, 14:55: GitHub Actions stopped starting jobs ("recent account payments have failed or your spending
+# limit needs to be increased"), so every push produced a failed run that never started. Triggers set to
+# workflow_dispatch only (Amogh's ruling); every job is kept as it was. The final builds are verified by
+# scripts/local-ci.sh, logs in docs/evidence/. Restore the push and pull_request triggers when billing is fixed.
 name: CI
 on:
-  push:
-    branches: [main, night-work, cases-overrun-3m, '**']
-  pull_request:
   workflow_dispatch: # "Run workflow": runs everything, whatever changed
 # A new push to the same branch cancels the run in progress (never on main, where every run completes).
 concurrency:

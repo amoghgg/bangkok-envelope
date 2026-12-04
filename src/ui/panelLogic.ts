@@ -20,10 +20,10 @@ export function panelValues(d: Design): string[] {
   const open = num(find('R-55-cl33')?.measured) ?? num(find('BMA-52-1')?.measured)
   const park = num(find('PARK-BMA')?.measured)
   return [
-    setback === null ? '–' : f2(setback),
-    clear.length ? f2(Math.max(...clear)) : '–',
-    f2(front),
-    high ? `under ${f2(num(high.limit) ?? 23)}` : 'high-rise allowed',
+    setback === null ? '–' : `${f2(setback)} m`,
+    clear.length ? `${f2(Math.max(...clear))} m` : '–',
+    `${f2(front)} m`,
+    high ? `under ${f2(num(high.limit) ?? 23)} m` : 'high-rise allowed',
     `${whole(d.gfa)} m²`,
     open === null ? '–' : `${whole(open)} m²`,
     park === null ? '–' : `${park} spaces`,
