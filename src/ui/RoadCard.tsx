@@ -102,8 +102,8 @@ export function ZoneNotice() {
   if (!note) return null
   return (
     <Warn>
-      <p><b>This plot is outside the demonstration district.</b> {note.replace(/ Use "Go to demo area"\.$/, '')}</p>
-      <div className="actions"><button type="button" className="tb" onClick={() => camera.demoArea()}>Go to demo area</button></div>
+      <p>{note}</p>
+      <div className="actions"><button type="button" className="tb" onClick={() => camera.demoArea()}>Go to the covered area</button></div>
       <p style={{ fontSize: 12, color: '#5E5B56', marginTop: 6 }}>The dashed line is zone ย.10, approximate: traced from a third-party extraction of the 2013 Bangkok city plan, not an official BMA boundary.</p>
     </Warn>
   )

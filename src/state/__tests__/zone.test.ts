@@ -14,7 +14,8 @@ describe('zoneFor', () => {
   it('Sukhothai Palace (Dusit) is outside the demo area', () => {
     const r = zoneFor(sq(100.5135, 13.7745))
     expect(r.zone).toBeNull()
-    expect(r.note).toMatch(/outside the demo area/)
+    // Amogh's wording (4 Dec).
+    expect(r.note).toBe('This plot is outside the area this tool covers. It works for one zone: ย.10, along Sukhumvit between Asok and Thong Lo.')
   })
   it('Asok is พ.5, not assessed', () => {
     const r = zoneFor(sq(100.5604, 13.737))

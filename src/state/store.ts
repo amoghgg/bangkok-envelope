@@ -38,11 +38,11 @@ export function zoneFor(ring: LngLat[] | null): { zone: Zone | null; note: strin
   if (!ring) return { zone: ZONE_Y10, note: null }
   const zones = zonesForPolygon(ring)
   if (zones.length === 0)
-    return { zone: null, note: 'This plot is outside the demo area. Zoning is bundled only for Sukhumvit between Asok and Thonglor. Use "Go to demo area".' }
+    return { zone: null, note: 'This plot is outside the area this tool covers. It works for one zone: ย.10, along Sukhumvit between Asok and Thong Lo.' }
   if (zones.length > 1)
     return { zone: null, note: `This plot crosses a zone boundary (${zones.join(' and ')}). Draw it inside one zone.` }
   if (zones[0] !== ZONE_Y10.id)
-    return { zone: null, note: `This plot is in zone ${zones[0]}. The tool assesses zone ย.10 only; its FAR and use rules differ. Move the plot into ย.10 (the sois east of Asok, for example Soi 39), or use "Go to demo area".` }
+    return { zone: null, note: `This plot is in zone ${zones[0]}. The tool assesses zone ย.10 only; its FAR and use rules differ. Move the plot into ย.10 (the sois east of Asok, for example Soi 39), or use "Go to the covered area".` }
   return { zone: ZONE_Y10, note: null }
 }
 

@@ -331,3 +331,8 @@ The repo is the source of truth.
     the first drawing has started; the plan map takes no drags, zooms or
     rotations during the opening. e2e/routes.mjs draws through every route and
     forces the inconsistent state. The cause is still unknown.
+56. The 13:40 report called the road card's building type "reachable" on the
+    live site (d59253c) without testing that it switches both ways. On 2f0567f
+    Amogh found it does not: Office does not show when clicked, appears later
+    by itself after a road side is clicked, and Condominium cannot be selected
+    again. Caught by Amogh in a manual test.

@@ -52,3 +52,8 @@ and the search is repeated for the allowed space and for each rule relaxed for t
 - byte-identical old results;
 - speed within the targets;
 - the fresh seed set 901000 to 901199, which was not measured.
+
+## A clause tag on each All checks row (Amogh, 4 Dec, item 3 of the 14:45 list)
+
+Each row in All checks shows its status, measured and required values; the clause appears only when the row is
+opened. Wanted: the clause as a small tag on the row itself. Not started before the 14:45 push.

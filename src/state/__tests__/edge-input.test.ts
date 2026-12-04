@@ -36,7 +36,7 @@ describe('zones: no numbers without one zone', () => {
   it('a plot outside the demo area computes nothing', () => {
     const ring = square(13.7745, 100.5135, 0.0002)
     const st = useStore.getState(); st.setPlot(null); st.setPlot(normaliseRing(ring)); st.setFrontEdge(0); st.setFrontWidth(8)
-    expect(useStore.getState().zoneNote).toMatch(/outside the demo area/)
+    expect(useStore.getState().zoneNote).toMatch(/outside the area this tool covers/)
     expect(buildInput(useStore.getState())).toBeNull()
   })
 })

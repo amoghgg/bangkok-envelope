@@ -62,3 +62,11 @@ read. 18 of the 19 previously unread per-rule keys are now read (cc469fd); this 
 With the front on Soi 39, the tile check also flags edge 1 (rear). It has not been
 confirmed that a mapped public road is there (STATUS.md, known gaps). It can only move a
 result to "needs review", never to "pass".
+
+## 7. An open flaky browser test
+
+The browser smoke test (e2e/smoke.mjs) failed on CI run 47295184443, commit 5150bd1: its first attempt and its re-run
+(attempt 2) both reported "no result: Design A never appeared in the panel" and an empty design layer. It passed on
+the next commits' runs (47297287453, 47298313649, 47299796580) with no change to the code it exercises. Locally it
+failed once in five runs under software WebGL with the CPU slowed 4×, and never at normal speed. The cause is not
+found. The smoke test now prints the page's state when it fails, so the next failure says what the page showed.

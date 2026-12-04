@@ -8,6 +8,7 @@ import { ChecksList, STATUS } from './Checks'
 import { ShapeSteps } from './ShapeSteps'
 import { MethodAndLimits } from './Method'
 import { CopySummary } from './CopySummary'
+import { CopyLink } from './LinkSync'
 import { HowToUse } from './HowToUse'
 import { PRESETS, type Preset } from '../state/presets'
 import { pretty } from './text'
@@ -44,6 +45,7 @@ export function Details({ section, onClose, onExample, underReview }: { section:
         <div className="dt-ex">{PRESETS.map((p) => <button key={p.id} type="button" className="tb" onClick={() => onExample(p)}>{pretty(p.title)}</button>)}</div>
         <h2 style={{ marginTop: 16 }}>Help and sharing</h2>
         <div className="dt-ex"><HowToUse /></div>
+        <CopyLink />
         <CopySummary underReview={underReview} />
       </div>
     </aside>
