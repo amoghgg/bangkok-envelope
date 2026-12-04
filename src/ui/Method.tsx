@@ -15,8 +15,8 @@ const n = (x: number, d = 0) => x.toLocaleString('en-GB', { maximumFractionDigit
 /** The allowed-space toggle, in words a client knows (no "size class"). */
 export function allowedSpaceToggleText(regime: 'small' | 'large'): string {
   return regime === 'small'
-    ? 'Show the allowed space (translucent blue): the most the rules allow for a building under 23 m and under 10,000 m2'
-    : 'Show the allowed space (translucent blue): the most the rules allow for a high-rise or extra-large building'
+    ? 'Show the allowed space (translucent blue) for a building under 23 m and under 10,000 m2: the space this search found, so the rules may allow more'
+    : 'Show the allowed space (translucent blue) for a high-rise or extra-large building: the space this search found, so the rules may allow more'
 }
 
 /** The shown layer: each entry is "Heading: text" (or plain text). */

@@ -38,8 +38,12 @@ describe('no internal words in visible names', () => {
     expect(displayRuleName(ledger.rules.find((r) => r.id === 'R-SMALL-SIDE')!.name)).toBe('Side and rear distance')
   })
   it('the allowed-space toggle names what it shows without "size class"', () => {
-    expect(allowedSpaceToggleText('small')).toBe('Show the allowed space (translucent blue): the most the rules allow for a building under 23 m and under 10,000 m2')
     expect(allowedSpaceToggleText('large')).not.toMatch(/size class|regime/i)
+  })
+  it('reviewer W1: the toggle never claims the most the rules allow; it matches Method and limits (a minimum)', () => {
+    expect(allowedSpaceToggleText('small')).toBe('Show the allowed space (translucent blue) for a building under 23 m and under 10,000 m2: the space this search found, so the rules may allow more')
+    expect(allowedSpaceToggleText('large')).toBe('Show the allowed space (translucent blue) for a high-rise or extra-large building: the space this search found, so the rules may allow more')
+    for (const r of ['small', 'large'] as const) expect(allowedSpaceToggleText(r)).not.toMatch(/the most the rules allow/)
   })
 })
 
@@ -63,7 +67,9 @@ describe('height line: the step caption and the map label tell the same story as
 
 describe('"Without them", as one plain sentence', () => {
   it('reads as one sentence a client can follow', () => {
-    expect(withoutThemText(2400, 136)).toBe('With none of these rules the whole plot, 2,400 m2, could be built on, up to 136.0 m, the height the line reaches at the back of the plot.')
+    // Reviewer W3: the 136 m comes from the height line, so the sentence does not say "none of these rules".
+    expect(withoutThemText(2400, 136)).toBe('Without the setbacks and the class cap, the whole plot, 2,400 m2, could be built on, up to 136.0 m, where the height line stands at the back of the plot.')
+    expect(withoutThemText(2400, 136)).not.toMatch(/none of these rules/)
   })
 })
 
