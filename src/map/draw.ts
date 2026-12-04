@@ -40,6 +40,11 @@ export interface DrawControl {
   clear(): void
   /** Pillar 3 (undo, the link): put a plot on the map, or none, without telling the store (it already has it). */
   show(ring: LngLat[] | null): void
+  /** BLOCKER guard (4 Dec): the closed plot shape on the map, whether or not the store has it. */
+  shape(): LngLat[] | null
+  /** BLOCKER guard: make a closed shape the store does not have the plot ('adopted'), or remove it when it is not a
+   *  valid plot ('cleared'); 'none' when there is no shape. */
+  adopt(): 'adopted' | 'cleared' | 'none'
   /** Pillar 3: true while a new polygon is being drawn. */
   isDrawing(): boolean
   /** Pillar 3 (Esc): stop drawing. Returns whether there was a plot when the drawing started. */
@@ -259,7 +264,9 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
   window.addEventListener('pointerup', up, true)
   // ?debug: the browser tests read the drawing in progress (e2e/drawing.mjs).
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug')) {
-    (window as unknown as { __drawing: unknown }).__drawing = { active: () => drawer.active, points: () => drawer.count, canReopen: () => reopenable && !drawer.active }
+    (window as unknown as { __drawing: unknown }).__drawing = { active: () => drawer.active, points: () => drawer.count, canReopen: () => reopenable && !drawer.active,
+      // e2e/routes.mjs: a closed shape the store does not know about (the BLOCKER state, forced).
+      orphan: (ring: LngLat[]) => { putPlot(ring) } }
   }
 
   const publish = (id: string | number, kind: 'new' | 'edit') => {
@@ -300,7 +307,24 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
     if (draw.getMode() === 'select' && type === 'update') publish(plotId, 'edit')
   })
 
+  const polygonOnMap = () => draw.getSnapshot().find((f) => f.geometry.type === 'Polygon' && (f.properties as { mode?: string })?.mode === 'polygon')
   return {
+    shape() {
+      return drawer.active ? null : ringOf(polygonOnMap())
+    },
+    adopt() {
+      if (drawer.active) return 'none'
+      const f = polygonOnMap()
+      if (!f || f.id === undefined) return 'none'
+      const ring = ringOf(f)
+      if (!ring || !validatePlotRing(ring).ok) { draw.clear(); draw.setMode('select'); plotId = null; return 'cleared' }
+      plotId = f.id
+      draw.setMode('select')
+      draw.selectFeature(f.id)
+      cb.onReject(null)
+      cb.onPlot(ring, 'new')
+      return 'adopted'
+    },
     startDrawing() {
       hadPlot = plotId !== null
       plotId = null

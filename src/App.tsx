@@ -75,11 +75,14 @@ export default function App() {
   const startNewPlot = () => { if (tutorialSeen()) beginDrawing(); else { setTutorial(true); useUi.getState().setCap({ t: 'Before you draw', s: 'read the three steps', x: 'Press Got it on the card to start drawing.' }) } }
 
   // With no plot from a link, drawing starts once the opening is over (or at once, with no opening).
+  // BLOCKER guard (4 Dec): until that first drawing has started, the page never says "No plot yet".
   const started = useRef(false)
+  const [autoPending, setAutoPending] = useState(true)
+  useEffect(() => { camera.setInteractive(!intro) }, [intro])
   useEffect(() => {
     if (!drawReady || intro || started.current) return
     started.current = true
-    const t = window.setTimeout(() => { if (!useStore.getState().plotRing) startNewPlot() }, 300)
+    const t = window.setTimeout(() => { if (!useStore.getState().plotRing && !drawRef.current?.shape()) startNewPlot(); setAutoPending(false) }, 300)
     return () => clearTimeout(t)
   }, [drawReady, intro]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -99,7 +102,21 @@ export default function App() {
     // Keyed to the request: the limit arriving later (V3/V4) fills in the same result and must not reset the caption.
   }, [output?.requestId, resultShown, roadOpen, buildOpen, drawing, noDesign]) // eslint-disable-line react-hooks/exhaustive-deps
   // A plot drawn with no result yet: nothing to show until the road is set.
-  useEffect(() => { if (!plotRing && !drawing && !tutorial && !intro && drawReady) useUi.getState().setCap({ t: 'No plot yet', s: 'draw a plot', x: 'Press New plot and click each corner of the land.' }) }, [plotRing, drawing, tutorial, intro, drawReady])
+  // BLOCKER guard (4 Dec): whenever the page has no plot but a closed shape is on the map, adopt it (the road card
+  // opens) or, if it is not a valid plot, clear it and ask for it again. Checked on every change and twice a second.
+  const [redraw, setRedraw] = useState(false)
+  useEffect(() => {
+    if (plotRing || drawing || intro || !drawReady) return
+    const check = () => {
+      const r = drawRef.current?.adopt()
+      if (r === 'cleared') { setRedraw(true); useUi.getState().setCap({ t: 'Draw the plot again', s: 'that shape could not be used', x: 'Press New plot and click each corner of the land, then the first corner again to close it.' }) }
+    }
+    check()
+    const iv = window.setInterval(check, 500)
+    return () => clearInterval(iv)
+  }, [plotRing, drawing, intro, drawReady])
+  useEffect(() => { if (plotRing || drawing) setRedraw(false) }, [plotRing, drawing])
+  useEffect(() => { if (!plotRing && !drawing && !tutorial && !intro && drawReady && !autoPending && !redraw && !drawRef.current?.shape()) useUi.getState().setCap({ t: 'No plot yet', s: 'draw a plot', x: 'Press New plot and click each corner of the land.' }) }, [plotRing, drawing, tutorial, intro, drawReady, autoPending, redraw])
 
   // Tilt to the result view once, when the first real result with a design arrives.
   const hasResult = !!output && output.designs.length > 0

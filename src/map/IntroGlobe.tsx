@@ -77,6 +77,8 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
     setPhase('descent')
     const m = map.current
     bkkMarker.current?.remove()
+    // The descent plays on its own: no drags, zooms or rotations (a click speeds it up).
+    for (const h of ['dragPan', 'scrollZoom', 'dragRotate', 'doubleClickZoom', 'touchZoomRotate', 'keyboard', 'boxZoom'] as const) m[h].disable()
     const tl = introTimeline()
     const stopAt = (i: number) => {
       const s = INTRO_STOPS[i], step = tl.stops[i], last = i === INTRO_STOPS.length - 1
@@ -155,6 +157,7 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
       {phase !== 'globe' && stop && (
         <div id="cap" className="glass" data-cap aria-live="polite">
           <div id="capT">{stop.title}</div><div id="capS">{stop.headline}</div><div id="capX">{stop.caption}</div>
+          {phase === 'descent' && <button type="button" className="tb" style={{ marginTop: 10 }} onClick={() => finish(250)}>Skip intro</button>}
         </div>
       )}
     </div>

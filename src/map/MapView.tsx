@@ -95,9 +95,14 @@ const TILT = 55
 
 /** Camera helpers: draw in a flat top view, look at results in 3D. */
 let mapRef: MlMap | null = null
+// BLOCKER guard (4 Dec): the plan map takes no drags, zooms or rotations while the opening plays over it.
+let interactive = true
+const HANDLERS = ['dragPan', 'scrollZoom', 'dragRotate', 'doubleClickZoom', 'touchZoomRotate', 'keyboard', 'boxZoom'] as const
+function applyInteractive(m: MlMap) { for (const h of HANDLERS) { if (interactive) m[h].enable(); else m[h].disable() } }
 let orbitRaf = 0
 const orbitFns = new Set<(on: boolean) => void>()
 export const camera = {
+  setInteractive(on: boolean) { interactive = on; if (mapRef) applyInteractive(mapRef) },
   top() {
     mapRef?.easeTo({ pitch: 0, bearing: 0, duration: 600 })
   },
@@ -447,6 +452,7 @@ export default function MapView({ onReady }: MapViewProps) {
       })
       map = m
       mapRef = m
+      applyInteractive(m)
       m.once('load', () => el.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
       // ?debug exposes the map for the scripted browser checks (docs/night).
       const debug = new URLSearchParams(location.search).has('debug')

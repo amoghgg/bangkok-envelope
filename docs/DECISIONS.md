@@ -645,7 +645,7 @@ Two numbering schemes appear in the sources: the night decisions (NIGHT-REPORT.m
   `package-lock.json`, `vite.config.ts`, `tsconfig*.json`, `.github/` or `scripts/ci-split.sh`; on main; on a
   pull request; on a new branch; on "Run workflow"; and whenever the changed files cannot be worked out.
   Two jobs always run, in parallel: `ui` (typecheck and every other test file, including the engine-folder tests
-  that read UI, state or map code) and `browser` (build and the six browser tests). A new push to a branch cancels its run in progress (not on
+  that read UI, state or map code) and `browser` (build and the seven browser tests). A new push to a branch cancels its run in progress (not on
   main). The Playwright browser is cached; npm was already cached.
 - **Reasons:** UI-only pushes cannot change engine results: src/engine imports nothing outside src/engine and
   src/rules (a hard rule), and the engine test helpers import only engine types. A test file goes to the engine
