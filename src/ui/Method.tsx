@@ -1,5 +1,6 @@
 // Wording ruling (4 Dec): Method and limits in two layers. Shown: plain sentences a client can use. Folded
 // under "Evidence, for reviewers": the measured figures, each with its source. Nothing is deleted, only moved.
+import { OPEN_ISSUES } from './panelLogic'
 import type { EngineOutput } from '../state/engineClient'
 import { designAssumptions, plateStats } from '../engine/engine'
 import { fireRoadTreatment } from '../engine/formulas'
@@ -65,6 +66,10 @@ export function MethodAndLimits({ output, design }: { output: EngineOutput | nul
       <h2>Method and limits</h2>
       {methodShown().map((s) => <Para key={s} s={s} />)}
       {output && <DisqualifiedNote list={output.disqualified} />}
+      <details className="more" id="open-issues">
+        <summary>Known issues open in the independent review ({OPEN_ISSUES.length})</summary>
+        <ul>{OPEN_ISSUES.map((i) => <li key={i.id}><b>{i.id}</b> {i.text}</li>)}</ul>
+      </details>
       <details className="more">
         <summary>Evidence, for reviewers</summary>
         {ev.map((s) => <Para key={s} s={s} />)}

@@ -55,3 +55,25 @@ export function parkingCap(k: Check | undefined): Caption {
     x: `${have === null ? 'Parking could not be worked out for this design.' : `${have} spaces inside the building.${need === null ? '' : ` The rules ask for at least ${need}.`}`}${k?.status === 'manual' ? ' This reading of the parking rule is assumed. A person should confirm it.' : ''}`,
   }
 }
+
+/** A single design is never shown silently (Amogh, 4 Dec): the engine's own sentence, or a plain line. */
+export function loneNote(out: { designs: { goal: string }[] }): string | null {
+  if (out.designs.length !== 1) return null
+  return /Only one design is shown: [^.]*(\([^)]*\))?\./.exec(out.designs[0].goal)?.[0] ?? 'Only one design is shown: the search found no second design to offer.'
+}
+
+/** The independent reviewer's open findings (verdict-4 on 05b1a33, docs/review on review-findings-4). */
+export const OPEN_ISSUES: { id: string; text: string }[] = [
+  { id: 'U1', text: 'After dragging the plot, Undo does not bring it back to where it was (it stays a few metres away).' },
+  { id: 'U2', text: 'Redo is not available after Undo.' },
+  { id: 'L2', text: 'When no single rule or pair of rules limits Design A by more than 1%, the limit sentence can still name two rules that have no effect.' },
+  { id: 'W2', text: 'The headline rounds floor area down and the check rows round to the nearest, so one quantity can show two figures (19,202 and 19,203 m²).' },
+]
+
+export type BannerState = 'review' | 'hidden' | 'issues'
+/** The review banner (Amogh, 4 Dec): (a) the current text, (b) hidden, (c) the count of open issues. */
+export function bannerText(s: BannerState, commit: string): string | null {
+  if (s === 'hidden') return null
+  if (s === 'issues') return `Independent review: ${OPEN_ISSUES.length} known issues open`
+  return `Engine under review: results unverified · build ${commit}`
+}

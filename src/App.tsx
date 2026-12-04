@@ -18,12 +18,15 @@ import { RoadCard, ZoneNotice } from './ui/RoadCard'
 import { BuildPlayer } from './ui/BuildPlayer'
 import { roadCardNeeded } from './ui/roadCardLogic'
 import { Caption, DrawingCaption, DrawTools, Levels, NeighbourLegend, Panel, TopBar, Warn, resultCap, useUi } from './ui/Proto'
-import { noDesignCap } from './ui/panelLogic'
+import { noDesignCap, bannerText, type BannerState } from './ui/panelLogic'
 import { Details, type DetailsSection } from './ui/Details'
 import './ui/proto.css'
 
 /** Shown on every result until Amogh says the independent review is done (turned back on 3 Dec). */
 const UNDER_REVIEW = true
+// The banner (Amogh, 4 Dec): 'review' (the current text), 'hidden', or 'issues' (the count, linked to Method and
+// limits). Set after the reviewer's final pass.
+const BANNER: BannerState = 'review'
 
 // bangkok3.html (4 Dec): Amogh's prototype layout. The map fills the page; glass cards stand over it.
 export default function App() {
@@ -167,7 +170,9 @@ export default function App() {
         <RoadCard forced={roadForced} onClose={() => setRoadForced(false)} onConfirm={(w) => { const fresh = !roadForced; useStore.getState().setFrontWidth(w); if (fresh) setBuildOffer((n) => n + 1) }} onRedraw={() => { setRoadForced(false); startNewPlot() }} />
         {tutorial && <DrawTutorial onDone={() => { setTutorial(false); if (tutorialHelp) setTutorialHelp(false); else beginDrawing() }} />}
         {!drawReady && <div id="note" role="status">Loading the map…</div>}
-        {drawReady && UNDER_REVIEW && <div id="note" role="status">Engine under review: results unverified · build {__BUILD_COMMIT__.slice(0, 7)}</div>}
+        {drawReady && bannerText(BANNER, __BUILD_COMMIT__.slice(0, 7)) && (BANNER === 'issues'
+          ? <button type="button" id="note" onClick={() => setDetails('method')}>{bannerText(BANNER, '')}</button>
+          : <div id="note" role="status">{bannerText(BANNER, __BUILD_COMMIT__.slice(0, 7))}</div>)}
       </main>
       {intro && <IntroGlobe onDone={() => setIntro(false)} />}
     </div>

@@ -11,7 +11,7 @@ import { ledger } from '../rules/schema'
 import { displayRuleName } from '../engine/display'
 import { pretty, verdictText } from './text'
 import { buildNarration, type BuildStep } from './buildNarration'
-import { PANEL_ROWS, panelValues, optionLabel, f2, whole, parkingCap } from './panelLogic'
+import { PANEL_ROWS, panelValues, optionLabel, f2, whole, parkingCap, loneNote } from './panelLogic'
 import type { EngineOutput } from '../state/engineClient'
 import { MISSING_ROADS_NOTE } from './RoadWarnings'
 
@@ -190,6 +190,7 @@ export function Panel({ hidden, onDetails }: { hidden: boolean; onDetails(s: 'ch
           {output.designs.map((d) => <button key={d.id} type="button" className={`opt${d.id === design.id ? ' on' : ''}`} aria-pressed={d.id === design.id} onClick={() => setOpt(d.id)}><b>{d.id}</b> {optionLabel(d)}</button>)}
         </div>
       )}
+      {done && output.designs.length === 1 && <div className="opts" data-lone style={{ fontSize: 14, color: '#525150', lineHeight: 1.45 }}>{pretty(loneNote(output) ?? '')}</div>}
       {done && <div id="verdict" data-verdict>{pretty(v.head)}
         {v.items.length > 0 && <ul className="vd-items" aria-label="Needs a person to confirm">{v.items.map((x) => <li key={x}>{pretty(x)}</li>)}</ul>}
       </div>}
