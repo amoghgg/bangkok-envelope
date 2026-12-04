@@ -11,3 +11,13 @@ written here, and the reviewer makes it.
    width is confirmed, so `buildInput` returns null and the S3 assertion cannot be reached. The builder
    asks the reviewer to make this edit, or an equivalent one, on review-findings-4 or later. Ruling (4 Dec): ae7e565
    stays; the reviewer adopts the line as its own after running it against the re-created defect.
+
+2. **live-vs-engine.test.ts (src/state/__tests__/adversarial/live-vs-engine.test.ts, line 23).** Rounding
+   ruling (4 Dec, option 1): one formatter for the whole site, rounding to nearest, never touching or
+   crossing a limit it is compared with; pass or fail on exact values. The test compares the figures the
+   live panel showed on 3 Dec (docs/review/live-runs-2.json, recorded when areas were rounded down) with
+   today's `areaText(gfa)`. Under the ruling these can no longer match (for example "9,998 |" recorded,
+   "9,999" now); the engine's gfa is unchanged. The builder asks the reviewer to either re-record
+   live-runs-2.json from production after the rounding change deploys, or compare the recorded figure
+   with the engine's exact gfa within the old display's rounding. The rounding change (worktree branch
+   `rounding`) waits for this; USE-CASES.md:32 is updated with it.
