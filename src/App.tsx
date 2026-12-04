@@ -26,6 +26,7 @@ import { HowToUse } from './ui/HowToUse'
 import { IntroGlobe } from './map/IntroGlobe'
 import { introMode } from './ui/intro'
 import { DrawingBar, DrawTutorial, tutorialSeen } from './ui/DrawingUi'
+import { RoadCard, ZoneNotice } from './ui/RoadCard'
 
 const SUGGESTED_WIDTH = 8
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
@@ -109,6 +110,8 @@ export default function App() {
   // C6: one click starts a new plot (drag the corners to change the current one instead).
   // Design step 2: the first time, a tutorial card; drawing starts only once it is dismissed.
   const [tutorial, setTutorial] = useState(false)
+  // Design step 3: "Change the road" reopens the road card at any later point.
+  const [roadForced, setRoadForced] = useState(false)
   const beginDrawing = () => { camera.drawView(); drawRef.current?.startDrawing() }
   const startNewPlot = () => { if (tutorialSeen()) beginDrawing(); else setTutorial(true) }
   // The first preset loads on page open, unless a plot is already there.
@@ -232,6 +235,7 @@ export default function App() {
               </button>
               <button type="button" className="btn quiet" disabled={!drawReady} onClick={() => camera.demoArea()}>Go to demo area</button>
               <UndoRedo draw={drawReady ? drawRef.current : null} />
+              {plotRing && <button type="button" className="btn quiet" onClick={() => setRoadForced(true)}>Change the road</button>}
             </div>
             {plotRing && <p className="small muted">{step}</p>}
             {plotRing && zone && <p className="small">Zone {zone.id}: FAR {zone.far}, open space {zone.osr * 100}% of floor area.</p>}
@@ -305,6 +309,11 @@ export default function App() {
           {!drawReady && <div className="map-loading" role="status"><span className="spinner" aria-hidden />Loading the map…</div>}
           <FirstRunStrip />
           <DrawingBar />
+          <ZoneNotice />
+          <RoadCard forced={roadForced} onClose={() => setRoadForced(false)} onConfirm={(w) => applyWidth(String(w))} onRedraw={() => { setRoadForced(false); startNewPlot() }} />
+          {plotRing && frontEdge !== null && frontWidth !== null && !roadForced && (
+            <button type="button" className="map-chip" data-change-road onClick={() => setRoadForced(true)}>Change the road</button>
+          )}
           {tutorial && <DrawTutorial onDone={() => { setTutorial(false); beginDrawing() }} />}
           <MapView
             onReady={(d) => {

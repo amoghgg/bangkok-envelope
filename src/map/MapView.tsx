@@ -22,6 +22,7 @@ import { addContextLayer, type ContextLayer } from './contextLayer'
 import { estimatedShare } from './contextBuildings'
 import { setGesture } from '../state/history'
 import { CLICK_PX } from './drawGeom'
+import { zoneOutline } from '../ui/intro'
 
 export const STYLE_URLS = [
   'https://tiles.openfreemap.org/styles/liberty',
@@ -77,6 +78,13 @@ export const camera = {
     const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1])
     mapRef.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 120, maxZoom: 18.3, pitch: 0, bearing: 0, duration: 0 })
   },
+  /** Design step 3: the plot in the map space left of a card on the right (card width + margins). */
+  frameBeside(ring: [number, number][], rightPx: number) {
+    if (!mapRef) return
+    const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1])
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    mapRef.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 110, bottom: 60, left: 60, right: rightPx }, maxZoom: 19, duration: reduce ? 0 : 500 })
+  },
   onPitch(fn: (top: boolean) => void) {
     if (!mapRef) return () => {}
     const m = mapRef
@@ -116,8 +124,11 @@ function addOwnLayers(map: MlMap) {
   map.addSource('side-roads', { type: 'geojson', data: EMPTY })
   map.addSource('design-floors', { type: 'geojson', data: EMPTY })
   map.addSource('design-shadow', { type: 'geojson', data: EMPTY })
+  // Design step 3: outside ย.10 the zone is outlined, dashed: approximate (third-party extraction, no licence).
+  map.addSource('zone-y10', { type: 'geojson', data: { type: 'FeatureCollection', features: zoneOutline().features } })
+  map.addLayer({ id: 'zone-y10', type: 'line', source: 'zone-y10', layout: { visibility: 'none' }, paint: { 'line-color': '#946200', 'line-width': 2.5, 'line-dasharray': [3, 2] } })
   map.addLayer({ id: 'plot-fill', type: 'fill', source: 'plot', paint: { 'fill-color': '#f2c94c', 'fill-opacity': 0.25 } })
-  map.addLayer({ id: 'front-edge', type: 'line', source: 'front-edge', paint: { 'line-color': '#d0021b', 'line-width': 6 } })
+  map.addLayer({ id: 'front-edge', type: 'line', source: 'front-edge', paint: { 'line-color': '#141210', 'line-width': 7 } }) // design step 3: the road side, a heavy line
   // Decision 1: other marked road edges (solid dark red) and edges the map shows a road near (dashed amber).
   map.addLayer({ id: 'side-roads', type: 'line', source: 'side-roads', filter: ['==', ['get', 'kind'], 'marked'], paint: { 'line-color': '#7a0012', 'line-width': 5 } })
   map.addLayer({ id: 'side-roads-flagged', type: 'line', source: 'side-roads', filter: ['==', ['get', 'kind'], 'flagged'], paint: { 'line-color': '#c77700', 'line-width': 5, 'line-dasharray': [1.5, 1] } })
@@ -374,6 +385,7 @@ export default function MapView({ onReady }: MapViewProps) {
         const render = (s: AppState, p?: AppState) => {
           if (!p || s.plot !== p.plot) setData(m, 'plot', s.plot ? { type: 'Feature', properties: {}, geometry: s.plot } : EMPTY)
           if (!p || s.plotRing !== p.plotRing || s.frontEdges !== p.frontEdges) setData(m, 'front-edge', frontGeoJSON(s))
+          if (!p || s.zoneNote !== p.zoneNote) m.setLayoutProperty('zone-y10', 'visibility', s.zoneNote ? 'visible' : 'none')
           if (!p || s.plotRing !== p.plotRing || s.frontEdges !== p.frontEdges || s.sideRoads !== p.sideRoads || s.mapRoadEdges !== p.mapRoadEdges || s.clearedEdges !== p.clearedEdges) setData(m, 'side-roads', sideRoadsGeoJSON(s))
           if (s.plotRing && (!p || s.plotRing !== p.plotRing)) {
             const ring = s.plotRing
