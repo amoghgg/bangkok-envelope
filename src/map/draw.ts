@@ -16,6 +16,8 @@ import {
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 import { normaliseRing, validatePlotRing } from '../state/geom'
 import type { LngLat } from '../state/localFrame'
+import { CLICK_PX, CLOSE_PX, GRAB_PX, CROSS_MESSAGE, CLOSE_CROSS_MESSAGE, addCrosses, closeCrosses, closesAt, drawingCaption, drawingHint, pxDist } from './drawGeom'
+import { inTextField } from '../ui/keys'
 
 export interface DrawCallbacks {
   /** A valid, normalised plot ring (open, counter-clockwise), or null when cleared. */
@@ -23,6 +25,10 @@ export interface DrawCallbacks {
   onPlot(ring: LngLat[] | null, kind: 'new' | 'edit'): void
   /** Called once when a new polygon is closed. */
   onFinished?(): void
+  /** Design step 2: a press on the plot starts (true) or ends (false) one drag: one undo step. */
+  onGesture?(on: boolean): void
+  /** Design step 2: the drawing's one hint line and caption changed (null when not drawing). */
+  onDrawingState?(s: { hint: string; caption: string | null; message: string | null } | null): void
   /** A sentence explaining why the drawn or edited plot was refused; null clears it. */
   onReject(message: string | null): void
 }
@@ -40,6 +46,17 @@ export interface DrawControl {
   cancelDrawing(): boolean
   /** performance.now() of the last finished polygon; the closing click must not pick an edge. */
   lastFinishAt(): number
+  /** Design step 2: undo and redo inside a drawing. undoPoint removes the last point (as Backspace). */
+  undoPoint(): boolean
+  /** Puts back a point removed by undo, or closes again a plot reopened by undo. */
+  redoPoint(): boolean
+  /** Undo right after closing: reopen the drawing at its last point. */
+  reopen(): boolean
+  /** True while the last change was closing a drawn plot (so undo reopens it). */
+  canReopen(): boolean
+  forgetReopen(): void
+  /** Called when a drawing closes into a plot. */
+  onClosed(fn: () => void): () => void
   stop(): void
 }
 
@@ -50,12 +67,123 @@ function ringOf(f: GeoJSONStoreFeatures | undefined): LngLat[] | null {
   return normaliseRing(f.geometry.coordinates[0] as LngLat[])
 }
 
+/** Design step 2 (4 Dec): the drawing itself, on the map's own layers, so every distance is ours: a click
+ *  closes only within CLOSE_PX of the first point (which grows and fills when in range), a press that moves
+ *  CLICK_PX or more is a drag (the map's clickTolerance), the line follows the cursor with no snapping. */
+function createDrawer(map: MlMap, o: { onClose(ring: LngLat[]): void; onState(s: { hint: string; caption: string | null; message: string | null } | null): void }) {
+  let active = false
+  let pts: LngLat[] = []
+  let redo: LngLat[] = []
+  let cursor: LngLat | null = null
+  let inRange = false
+  let message: string | null = null
+  const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+  const ensure = () => {
+    if (map.getSource('drawing')) return
+    map.addSource('drawing', { type: 'geojson', data: EMPTY })
+    map.addLayer({ id: 'drawing-fill', type: 'fill', source: 'drawing', filter: ['==', ['get', 'k'], 'fill'], paint: { 'fill-color': '#95D7A2', 'fill-opacity': 0.18 } })
+    map.addLayer({ id: 'drawing-line', type: 'line', source: 'drawing', filter: ['==', ['get', 'k'], 'line'], paint: { 'line-color': '#141210', 'line-width': 2 } })
+    map.addLayer({ id: 'drawing-rubber', type: 'line', source: 'drawing', filter: ['==', ['get', 'k'], 'rubber'], paint: { 'line-color': '#141210', 'line-width': 2, 'line-dasharray': [2, 1.5] } })
+    map.addLayer({ id: 'drawing-pts', type: 'circle', source: 'drawing', filter: ['==', ['get', 'k'], 'pt'], paint: {
+      'circle-radius': ['case', ['all', ['get', 'first'], ['get', 'hot']], 9, ['get', 'first'], 6, 4],
+      'circle-color': ['case', ['all', ['get', 'first'], ['get', 'hot']], '#004E23', '#FEFEFE'],
+      'circle-stroke-color': ['case', ['get', 'first'], '#004E23', '#141210'],
+      'circle-stroke-width': ['case', ['get', 'first'], 2.5, 1.5],
+    } })
+  }
+  const render = () => {
+    ensure()
+    const fs: GeoJSON.Feature[] = []
+    if (active && pts.length) {
+      if (pts.length >= 2) fs.push({ type: 'Feature', properties: { k: 'line' }, geometry: { type: 'LineString', coordinates: pts } })
+      if (cursor) {
+        const end = inRange ? pts[0] : cursor
+        fs.push({ type: 'Feature', properties: { k: 'rubber' }, geometry: { type: 'LineString', coordinates: [pts[pts.length - 1], end] } })
+        if (pts.length >= 2) fs.push({ type: 'Feature', properties: { k: 'fill' }, geometry: { type: 'Polygon', coordinates: [[...pts, end, pts[0]]] } })
+      }
+      pts.forEach((p, i) => fs.push({ type: 'Feature', properties: { k: 'pt', first: i === 0, hot: i === 0 && inRange }, geometry: { type: 'Point', coordinates: p } }))
+    }
+    ;(map.getSource('drawing') as import('maplibre-gl').GeoJSONSource).setData({ type: 'FeatureCollection', features: fs })
+    map.getCanvas().style.cursor = active ? (inRange ? 'pointer' : 'crosshair') : ''
+    o.onState(active ? { hint: drawingHint(pts.length), caption: inRange ? 'Click to close the plot' : drawingCaption(pts, cursor), message } : null)
+  }
+  const px = (p: LngLat) => map.project(p)
+  const close = (): boolean => {
+    if (!active || pts.length < 3) return false
+    if (closeCrosses(pts)) { message = CLOSE_CROSS_MESSAGE; render(); return false }
+    const ring = pts.slice()
+    active = false; pts = []; redo = []; cursor = null; inRange = false; message = null
+    map.doubleClickZoom.enable()
+    render()
+    o.onClose(ring)
+    return true
+  }
+  const add = (p: LngLat): boolean => {
+    if (addCrosses(pts, p)) { message = CROSS_MESSAGE; render(); return false }
+    pts.push(p); redo = []; message = null; render(); return true
+  }
+  map.on('click', (e) => {
+    if (!active) return
+    const at = e.point
+    if (closesAt(pts.length, pts.length ? px(pts[0]) : null, at)) { close(); return }
+    // The second click of a double-click lands on the point the first one made: not a new point.
+    if (pts.length && pxDist(px(pts[pts.length - 1]), at) < CLICK_PX) return
+    // Terra Draw accepts at most 9 decimals; 8 is about 1 mm.
+    add([Math.round(e.lngLat.lng * 1e8) / 1e8, Math.round(e.lngLat.lat * 1e8) / 1e8])
+  })
+  map.on('dblclick', (e) => {
+    if (!active) return
+    e.preventDefault()
+    if (pts.length >= 3) close()
+  })
+  map.on('mousemove', (e) => {
+    if (!active) return
+    cursor = [e.lngLat.lng, e.lngLat.lat]
+    inRange = closesAt(pts.length, pts.length ? px(pts[0]) : null, e.point)
+    render()
+  })
+  map.on('move', () => { if (active) render() })
+  const onKey = (e: KeyboardEvent) => {
+    if (!active || inTextField(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === 'Enter') { if (close()) e.preventDefault() }
+    else if (e.key === 'Backspace') { e.preventDefault(); removeLast() }
+  }
+  window.addEventListener('keydown', onKey)
+  const removeLast = (): boolean => {
+    if (!active || !pts.length) return false
+    redo.push(pts.pop()!); message = null; render(); return true
+  }
+  return {
+    get active() { return active },
+    get count() { return pts.length },
+    start(from: LngLat[] = []) {
+      active = true; pts = from.slice(); redo = []; cursor = null; inRange = false; message = null
+      map.doubleClickZoom.disable()
+      render()
+    },
+    cancel() {
+      active = false; pts = []; redo = []; cursor = null; inRange = false; message = null
+      map.doubleClickZoom.enable()
+      render()
+    },
+    removeLast,
+    putBack(): boolean {
+      if (!active || !redo.length) return false
+      pts.push(redo.pop()!); message = null; render(); return true
+    },
+    close,
+    dispose() { window.removeEventListener('keydown', onKey) },
+  }
+}
+
 export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
   let plotId: string | number | null = null
   let finishedAt = -Infinity
   let hadPlot = false
 
+  // Kept registered so plots added with properties.mode 'polygon' validate; the drawing itself is createDrawer.
   const polygon = new TerraDrawPolygonMode({
+    pointerDistance: CLOSE_PX,
     styles: { fillColor: '#f2c94c', fillOpacity: 0.15, outlineColor: '#333333', outlineWidth: 2 },
     // Only judge the finished shape; the in-progress ring is not a plot yet.
     validation: (feature, ctx) => {
@@ -66,7 +194,11 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
     },
   })
 
+  // Design step 2: a corner is grabbed only within 10 px on a mouse, 22 px on touch; the nearest wins.
+  const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
   const select = new TerraDrawSelectMode({
+    pointerDistance: coarse ? GRAB_PX.touch : GRAB_PX.mouse,
+    cursors: { pointerOver: 'crosshair', pointerOverFeature: 'crosshair', pointerOverCoordinate: 'grab', dragStart: 'grabbing', dragEnd: 'grab', insertMidpoint: 'copy' },
     // Faint fill so the design floors underneath stay readable.
     styles: { selectedPolygonColor: '#f2c94c', selectedPolygonFillOpacity: 0.05, selectedPolygonOutlineColor: '#333333', selectedPolygonOutlineWidth: 2 },
     flags: {
@@ -90,6 +222,43 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
     modes: [polygon, select],
   })
   draw.start()
+  let lastClosed: LngLat[] | null = null
+  let reopenable = false
+  let reopened = false
+  const closedFns = new Set<() => void>()
+  const putPlot = (ring: LngLat[]): string | number | null => {
+    draw.clear()
+    draw.setMode('select')
+    const [r] = draw.addFeatures([{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]]] }, properties: { mode: 'polygon' } }] as GeoJSONStoreFeatures[])
+    if (!r?.valid || r.id === undefined) return null
+    return r.id
+  }
+  const drawer = createDrawer(map, {
+    onState: (s) => cb.onDrawingState?.(s),
+    onClose: (ring) => {
+      finishedAt = performance.now()
+      lastClosed = ring
+      const id = putPlot(ring)
+      if (id === null) { cb.onReject('The plot could not be closed here. Try again.'); return }
+      plotId = id
+      draw.selectFeature(id)
+      publish(id, 'new')
+      reopenable = true
+      reopened = false
+      cb.onFinished?.()
+      closedFns.forEach((f) => f())
+    },
+  })
+  // A press on the plot (not while drawing) is one gesture: one undo step however long the drag.
+  const canvas = map.getCanvasContainer()
+  const down = () => { if (!drawer.active && plotId !== null) cb.onGesture?.(true) }
+  const up = () => cb.onGesture?.(false)
+  canvas.addEventListener('pointerdown', down, true)
+  window.addEventListener('pointerup', up, true)
+  // ?debug: the browser tests read the drawing in progress (e2e/drawing.mjs).
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug')) {
+    (window as unknown as { __drawing: unknown }).__drawing = { active: () => drawer.active, points: () => drawer.count, canReopen: () => reopenable && !drawer.active }
+  }
 
   const publish = (id: string | number, kind: 'new' | 'edit') => {
     const ring = ringOf(draw.getSnapshotFeature(id))
@@ -132,11 +301,13 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
   return {
     startDrawing() {
       hadPlot = plotId !== null
-      draw.clear()
       plotId = null
+      draw.clear()
+      draw.setMode('select')
+      reopenable = false
       cb.onPlot(null, 'new')
       cb.onReject(null)
-      draw.setMode('polygon')
+      drawer.start()
     },
     clear() {
       draw.clear()
@@ -174,8 +345,10 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
       draw.selectFeature(r.id) // before plotId is set, so the selection is not published as an edit
       plotId = r.id
     },
-    isDrawing: () => draw.getMode() === 'polygon',
+    isDrawing: () => drawer.active,
     cancelDrawing() {
+      drawer.cancel()
+      reopened = false
       plotId = null
       draw.clear()
       draw.setMode('select')
@@ -185,7 +358,29 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
       return had
     },
     lastFinishAt: () => finishedAt,
+    undoPoint: () => drawer.removeLast(),
+    redoPoint() {
+      if (drawer.putBack()) return true
+      if (reopened && drawer.active) return drawer.close()
+      return false
+    },
+    reopen() {
+      if (!reopenable || !lastClosed) return false
+      reopenable = false
+      plotId = null // first, so clearing the plot is not reported as the user deleting it
+      draw.clear()
+      draw.setMode('select')
+      drawer.start(lastClosed)
+      reopened = true
+      return true
+    },
+    canReopen: () => reopenable && !drawer.active,
+    forgetReopen() { reopenable = false },
+    onClosed(fn) { closedFns.add(fn); return () => { closedFns.delete(fn) } },
     stop() {
+      drawer.dispose()
+      canvas.removeEventListener('pointerdown', down, true)
+      window.removeEventListener('pointerup', up, true)
       draw.stop()
     },
   }

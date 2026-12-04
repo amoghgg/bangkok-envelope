@@ -20,6 +20,8 @@ import { createEnvelopeOverlay, type EnvelopeOverlay, type Scene } from './envel
 import { sceneLabels } from './sceneLabels'
 import { addContextLayer, type ContextLayer } from './contextLayer'
 import { estimatedShare } from './contextBuildings'
+import { setGesture } from '../state/history'
+import { CLICK_PX } from './drawGeom'
 
 export const STYLE_URLS = [
   'https://tiles.openfreemap.org/styles/liberty',
@@ -36,6 +38,12 @@ let mapRef: MlMap | null = null
 export const camera = {
   top() {
     mapRef?.easeTo({ pitch: 0, bearing: 0, duration: 600 })
+  },
+  /** Design step 2: drawing starts in a flat top view, close enough that a lot fills a good part of the screen. */
+  drawView() {
+    if (!mapRef) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    mapRef.easeTo({ pitch: 0, bearing: 0, zoom: Math.max(mapRef.getZoom(), 18.3), duration: reduce ? 0 : 600 })
   },
   tilt() {
     mapRef?.easeTo({ pitch: TILT, duration: 600 })
@@ -328,13 +336,15 @@ export default function MapView({ onReady }: MapViewProps) {
         maxPitch: 75,
         // Design step 1: credits collapsed by default (the i button opens them).
         attributionControl: { compact: true },
+        // Design step 2: a press that moves less than 4 px is a click, so drawing never pans by accident.
+        clickTolerance: CLICK_PX,
       })
       map = m
       mapRef = m
       m.once('load', () => el.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
       // ?debug exposes the map for the scripted browser checks (docs/night).
       const debug = new URLSearchParams(location.search).has('debug')
-      if (debug) (window as unknown as { __map: MlMap }).__map = m
+      if (debug) Object.assign(window as unknown as Record<string, unknown>, { __map: m, __store: useStore })
       m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
 
       m.on('load', () => {
@@ -353,6 +363,8 @@ export default function MapView({ onReady }: MapViewProps) {
           onPlot: (ring, kind) => useStore.getState().setPlot(ring, kind),
           onReject: (msg) => useStore.getState().setMessage(msg),
           onFinished: () => camera.top(),
+          onGesture: (on) => setGesture(on),
+          onDrawingState: (s) => window.dispatchEvent(new CustomEvent('drawing-state', { detail: s })),
         })
         // Keep the fronting-edge highlight above Terra Draw's outline.
         m.moveLayer('front-edge')

@@ -25,6 +25,7 @@ import { CopySummary } from './ui/CopySummary'
 import { HowToUse } from './ui/HowToUse'
 import { IntroGlobe } from './map/IntroGlobe'
 import { introMode } from './ui/intro'
+import { DrawingBar, DrawTutorial, tutorialSeen } from './ui/DrawingUi'
 
 const SUGGESTED_WIDTH = 8
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
@@ -106,7 +107,10 @@ export default function App() {
     useStore.getState().requestReplay() // moment 1: replay the steps on preset load
   }
   // C6: one click starts a new plot (drag the corners to change the current one instead).
-  const startNewPlot = () => { camera.top(); drawRef.current?.startDrawing() }
+  // Design step 2: the first time, a tutorial card; drawing starts only once it is dismissed.
+  const [tutorial, setTutorial] = useState(false)
+  const beginDrawing = () => { camera.drawView(); drawRef.current?.startDrawing() }
+  const startNewPlot = () => { if (tutorialSeen()) beginDrawing(); else setTutorial(true) }
   // The first preset loads on page open, unless a plot is already there.
   const openedWithPreset = useRef(false)
   useEffect(() => {
@@ -300,6 +304,8 @@ export default function App() {
         <main className="map" aria-busy={!drawReady}>
           {!drawReady && <div className="map-loading" role="status"><span className="spinner" aria-hidden />Loading the map…</div>}
           <FirstRunStrip />
+          <DrawingBar />
+          {tutorial && <DrawTutorial onDone={() => { setTutorial(false); beginDrawing() }} />}
           <MapView
             onReady={(d) => {
               drawRef.current = d

@@ -1,0 +1,34 @@
+FAIL  zoom 17.5: a click 30 px from the first point adds a point  (points 0, drawing false)
+FAIL  zoom 17.5: a click 8 px from the first point closes the plot  (drawing false, ring 3)
+PASS  zoom 17.5: a press 30 px from a corner does not grab it
+FAIL  zoom 17.5: a press within 10 px of a corner grabs it
+PASS  zoom 17.5: one corner drag is one undo step
+FAIL  zoom 17.5: Backspace removes the last point  (points 3)
+FAIL  zoom 17.5: undo while drawing removes the last point  (points 0)
+FAIL  zoom 17.5: redo while drawing puts the point back  (points 0)
+PASS  zoom 17.5: Esc cancels the drawing
+PASS  zoom 17.5: Enter closes the plot
+FAIL  zoom 17.5: undo after closing reopens the plot at its last point  (drawing false, points 0)
+FAIL  zoom 17.5: redo closes it again
+FAIL  zoom 17.5: a point that would make sides cross is refused  (points 4, message "")
+PASS  zoom 17.5: double-click closes with the point it lands on  (drawing false, ring 3)
+PASS  zoom 17.5: no page errors
+FAIL  zoom 19: a click 30 px from the first point adds a point  (points 0, drawing false)
+FAIL  zoom 19: a click 8 px from the first point closes the plot  (drawing false, ring 3)
+PASS  zoom 19: a press 30 px from a corner does not grab it
+FAIL  zoom 19: a press within 10 px of a corner grabs it
+PASS  zoom 19: one corner drag is one undo step
+FAIL  zoom 19: Backspace removes the last point  (points 3)
+FAIL  zoom 19: undo while drawing removes the last point  (points 0)
+FAIL  zoom 19: redo while drawing puts the point back  (points 0)
+PASS  zoom 19: Esc cancels the drawing
+PASS  zoom 19: Enter closes the plot
+FAIL  zoom 19: undo after closing reopens the plot at its last point  (drawing false, points 0)
+FAIL  zoom 19: redo closes it again
+FAIL  zoom 19: a point that would make sides cross is refused  (points 4, message "")
+PASS  zoom 19: double-click closes with the point it lands on  (drawing false, ring 3)
+PASS  zoom 19: no page errors
+FAIL  first time: the tutorial card is shown
+FAIL  first time: no point is added until "Got it"
+PASS  second time: no tutorial card
+DRAWING FAILED: 20

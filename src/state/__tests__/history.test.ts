@@ -146,3 +146,16 @@ describe('history wired to the store', () => {
     expect(ctl.canRedo()).toBe(false)
   })
 })
+
+describe('design step 2: one gesture is one step', () => {
+  it('commits in the same gesture merge however far apart in time; a new gesture is a new step', async () => {
+    const { History } = await import('../history')
+    const h = new History<number>(0)
+    h.commit(1, 'plotRing', 0, 7)
+    h.commit(2, 'plotRing', 5000, 7)
+    h.commit(3, 'plotRing', 9000, 7)
+    expect(h.past).toEqual([0])
+    h.commit(4, 'plotRing', 20000, 8)
+    expect(h.past).toEqual([0, 3])
+  })
+})

@@ -36,6 +36,9 @@ try {
     const ll = (x, y) => [c[0] + x / M[0], c[1] + y / M[1]]
     const corners = [ll(-20, 0), ll(20, 0), ll(20, 60), ll(-20, 60)]
     await page.getByRole('button', { name: /Draw plot|New plot/ }).click()
+    // Design step 2: the first drawing shows a tutorial card; drawing starts once it is dismissed.
+    const got = page.getByRole('button', { name: 'Got it' })
+    if (await got.count()) await got.click()
     await page.evaluate((cc) => window.__map.jumpTo({ center: cc, zoom: 18, pitch: 0, bearing: 0 }), ll(0, 30))
     await page.waitForTimeout(1500)
     const box = await page.locator('main canvas.maplibregl-canvas').boundingBox()

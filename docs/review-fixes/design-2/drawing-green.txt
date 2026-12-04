@@ -1,0 +1,34 @@
+PASS  zoom 17.5: a click 30 px from the first point adds a point  (points 4, drawing true)
+PASS  zoom 17.5: a click 8 px from the first point closes the plot  (drawing false, ring 4)
+PASS  zoom 17.5: a press 30 px from a corner does not grab it
+PASS  zoom 17.5: a press within 10 px of a corner grabs it
+PASS  zoom 17.5: one corner drag is one undo step
+PASS  zoom 17.5: Backspace removes the last point  (points 2)
+PASS  zoom 17.5: undo while drawing removes the last point  (points 1)
+PASS  zoom 17.5: redo while drawing puts the point back  (points 2)
+PASS  zoom 17.5: Esc cancels the drawing
+PASS  zoom 17.5: Enter closes the plot
+PASS  zoom 17.5: undo after closing reopens the plot at its last point  (drawing true, points 3)
+PASS  zoom 17.5: redo closes it again
+PASS  zoom 17.5: a point that would make sides cross is refused  (points 3, message "That point would make two sides of the plot cross, so it was not added. Click somewhere else.")
+PASS  zoom 17.5: double-click closes with the point it lands on  (drawing false, ring 3)
+PASS  zoom 17.5: no page errors
+PASS  zoom 19: a click 30 px from the first point adds a point  (points 4, drawing true)
+PASS  zoom 19: a click 8 px from the first point closes the plot  (drawing false, ring 4)
+PASS  zoom 19: a press 30 px from a corner does not grab it
+PASS  zoom 19: a press within 10 px of a corner grabs it
+PASS  zoom 19: one corner drag is one undo step
+PASS  zoom 19: Backspace removes the last point  (points 2)
+PASS  zoom 19: undo while drawing removes the last point  (points 1)
+PASS  zoom 19: redo while drawing puts the point back  (points 2)
+PASS  zoom 19: Esc cancels the drawing
+PASS  zoom 19: Enter closes the plot
+PASS  zoom 19: undo after closing reopens the plot at its last point  (drawing true, points 3)
+PASS  zoom 19: redo closes it again
+PASS  zoom 19: a point that would make sides cross is refused  (points 3, message "That point would make two sides of the plot cross, so it was not added. Click somewhere else.")
+PASS  zoom 19: double-click closes with the point it lands on  (drawing false, ring 3)
+PASS  zoom 19: no page errors
+PASS  first time: the tutorial card is shown
+PASS  first time: no point is added until "Got it"
+PASS  second time: no tutorial card
+DRAWING PASSED

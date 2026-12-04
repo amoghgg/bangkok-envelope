@@ -3,7 +3,8 @@
 // The history holds inputs only; a restored plot is put back on the map without counting as a new plot.
 import { useEffect, useRef, useState } from 'react'
 import type { DrawControl } from '../map/draw'
-import { connectHistory, type HistoryControl, type Restored } from '../state/history'
+import { connectHistory, changedKeys, pickInputs, type HistoryControl, type Inputs, type Restored } from '../state/history'
+import { useStore } from '../state/store'
 import { ESC, inTextField, onEscape } from './keys'
 
 export function UndoRedo({ draw }: { draw: DrawControl | null }) {
@@ -30,8 +31,42 @@ export function UndoRedo({ draw }: { draw: DrawControl | null }) {
   const showOnMap = (r: Restored | null) => {
     if (r?.plotChanged) drawRef.current?.show(r.ring)
   }
-  const undo = () => showOnMap(ctl.current?.undo() ?? null)
-  const redo = () => showOnMap(ctl.current?.redo() ?? null)
+  // Design step 2: undo agrees with Backspace while drawing; right after closing it reopens the plot at its
+  // last point; redo reverses each. With no points left, undo leaves the drawing as Esc does.
+  const undo = () => {
+    const d = drawRef.current
+    if (d?.isDrawing()) {
+      if (d.undoPoint()) return
+      if (d.cancelDrawing()) showOnMap(ctl.current?.back() ?? null)
+      return
+    }
+    if (d?.canReopen()) {
+      // Reopen first: restoring the inputs before it would itself count as a later change.
+      d.reopen()
+      ctl.current?.back()
+      return
+    }
+    showOnMap(ctl.current?.undo() ?? null)
+  }
+  const redo = () => {
+    const d = drawRef.current
+    if (d?.isDrawing()) { d.redoPoint(); return }
+    showOnMap(ctl.current?.redo() ?? null)
+  }
+  // Any later change to the inputs (a new answer, a drag) means undo no longer reopens the drawing.
+  useEffect(() => {
+    const d = draw
+    if (!d) return
+    let base: Inputs | null = null
+    const offClosed = d.onClosed(() => { base = null; setTimeout(() => { base = pickInputs(useStore.getState()) }, 0) })
+    // Compared by value: closing writes the same ring twice (the plot, then its selection as an edit).
+    const offStore = useStore.subscribe((s) => {
+      if (!base) return
+      const now = pickInputs(s), b = base
+      if (changedKeys(b, now).some((k) => JSON.stringify(b[k as keyof Inputs]) !== JSON.stringify(now[k as keyof Inputs]))) { base = null; d.forgetReopen() }
+    })
+    return () => { offClosed(); offStore() }
+  }, [draw])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
