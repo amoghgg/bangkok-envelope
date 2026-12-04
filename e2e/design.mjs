@@ -18,9 +18,15 @@ try {
   await page.getByRole('button', { name: 'Start in Bangkok' }).click()
   await page.waitForTimeout(1500)
   ok(/Stop 1 of 3/.test(await page.locator('[data-cap]').innerText().catch(() => '')), 'tour: "Stop 1 of 3" in the caption card')
+  ok(await page.getByRole('button', { name: 'Skip intro' }).isVisible(), 'tour: a visible Skip intro button')
+  // A click speeds the rest up three times (about 21 s left becomes about 7 s); it does not skip.
+  const t0 = Date.now()
   await page.mouse.click(683, 400)
-  await page.waitForSelector('[data-intro]', { state: 'detached', timeout: 10000 })
-} catch (e) { ok(false, 'intro plays and can be skipped', String(e).slice(0, 120)) }
+  await page.waitForTimeout(600)
+  ok(await page.locator('[data-intro]').count() === 1, 'tour: a click does not skip the opening')
+  await page.waitForSelector('[data-intro]', { state: 'detached', timeout: 20000 })
+  ok(Date.now() - t0 < 15000, 'tour: a click speeds the rest up', `${Date.now() - t0} ms`)
+} catch (e) { ok(false, 'intro plays and speeds up on a click', String(e).slice(0, 120)) }
 await page.waitForFunction(() => window.__map && window.__map.loaded(), null, { timeout: 60000 })
 ok(await page.locator('aside').count() === 0, 'no left panel')
 ok(await page.locator('header').count() === 0, 'no header bar')
