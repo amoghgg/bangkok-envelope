@@ -3,14 +3,48 @@ on:
   push:
     branches: [main, night-work, cases-overrun-3m, '**']
   pull_request:
-  workflow_dispatch:
-# The run is green only when every job below passes. The slow tests run in parallel jobs (4 Dec):
-# the same plots and the same assertions as one `npm run test`, nothing dropped, sampled or skipped.
-#   property (5 jobs): property.test.ts seeds 1..100, 101..200, ... 401..500 (together the default 500)
+  workflow_dispatch: # "Run workflow": runs everything, whatever changed
+# A new push to the same branch cancels the run in progress (never on main, where every run completes).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+# The same tests as one `npm run test`, nothing dropped, sampled or skipped, split into parallel jobs (4 Dec):
+#   ui (always):      typecheck, every test file that reads anything outside the engine (scripts/ci-split.sh ui)
+#   browser (always): build, the six browser tests
+#   engine-unit:      the test files that read only the engine (scripts/ci-split.sh engine)
+#   property (5 jobs): property.test.ts seeds 1..100, ... 401..500 (together the default 500)
 #   limit (3 jobs):    limit.test.ts plots 0..99, 100..199, 200..299 (together the 300)
-#   check:             every other test file, typecheck, build, smoke
+# The engine jobs run when the push touches an engine path (the list in `changes`), on main, on a pull request,
+# on a new branch, on "Run workflow", and whenever the changed files cannot be worked out.
 jobs:
-  check:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      engine: ${{ steps.f.outputs.engine }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: f
+        name: Did this push touch an engine path?
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Engine paths: the engine and its tests (including cases.json), the rules (rules.json and the code that
+          # reads it), dependencies, the TypeScript and Vite/Vitest config, the CI files and the test split.
+          ENGINE_PATHS='^(src/engine/|src/rules/|package\.json$|package-lock\.json$|vite\.config\.ts$|tsconfig[^/]*\.json$|\.github/|scripts/ci-split\.sh$)'
+          all() { echo "engine=true" >> "$GITHUB_OUTPUT"; echo "engine jobs: run ($1)"; exit 0; }
+          [ "$EVENT" = push ] || all "event $EVENT"
+          [ "$REF" != refs/heads/main ] || all "main"
+          case "$BEFORE" in ''|0000000000000000000000000000000000000000) all "new branch" ;; esac
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || all "previous commit $BEFORE not found"
+          files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA") || all "diff failed"
+          echo "changed files:"; echo "$files" | sed 's/^/  /'
+          if echo "$files" | grep -qE "$ENGINE_PATHS"; then all "engine path changed: $(echo "$files" | grep -E "$ENGINE_PATHS" | head -3 | tr '\n' ' ')"; fi
+          echo "engine=false" >> "$GITHUB_OUTPUT"; echo "engine jobs: skipped (no engine path changed)"
+  ui:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,10 +54,32 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - name: test (every file except the two run in their own jobs)
-        run: npx vitest run --exclude src/engine/__tests__/property.test.ts --exclude src/engine/__tests__/limit.test.ts
+      - name: The test split covers every test file exactly once
+        run: ./scripts/ci-split.sh check
+      - name: test (every file that reads anything outside the engine)
+        run: npx vitest run $(./scripts/ci-split.sh ui)
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25.6.0
+          cache: npm
+      - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - name: Playwright version
+        id: pw
+        run: echo "v=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: pwcache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - if: steps.pwcache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.pwcache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Browser smoke test on the local build
         run: |
           npx vite preview --port 4173 --strictPort &
@@ -34,7 +90,22 @@ jobs:
           node e2e/build.mjs http://localhost:4173
           node e2e/result.mjs http://localhost:4173
           node e2e/design.mjs http://localhost:4173
+  engine-unit:
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25.6.0
+          cache: npm
+      - run: npm ci
+      - name: test (the files that read only the engine)
+        run: npx vitest run $(./scripts/ci-split.sh engine)
   property:
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -53,6 +124,8 @@ jobs:
           PROPERTY_N: '100'
           PROPERTY_SEED_BASE: ${{ matrix.base }}
   limit:
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

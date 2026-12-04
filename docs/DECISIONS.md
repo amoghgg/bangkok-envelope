@@ -632,3 +632,27 @@ Two numbering schemes appear in the sources: the night decisions (NIGHT-REPORT.m
   for it. Raw timings: the timing files named in the night report.
 - **Who decided:** Amogh (ruling).
 - **Status:** Active.
+
+## 37. CI: engine jobs only when an engine path changes; full run at the freeze and on main
+
+- **Date:** 2026-12-04
+- **Context:** Every push ran the whole suite (about 14 min wall, 9 jobs). Display-only pushes were waiting on
+  engine runs that they cannot affect.
+- **Decision:** (ruling, Amogh) In .github/workflows/ci.yml, a `changes` job decides whether the engine jobs run.
+  The engine jobs are `engine-unit` (the test files that read only the engine, listed by scripts/ci-split.sh),
+  `property` (500 seeds, 5 jobs) and `limit` (300 plots, 3 jobs). They run when the push touches
+  `src/engine/` (including its tests and cases.json), `src/rules/` (including rules.json), `package.json`,
+  `package-lock.json`, `vite.config.ts`, `tsconfig*.json`, `.github/` or `scripts/ci-split.sh`; on main; on a
+  pull request; on a new branch; on "Run workflow"; and whenever the changed files cannot be worked out.
+  Two jobs always run, in parallel: `ui` (typecheck and every other test file, including the engine-folder tests
+  that read UI, state or map code) and `browser` (build and the six browser tests). A new push to a branch cancels its run in progress (not on
+  main). The Playwright browser is cached; npm was already cached.
+- **Reasons:** UI-only pushes cannot change engine results: src/engine imports nothing outside src/engine and
+  src/rules (a hard rule), and the engine test helpers import only engine types. A test file goes to the engine
+  set only if it reads nothing outside the engine; in doubt it runs on every push. `ci-split.sh check` fails the
+  run unless the two sets plus property and limit cover every test file exactly once, so nothing is dropped.
+- **Consequences:** deploy.sh accepts any green run on the hash, including a UI-only run. At the freeze the final
+  night-work commit gets a full run ("Run workflow") before the merge to main, and is deployed only from that
+  fully green commit.
+- **Who decided:** Amogh (ruling).
+- **Status:** Active.
