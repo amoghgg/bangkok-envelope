@@ -21,3 +21,14 @@ describe('How to use names the real button', () => {
     expect(all).not.toMatch(/"Draw plot"/)
   })
 })
+
+describe('design steps 2-5: How to use names the drawing keys, the road card and the build', () => {
+  it('says how to close, remove a point and cancel, and how the road is confirmed', () => {
+    const all = HOW_TO_USE.join(' ')
+    expect(all).toMatch(/Enter or double-click/)
+    expect(all).toMatch(/Backspace/)
+    expect(all).toMatch(/Esc cancels/)
+    expect(all).toContain('"Use this road"')
+    expect(all).toMatch(/\bi\b.*on any check|"i" on any check/)
+  })
+})
