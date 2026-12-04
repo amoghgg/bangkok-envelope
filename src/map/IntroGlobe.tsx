@@ -1,10 +1,10 @@
 // Design step 1 (4 Dec): the opening. A satellite globe turns slowly; "Start in Bangkok" (or a click on
 // Bangkok) descends in three stops of about 2 s each, then the plan map fades in underneath. Any click or key
-// skips to the end. Its own MapLibre map, so the main map below loads its tiles meanwhile and is never touched.
+// speeds the rest up three times (Esc skips). Its own MapLibre map, so the main map below loads its tiles meanwhile and is never touched.
 import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MlMap, StyleSpecification } from 'maplibre-gl'
-import { INTRO_STOPS, IMAGERY, introTimeline, zoneOutline, type IntroStop } from '../ui/intro'
+import { INTRO_STOPS, IMAGERY, introTimeline, INTRO_SPEEDUP, sped, zoneOutline, type IntroStop } from '../ui/intro'
 import { camera } from './MapView'
 
 const BANGKOK: [number, number] = [100.52, 13.75]
@@ -53,6 +53,24 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
     timers.current.push(window.setTimeout(() => onDone(), fadeMs))
   }
 
+  // The descent runs as a chain: one pending step at a time, so a click can run the rest of it faster.
+  const speed = useRef(1)
+  const pending = useRef<{ id: number; due: number; fn: () => void } | null>(null)
+  const flight = useRef<{ end: number; opts: maplibregl.FlyToOptions } | null>(null)
+  const after = (ms: number, fn: () => void) => {
+    const id = window.setTimeout(() => { pending.current = null; fn() }, ms / speed.current)
+    timers.current.push(id)
+    pending.current = { id, due: performance.now() + ms / speed.current, fn }
+  }
+  const faster = () => {
+    if (done.current || speed.current !== 1) return
+    speed.current = INTRO_SPEEDUP
+    const now = performance.now(), p = pending.current
+    if (p) { clearTimeout(p.id); const left = sped(p.due, now, INTRO_SPEEDUP); const id = window.setTimeout(() => { pending.current = null; p.fn() }, left); timers.current.push(id); pending.current = { id, due: now + left, fn: p.fn } }
+    const f = flight.current
+    if (f && now < f.end && map.current) { const d = sped(f.end, now, INTRO_SPEEDUP); map.current.flyTo({ ...f.opts, duration: d }); flight.current = { end: now + d, opts: f.opts } }
+  }
+
   const start = () => {
     if (started.current || done.current || !map.current) return
     started.current = true
@@ -60,29 +78,29 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
     const m = map.current
     bkkMarker.current?.remove()
     const tl = introTimeline()
-    let t = 0
-    INTRO_STOPS.forEach((s, i) => {
-      const step = tl.stops[i]
-      timers.current.push(window.setTimeout(() => {
-        // The street stop lands over the plan map's view at a zoom the satellite imagery can still show
-        // (Sentinel-2 is 10 m a pixel); the cross-fade then zooms the rest of the way into the plan map.
-        const view = i === INTRO_STOPS.length - 1 ? camera.view() : null
-        m.flyTo({ center: view?.center ?? s.center, zoom: s.zoom, pitch: s.pitch, bearing: s.bearing, duration: step.fly, essential: true, curve: i === 0 ? 1.6 : 1.3 })
-        setStop(s)
-        const show = s.outline ? 1 : 0
-        m.setPaintProperty('zone-line', 'line-opacity', show)
-        m.setPaintProperty('zone-fill', 'fill-opacity', s.outline ? (i === 0 ? 0.28 : 0.18) : 0.08)
-        if (s.marker) {
-          const lab = document.createElement('div')
-          lab.className = 'pin'
-          lab.innerHTML = `<i></i><span></span>`
-          lab.querySelector('span')!.textContent = s.marker.label
-          timers.current.push(window.setTimeout(() => new maplibregl.Marker({ element: lab, anchor: 'left', offset: [-10, 0] }).setLngLat(s.marker!.at).addTo(m), step.fly * 0.6))
-        }
-      }, t))
-      t += step.fly + (i === INTRO_STOPS.length - 1 ? 0 : step.hold)
-    })
-    timers.current.push(window.setTimeout(() => finish(tl.fade, true), t + tl.fadeDelay))
+    const stopAt = (i: number) => {
+      const s = INTRO_STOPS[i], step = tl.stops[i], last = i === INTRO_STOPS.length - 1
+      // The street stop lands over the plan map's view at a zoom the satellite imagery can still show; the
+      // cross-fade then zooms the rest of the way into the plan map.
+      const view = last ? camera.view() : null
+      const opts: maplibregl.FlyToOptions = { center: view?.center ?? s.center, zoom: s.zoom, pitch: s.pitch, bearing: s.bearing, essential: true, curve: i === 0 ? 1.6 : 1.3 }
+      const d = step.fly / speed.current
+      m.flyTo({ ...opts, duration: d })
+      flight.current = { end: performance.now() + d, opts }
+      setStop(s)
+      m.setPaintProperty('zone-line', 'line-opacity', s.outline ? 1 : 0)
+      m.setPaintProperty('zone-fill', 'fill-opacity', s.outline ? (i === 0 ? 0.28 : 0.18) : 0.08)
+      if (s.marker) {
+        const lab = document.createElement('div')
+        lab.className = 'pin'
+        lab.innerHTML = `<i></i><span></span>`
+        lab.querySelector('span')!.textContent = s.marker.label
+        timers.current.push(window.setTimeout(() => new maplibregl.Marker({ element: lab, anchor: 'left', offset: [-10, 0] }).setLngLat(s.marker!.at).addTo(m), d * 0.6))
+      }
+      if (!last) after(step.fly + step.hold, () => stopAt(i + 1))
+      else after(step.fly + tl.fadeDelay, () => finish(tl.fade / speed.current, true))
+    }
+    stopAt(0)
   }
 
   useEffect(() => {
@@ -114,13 +132,12 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Any click or key during the descent skips straight to the end.
+  // During the descent a click (or any key but Tab and Esc) runs the rest of it three times faster; Esc skips it.
   useEffect(() => {
     if (phase !== 'descent') return
-    const skip = () => finish(250)
-    const key = (e: KeyboardEvent) => { if (e.key !== 'Tab') skip() }
-    const t = window.setTimeout(() => { window.addEventListener('pointerdown', skip, true); window.addEventListener('keydown', key, true) }, 0)
-    return () => { clearTimeout(t); window.removeEventListener('pointerdown', skip, true); window.removeEventListener('keydown', key, true) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') finish(250); else if (e.key !== 'Tab') faster() }
+    const t = window.setTimeout(() => { window.addEventListener('pointerdown', faster, true); window.addEventListener('keydown', key, true) }, 0)
+    return () => { clearTimeout(t); window.removeEventListener('pointerdown', faster, true); window.removeEventListener('keydown', key, true) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase])
 

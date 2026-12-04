@@ -1,6 +1,7 @@
 // Design step 1 (4 Dec): the globe opening. What plays, the three stops, skipping and the imagery credit.
 import { describe, expect, it } from 'vitest'
-import { introMode, INTRO_STOPS, IMAGERY, introTimeline, zoneOutline } from '../intro'
+import { introMode, INTRO_STOPS, IMAGERY, introTimeline, zoneOutline, INTRO_SPEEDUP, sped } from '../intro'
+import { readFileSync } from 'node:fs'
 
 describe('when the opening plays', () => {
   it('first load with no link: the globe plays', () => {
@@ -52,5 +53,18 @@ describe('imagery licence and credit', () => {
     expect(IMAGERY.tiles[0]).toMatch(/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Imagery\/MapServer\/tile\//)
     expect(IMAGERY.attribution).toMatch(/Esri/)
     expect(IMAGERY.maxzoom).toBeGreaterThanOrEqual(18)
+  })
+})
+
+describe('a click during the opening speeds it up (Amogh, 4 Dec), it does not skip it', () => {
+  it('the rest of the opening runs three times faster from the click', () => {
+    expect(INTRO_SPEEDUP).toBe(3)
+    expect(sped(9000, 3000, 3)).toBe(2000) // 6 s left becomes 2 s
+    expect(sped(9000, 9500, 3)).toBe(0)
+  })
+  it('a click no longer ends the opening; Esc still does', () => {
+    const g = readFileSync(new URL('../../map/IntroGlobe.tsx', import.meta.url), 'utf8')
+    expect(g).toMatch(/addEventListener\('pointerdown', faster, true\)/)
+    expect(g).toMatch(/e\.key === 'Escape'\) finish\(250\)/)
   })
 })

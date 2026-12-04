@@ -57,3 +57,10 @@ export const IMAGERY = {
 } as const
 
 export const INTRO_LINE = 'A teaching model of the Bangkok building rules: what a plot in zone ย.10 may hold, in 3D.'
+
+/** A click during the descent runs the rest of the opening this many times faster (Amogh, 4 Dec). */
+export const INTRO_SPEEDUP = 3
+/** Milliseconds left until `due`, at `f` times the speed, from `now` (never negative). */
+export function sped(due: number, now: number, f: number): number {
+  return Math.max(0, Math.round((due - now) / f))
+}
