@@ -23,16 +23,20 @@ export interface IntroStop {
   caption: string
   outline?: boolean
   marker?: { at: [number, number]; label: string }
+  /** The whole road, highlighted at the street stop (Amogh, 4 Dec 20:40: the road, not a point on it). */
+  road?: [number, number][]
 }
 
 const SOI35_CENTRE: [number, number] = [100.57014, 13.73570]
 /** On Soi Sukhumvit 35 itself, at the same latitude (OpenFreeMap's road line: 100.56986 @ 13.73534, 100.56975 @ 13.73627). */
 const SOI35_ROAD: [number, number] = [100.56982, 13.73570]
+/** Soi Sukhumvit 35 from Sukhumvit Road to its end, from OpenFreeMap's transportation_name layer (read 4 Dec 20:50). */
+const SOI35_LINE: [number, number][] = [[100.56866, 13.731261], [100.569481, 13.733132], [100.569615, 13.733257], [100.569658, 13.733314], [100.569685, 13.733392], [100.569894, 13.735055], [100.569754, 13.736274]]
 
 export const INTRO_STOPS: IntroStop[] = [
   { id: 'city', center: [100.5872, 13.7257], zoom: 10.6, pitch: 0, bearing: 0, title: 'Stop 1 of 3 · The city', headline: 'Bangkok', caption: 'The marked patch is the area this tool covers: the Sukhumvit area, in planning zone ย.10. The rules shown later are that zone\'s rules.', outline: true },
   { id: 'district', center: [100.572, 13.737], zoom: 14.6, pitch: 30, bearing: -15, title: 'Stop 2 of 3 · The district', headline: 'Sukhumvit · zone ย.10', caption: 'A dense residential and commercial zone, ย.10. Its plan allows a floor area of up to 8 times the plot. Next: one street inside it.', outline: true },
-  { id: 'street', center: SOI35_CENTRE, zoom: 18.3, pitch: 50, bearing: -28, title: 'Stop 3 of 3 · The street', headline: 'Soi Sukhumvit 35', caption: 'A side street running north from Sukhumvit Road. On streets like this one the road width decides most of what can be built. Draw a plot beside it next.', marker: { at: SOI35_ROAD, label: 'Soi Sukhumvit 35' } },
+  { id: 'street', center: SOI35_CENTRE, zoom: 18.3, pitch: 50, bearing: -28, title: 'Stop 3 of 3 · The street', headline: 'Soi Sukhumvit 35', caption: 'A side street running north from Sukhumvit Road. On streets like this one the road width decides most of what can be built. Draw a plot beside it next.', marker: { at: SOI35_ROAD, label: 'Soi Sukhumvit 35' } , road: SOI35_LINE },
 ]
 
 /** Flight time to each stop, the hold at each, and the fade to the plan map (milliseconds). */

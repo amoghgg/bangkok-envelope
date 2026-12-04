@@ -27,7 +27,7 @@ describe('2b (19:45). Checks: three cards with chips', () => {
   it('chips by status with an icon; a chip opens its working under the card; a working link clicks its chip', () => {
     const k = read('../Checks.tsx')
     expect(k).toMatch(/className=\{`ck-chip st-\$\{k\.status\}/)
-    expect(k).toMatch(/<span className="ic" aria-hidden>\{STATUS\[k\.status\]\.icon\}<\/span>\{name\}/)
+    expect(k).toMatch(/<StatusGlyph status=\{k\.status\} \/>\{name\}/) // 4 Dec 20:40: a drawn mark replaced the text glyph
     expect(k).toMatch(/className="ck-work"/)
     expect(k).toMatch(/if \(chip\.getAttribute\('aria-expanded'\) !== 'true'\) chip\.click\(\)/)
   })

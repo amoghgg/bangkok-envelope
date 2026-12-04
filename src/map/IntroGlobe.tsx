@@ -18,17 +18,29 @@ function style(): StyleSpecification {
     sources: {
       sat: { type: 'raster', tiles: [...IMAGERY.tiles], tileSize: 256, maxzoom: IMAGERY.maxzoom, attribution: IMAGERY.attribution },
       zone: { type: 'geojson', data: { type: 'FeatureCollection', features: z.features } },
+      road: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#03060b' } },
       { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.12, 'raster-contrast': 0.08, 'raster-fade-duration': 300 } },
       { id: 'zone-fill', type: 'fill', source: 'zone', paint: { 'fill-color': '#95D7A2', 'fill-opacity': 0 } },
       { id: 'zone-line', type: 'line', source: 'zone', paint: { 'line-color': '#FEFEFE', 'line-width': 2.5, 'line-opacity': 0, 'line-dasharray': [2, 1.5] } },
+      // The street stop: the whole road lit, a soft glow under a bright core (4 Dec 20:40).
+      { id: 'road-glow', type: 'line', source: 'road', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFD54A', 'line-width': 22, 'line-blur': 10, 'line-opacity': 0, 'line-opacity-transition': { duration: 900, delay: 0 } } },
+      { id: 'road-line', type: 'line', source: 'road', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFF3C4', 'line-width': 5, 'line-opacity': 0, 'line-opacity-transition': { duration: 900, delay: 0 } } },
     ],
   } as StyleSpecification
 }
 
 type Phase = 'globe' | 'descent' | 'fading'
+
+/** The marked zone's bounds, for framing the city stop on it. */
+export function zoneBounds(): [[number, number], [number, number]] {
+  let w = 180, s = 90, e = -180, n = -90
+  const walk = (c: unknown): void => { if (typeof (c as number[])[0] === 'number') { const [x, y] = c as number[]; w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y) } else for (const k of c as unknown[]) walk(k) }
+  for (const f of zoneOutline().features) walk(f.geometry.coordinates)
+  return [[w, s], [e, n]]
+}
 
 /** The opening globe's frame: radius min(0.45 × width, height − 360 px, so the headline stays clear), its centre on
  *  the bottom edge (padding pushes the map's centre down), so only the top half shows. */
@@ -42,6 +54,9 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
   const map = useRef<MlMap | null>(null)
   const [phase, setPhase] = useState<Phase>('globe')
   const [stop, setStop] = useState<IntroStop | null>(null)
+  // Each caption shows when its flight lands, not when it leaves (4 Dec 20:40: "Bangkok" over all of Thailand).
+  const [arrived, setArrived] = useState(false)
+  const landing = useRef(0)
   const [fading, setFading] = useState(false)
   const timers = useRef<number[]>([])
   const done = useRef(false)
@@ -92,20 +107,41 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
       // The street stop lands over the plan map's view at a zoom the satellite imagery can still show; the
       // cross-fade then zooms the rest of the way into the plan map.
       const view = last ? camera.view() : null
-      const opts: maplibregl.FlyToOptions = { center: view?.center ?? s.center, zoom: s.zoom, pitch: s.pitch, bearing: s.bearing, padding: { top: 0, bottom: 0, left: 0, right: 0 }, essential: true, curve: i === 0 ? 1.6 : 1.3 }
+      let center = view?.center ?? s.center, zoom = s.zoom
+      // The city stop centres on the marked zone, above the caption card, with the city around it.
+      if (i === 0) {
+        const c = m.cameraForBounds(zoneBounds(), { padding: { top: 80, bottom: 80, left: 80, right: 80 } })
+        const b = zoneBounds()
+        center = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]
+        zoom = Math.min(c?.zoom ?? s.zoom, 11.6)
+      }
+      const capRoom = i === 0 ? Math.min(240, m.getContainer().clientHeight * 0.3) : 0
+      const opts: maplibregl.FlyToOptions = { center, zoom, pitch: s.pitch, bearing: s.bearing, padding: { top: 0, bottom: capRoom, left: 0, right: 0 }, essential: true, curve: i === 0 ? 1.6 : 1.3 }
       const d = step.fly / speed.current
       m.flyTo({ ...opts, duration: d })
       flight.current = { end: performance.now() + d, opts }
-      setStop(s)
+      setArrived(false); setStop(s)
       m.setPaintProperty('zone-line', 'line-opacity', s.outline ? 1 : 0)
       m.setPaintProperty('zone-fill', 'fill-opacity', s.outline ? (i === 0 ? 0.28 : 0.18) : 0.08)
-      if (s.marker) {
-        const lab = document.createElement('div')
-        lab.className = 'pin'
-        lab.innerHTML = `<i></i><span></span>`
-        lab.querySelector('span')!.textContent = s.marker.label
-        timers.current.push(window.setTimeout(() => new maplibregl.Marker({ element: lab, anchor: 'left', offset: [-10, 0] }).setLngLat(s.marker!.at).addTo(m), d * 0.6))
+      // On landing: the caption, then at the street the road lit along its whole length and named beside it.
+      cancelAnimationFrame(landing.current)
+      const land = () => {
+        if (done.current) return
+        if (performance.now() < (flight.current?.end ?? 0) - 120) { landing.current = requestAnimationFrame(land); return }
+        setArrived(true)
+        if (s.road) {
+          ;(m.getSource('road') as maplibregl.GeoJSONSource).setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: s.road } })
+          m.setPaintProperty('road-glow', 'line-opacity', 0.75); m.setPaintProperty('road-line', 'line-opacity', 1)
+        }
+        if (s.marker) {
+          const lab = document.createElement('div')
+          lab.className = 'pin road-pin'
+          lab.innerHTML = `<span></span>`
+          lab.querySelector('span')!.textContent = s.marker.label
+          new maplibregl.Marker({ element: lab, anchor: 'left', offset: [16, 0] }).setLngLat(s.marker.at).addTo(m)
+        }
       }
+      landing.current = requestAnimationFrame(land)
       if (!last) after(step.fly + step.hold, () => stopAt(i + 1))
       else after(step.fly + tl.fadeDelay, () => finish(tl.fade / speed.current, true))
     }
@@ -142,7 +178,7 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
       const p = m.project(BANGKOK), d = Math.hypot(p.x - e.point.x, p.y - e.point.y)
       if (d < 40) start()
     })
-    return () => { window.removeEventListener('resize', onResize); cancelAnimationFrame(raf); for (const t of timers.current) clearTimeout(t); m.remove(); map.current = null }
+    return () => { window.removeEventListener('resize', onResize); cancelAnimationFrame(raf); cancelAnimationFrame(landing.current); for (const t of timers.current) clearTimeout(t); m.remove(); map.current = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -166,12 +202,12 @@ export function IntroGlobe({ onDone }: { onDone: () => void }) {
           <button id="go" type="button" onClick={start} autoFocus>Start in Bangkok</button>
         </div>
       )}
-      {phase !== 'globe' && stop && (
-        <div id="cap" className="glass" data-cap aria-live="polite">
+      {phase !== 'globe' && stop && arrived && (
+        <div id="cap" className="glass cap-in" data-cap aria-live="polite">
           <div id="capT">{stop.title}</div><div id="capS">{stop.headline}</div><div id="capX">{stop.caption}</div>
-          {phase === 'descent' && <button type="button" className="tb" style={{ marginTop: 10 }} onClick={() => finish(250)}>Skip intro</button>}
         </div>
       )}
+      {phase === 'descent' && <button type="button" id="skip-intro" className="tb glass" onClick={() => finish(250)}>Skip intro</button>}
     </div>
   )
 }

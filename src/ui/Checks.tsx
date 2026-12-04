@@ -97,7 +97,7 @@ function Working({ k }: { k: Check }) {
       <dt>Limit</dt><dd>{k.limit === null ? 'no number: see the check' : `${cmpText(k.compare)} ${x.limit}${unit}`}</dd>
       <dt>Result</dt><dd><StatusMark s={k.status} assumes={k.assumes} /></dd>
       <dt>Source</dt><dd>{gloss(k.source)}</dd>
-      <dt>Trust</dt><dd><span className={`chip ${trust}`}>{TRUST[trust]}</span></dd>
+      <dt>Trust</dt><dd><span className={`trust-line ${trust}`}>{TRUST[trust]}</span></dd>
     </dl>
   )
 }
@@ -126,7 +126,7 @@ export function ChecksList({ checks, onPreview }: { checks: Check[]; onPreview?:
           return (
             <div key={g} className="ck-card" data-group={g}>
               <div className="ck-name">{g}</div>
-              <div className="ck-count">{cardCount(rows)}</div>
+              <div className="ck-head"><div className="ck-count">{cardCount(rows)}</div><Meter rows={rows} /></div>
               <div className="ck-chips">
                 {rows.map((k, i) => {
                   const key = `${g}-${i}`, row = PREVIEW_ROW[k.ruleId], name = checkName(k)
@@ -135,7 +135,7 @@ export function ChecksList({ checks, onPreview }: { checks: Check[]; onPreview?:
                       <button type="button" className={`ck-chip st-${k.status}${open === key ? ' on' : ''}`} data-rule={k.ruleId} data-status={k.status} aria-expanded={open === key}
                         aria-label={`${name}: ${STATUS[k.status].word}${k.assumes ? ` (assumes ${k.assumes})` : ''}`}
                         onClick={() => setOpen(open === key ? null : key)} onMouseEnter={() => enter(key, row)} onMouseLeave={leave} onFocus={() => enter(key, row)} onBlur={leave}>
-                        <span className="ic" aria-hidden>{STATUS[k.status].icon}</span>{name}{k.assumes && <span className="ck-as"> (assumes {pretty(k.assumes)})</span>}
+                        <StatusGlyph status={k.status} />{name}{k.assumes && <span className="ck-as"> (assumes {pretty(k.assumes)})</span>}
                       </button>
                       {tip === key && <span className="ck-tip" role="tooltip">{row !== undefined ? `${ROW_HINT[row]} Playing on the map.` : checkMeaning(k)}</span>}
                     </span>
@@ -154,6 +154,25 @@ export function ChecksList({ checks, onPreview }: { checks: Check[]; onPreview?:
       </p>
     </section>
   )
+}
+
+/** A small drawn status mark (4 Dec 20:40, after GitHub's check runs): filled for a result, a ring for review, dashed for off. */
+export function StatusGlyph({ status }: { status: Check['status'] }) {
+  const c = STATUS[status].color
+  return (
+    <svg className="ic sm" width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+      {status === 'pass' && <><circle cx="7" cy="7" r="7" fill={c} /><path d="M4 7.2l2 2 4-4.4" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></>}
+      {status === 'fail' && <><circle cx="7" cy="7" r="7" fill={c} /><path d="M4.6 4.6l4.8 4.8M9.4 4.6l-4.8 4.8" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" /></>}
+      {status === 'manual' && <><circle cx="7" cy="7" r="6" fill="none" stroke={c} strokeWidth="2" /><circle cx="7" cy="7" r="2.2" fill={c} /></>}
+      {status === 'off' && <circle cx="7" cy="7" r="6" fill="none" stroke={c} strokeWidth="1.6" strokeDasharray="2.4 2" />}
+    </svg>
+  )
+}
+
+/** The card's share of each status as one thin bar. */
+function Meter({ rows }: { rows: Check[] }) {
+  const order: Check['status'][] = ['pass', 'manual', 'fail', 'off']
+  return <span className="ck-meter" aria-hidden>{order.map((s) => { const n = rows.filter((k) => k.status === s).length; return n ? <i key={s} style={{ flexGrow: n, background: STATUS[s].color }} /> : null })}</span>
 }
 
 /** One line on what a check is, for the chips without an animation: the check's own label, first sentence. */

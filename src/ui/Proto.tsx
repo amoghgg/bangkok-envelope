@@ -234,7 +234,7 @@ export function Panel({ hidden, onDetails }: { hidden: boolean; onDetails(s: 'ch
       </div>}
       {/* 20:00: "Choose this design" replaces the Next steps box: a one-screen summary sheet for the selected design. */}
       {done && <div className="choose-row"><button type="button" className="go2" data-choose onClick={() => setSheet(true)}><span>Choose this design</span></button></div>}
-      {sheet && done && <ChooseSheet data={sheetData(useStore.getState(), design, plotArea(output, useStore.getState().zone?.far ?? 0))} onBack={() => setSheet(false)} />}
+      {sheet && done && <ChooseSheet design={design} data={sheetData(useStore.getState(), design, plotArea(output, useStore.getState().zone?.far ?? 0))} onBack={() => setSheet(false)} />}
       {done && lim && <div className="vd-limit" data-limit={lim.kind}>{lim.kind === 'limit' && <b>What limits this plot</b>}{glossText(pretty(lim.text), seen)}</div>}
       {done && (
         <div className="rcd-links">

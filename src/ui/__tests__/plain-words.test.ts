@@ -14,7 +14,7 @@ describe('2. the product is "Buildable Bangkok" on every screen and in the page 
 describe('3. the drawing guide shows every time drawing starts', () => {
   it('New plot always opens the card; Got it starts drawing; How to draw stays', () => {
     const a = read('../../App.tsx')
-    expect(a).toMatch(/const startNewPlot = \(\) => \{ setTutorial\(true\);/)
+    expect(a).toMatch(/const startNewPlot = \(\) => \{\n(?:.*\n)?\s*setTutorial\(true\);/) // 4 Dec 20:40: the old plot fades out first, on the line before
     expect(a).not.toMatch(/if \(tutorialSeen\(\)\) beginDrawing\(\)/)
     expect(a).toMatch(/>How to draw<\/button>/)
   })

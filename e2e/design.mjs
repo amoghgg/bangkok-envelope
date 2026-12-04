@@ -17,6 +17,9 @@ try {
   ok(/What can be built on a plot, and why\./.test(intro) && /Buildable Bangkok · 1\.0/.test(intro), 'intro: the prototype title and line')
   await page.getByRole('button', { name: 'Start in Bangkok' }).click()
   await page.waitForTimeout(1500)
+  // 4 Dec 20:40: the caption shows when the flight lands, not as it leaves; Skip intro is on screen from the start.
+  ok(await page.getByRole('button', { name: 'Skip intro' }).isVisible() && (await page.locator('[data-cap]').count()) === 0, 'tour: no caption while flying, Skip intro shown')
+  await page.waitForSelector('[data-cap]', { timeout: 9000 })
   ok(/Stop 1 of 3/.test(await page.locator('[data-cap]').innerText().catch(() => '')), 'tour: "Stop 1 of 3" in the caption card')
   ok(await page.getByRole('button', { name: 'Skip intro' }).isVisible(), 'tour: a visible Skip intro button')
   // A click speeds the rest up three times (about 21 s left becomes about 7 s); it does not skip.

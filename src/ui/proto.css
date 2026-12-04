@@ -152,23 +152,23 @@ button#note { cursor: pointer; }
 @media (max-width: 520px) { #details { left: 8px; right: 8px; width: auto; max-width: none; } #details .working { padding-left: 0; } }
 
 /* Checks tab as three cards with chips; Rules tab as cards (4 Dec, 19:45). */
-#details .ck-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; align-items: start; }
-#details .ck-card { border: 1px solid #DAD6CE; border-radius: 10px; padding: 10px 12px; background: #FEFEFE; min-width: 0; }
+#details .ck-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+#details .ck-card { border: 1px solid #E3DFD8; border-radius: 8px; padding: 14px 14px 12px; background: #FEFEFE; min-width: 0; }
 #details .ck-name { font: 500 17px Newsreader, Georgia, serif; }
-#details .ck-count { font-size: 13px; color: #525150; margin: 2px 0 8px; }
-#details .ck-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-#details .ck-chipwrap { position: relative; max-width: 100%; }
-#details .ck-chip { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; text-align: left; font: 13px/1.3 Inter, system-ui, sans-serif; padding: 4px 8px; border-radius: 999px; border: 1px solid; cursor: pointer; overflow-wrap: anywhere; }
-#details .ck-chip .ic { font-weight: 700; flex: none; }
-#details .ck-chip.st-pass { background: #EAF4EE; border-color: #B9DBC6; color: #17603A; }
-#details .ck-chip.st-fail { background: #FBECEA; border-color: #EDB9B3; color: #8E1F18; }
-#details .ck-chip.st-manual { background: #FBF3E2; border-color: #E8D3A2; color: #6E4A00; }
-#details .ck-chip.st-off { background: #F0F0EE; border-color: #D6D5D1; color: #55575C; }
-#details .ck-chip.on { box-shadow: 0 0 0 2px #1C1B1A inset; }
+#details .ck-count { font: 12.5px/1.3 'JetBrains Mono', ui-monospace, monospace; color: #6A6864; white-space: nowrap; }
+#details .ck-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 6px; margin-top: 10px; }
+#details .ck-chipwrap { position: relative; min-width: 0; display: flex; }
+#details .ck-chip { flex: 1; display: flex; align-items: flex-start; gap: 8px; min-width: 0; text-align: left; font: 13px/1.35 Inter, system-ui, sans-serif; padding: 8px 10px; border-radius: 6px; border: 1px solid #E3DFD8; background: #FEFEFE; color: #1C1B1A; cursor: pointer; overflow-wrap: anywhere; transition: border-color .15s, background .15s; }
+#details .ck-chip .ic { flex: none; margin-top: 2px; }
+#details .ck-chip:hover { border-color: #B8B3AA; background: #FAF9F6; }
+#details .ck-chip.st-fail { border-color: #E3B5AF; }
+#details .ck-chip.st-off { color: #6A6864; }
+#details .ck-chip .ck-as { color: #6A6864; }
+#details .ck-chip.on { border-color: #1C1B1A; background: #F4F2EE; box-shadow: 0 0 0 1px #1C1B1A inset; }
 #details .ck-chip:focus-visible { outline: 2px solid #004E23; outline-offset: 2px; }
 #details .ck-tip { position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: max-content; max-width: min(260px, 80vw); background: #1C1B1A; color: #FEFEFE; font: 12.5px/1.4 Inter, system-ui, sans-serif; padding: 6px 8px; border-radius: 6px; transform-origin: top left; transition: transform .2s; pointer-events: auto; }
 #details .ck-tip:hover { transform: scale(1.15); }
-#details .ck-work { margin-top: 10px; border-top: 1px solid #E6E3DD; padding-top: 8px; min-width: 0; }
+#details .ck-work { margin-top: 12px; border-top: 1px solid #E6E3DD; padding-top: 10px; min-width: 0; }
 #details .ck-wname { font-weight: 600; font-size: 14px; margin-bottom: 4px; overflow-wrap: anywhere; }
 #details .ck-work .working { padding: 0; grid-template-columns: 72px minmax(0, 1fr); }
 #details .ck-work .status .ic { width: auto; }
@@ -180,7 +180,8 @@ button#note { cursor: pointer; }
 #details .rc-val { font: 13px 'IBM Plex Mono', monospace; white-space: nowrap; }
 #details .rc-mean { font-size: 13.5px; color: #525150; margin-top: 3px; }
 #details .rc-tag { display: inline-block; margin-top: 6px; font: 11.5px 'IBM Plex Mono', monospace; color: #525150; background: #F0EEE9; border-radius: 4px; padding: 2px 6px; overflow-wrap: anywhere; }
-#details .ck-chip .ic, #details .ck-work .ic { min-width: 0; width: auto; height: auto; padding: 0; border: 0; border-radius: 0; background: none; display: inline; gap: 0; }
+#details .ck-work .ic { min-width: 0; width: auto; height: auto; padding: 0; border: 0; border-radius: 0; background: none; display: inline; gap: 0; }
+#details .ck-chip .ic.sm { min-width: 0; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 0; background: none; display: block; }
 #details .ck-work dd, #details .ck-work .status { white-space: normal; overflow-wrap: anywhere; }
 #details .ck-work .chip { white-space: normal; max-width: 100%; }
 
@@ -212,3 +213,32 @@ button#note { cursor: pointer; }
   body.printing-sheet #choose-sheet .cs-paper { box-shadow: none; border-radius: 0; max-height: none; overflow: visible; width: 100%; padding: 0; }
   body.printing-sheet #choose-sheet .no-print { display: none !important; }
 }
+/* New plot (4 Dec 20:40): labels and pins on the map fade with the old plot. */
+.vanishing .maplibregl-marker { transition: opacity .6s ease; opacity: 0; }
+/* Intro (4 Dec 20:40): Skip stays put for the whole descent; the caption rises in on arrival; the street label sits beside the lit road. */
+#skip-intro { position: fixed; top: 18px; right: 18px; z-index: 30; }
+.cap-in { animation: capIn .45s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes capIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.road-pin span { font-weight: 600; letter-spacing: .01em; }
+@media (prefers-reduced-motion: reduce) { .cap-in { animation: none; } }
+
+/* Checks (4 Dec 20:40): card head with the count and a thin status bar; trust as plain text. */
+#details .ck-card > .ck-name { display: inline; }
+#details .ck-head { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+#details .ck-meter { flex: 1; display: flex; gap: 2px; height: 4px; border-radius: 2px; overflow: hidden; max-width: 160px; margin-left: auto; }
+#details .ck-meter i { display: block; min-width: 4px; }
+#details .ck-work .trust-line { font-size: 13px; color: #3F3E3B; }
+#details .ck-work .trust-line.checked::before { content: '✓ '; color: #1e7a46; font-weight: 700; }
+#details .ck-work .trust-line.assumed::before { content: '≈ '; color: #946200; font-weight: 700; }
+#details .ck-work .trust-line.review::before { content: '! '; color: #946200; font-weight: 700; }
+/* Choose this design (4 Dec 20:40): the plan beside the inputs and figures. */
+#choose-sheet .cs-paper { width: min(1180px, 100%); }
+#choose-sheet .cs-cols { grid-template-columns: 300px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+#choose-sheet .cs-plan { margin: 0; }
+#choose-sheet .cs-plan svg { display: block; width: 100%; height: auto; border: 1px solid #E6E3DD; border-radius: 6px; }
+#choose-sheet .cs-plan figcaption { font-size: 12px; line-height: 1.4; color: #525150; margin-top: 6px; }
+#choose-sheet .cs-coords { display: block; margin-top: 4px; }
+#choose-sheet .linkish { background: none; border: 0; padding: 0; font: inherit; color: #004E23; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+@media (max-width: 900px) { #choose-sheet .cs-cols { grid-template-columns: 1fr; } #choose-sheet .cs-plan svg { max-width: 360px; } }
+@media print { body.printing-sheet #choose-sheet .cs-cols { grid-template-columns: 240px 1fr 1fr; } }
+body.plot-leaving [data-panel], body.plot-leaving [data-map-key], body.plot-leaving [data-bar] { transition: opacity .6s ease, transform .6s ease; opacity: 0; transform: translateY(6px); pointer-events: none; }

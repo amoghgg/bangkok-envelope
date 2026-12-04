@@ -34,6 +34,9 @@ for (const w of [440, 768, 1366]) {
   ok(!!panel && !!work && work.x >= panel.x - 0.5 && work.x + work.width <= panel.x + panel.width + 0.5, `${w} px: the working is inside the panel's width`, work && panel ? `working ${Math.round(work.x)}..${Math.round(work.x + work.width)}, panel ${Math.round(panel.x)}..${Math.round(panel.x + panel.width)}` : '')
   ok(!!panel && panel.x + panel.width <= w + 0.5 && panel.x >= -0.5, `${w} px: the panel is inside the window`)
   ok(!!work && !!cb && work.y > cb.y && work.y + work.height <= cb.y + cb.height + 0.5, `${w} px: the working opens under the card's chips, inside the card`)
+  // 4 Dec 20:40: opening a check moves no card sideways; the cards stay one under the other, none overlapping.
+  const boxes = await page.locator('.ck-card').evaluateAll((cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return [r.x, r.y, r.width, r.height] }))
+  ok(boxes.every((b) => Math.abs(b[0] - boxes[0][0]) < 1 && Math.abs(b[2] - boxes[0][2]) < 1) && boxes.every((b, i) => i === 0 || b[1] >= boxes[i - 1][1] + boxes[i - 1][3] - 0.5), `${w} px: with a check open, the cards stay aligned, one under the other`, JSON.stringify(boxes.map((b) => b.map(Math.round))))
   const clipped = await card.locator('.ck-work dd').evaluateAll((ds) => ds.filter((d) => d.scrollWidth > d.clientWidth + 1).length)
   ok(clipped === 0, `${w} px: no working line is clipped`, `${clipped} clipped`)
   const bg = await page.locator('[data-details]').evaluate((e) => getComputedStyle(e).backgroundColor)
@@ -59,6 +62,17 @@ for (const w of [440, 768, 1366]) {
       const fit = await page.locator('#choose-sheet .cs-paper').evaluate((e) => e.scrollHeight <= e.clientHeight + 1)
       ok(fit, `Choose this design (${id}): one screen, no scrolling at 1366 x 768`)
       if (shot) await page.screenshot({ path: `${shot}-sheet-${id}.png` })
+      ok(await page.locator('[data-sheet-plan] svg [data-plan="building"] path').count() > 0, `Choose this design (${id}): the plan shows the building`)
+      if (id === 'A') {
+        const [jpg] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.getByRole('button', { name: 'Save as JPG' }).click()])
+        const jp = await jpg.path(); const { readFileSync } = await import('node:fs'); const bytes = readFileSync(jp)
+        ok(/\.jpg$/.test(jpg.suggestedFilename()) && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes.length > 20000, 'Save as JPG: a JPEG file', `${jpg.suggestedFilename()} ${bytes.length} bytes`)
+        const [csv] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.getByRole('button', { name: 'Coordinates (CSV)' }).click()])
+        const txt = readFileSync(await csv.path(), 'utf8')
+        ok(txt.startsWith('shape,floor,base_m,top_m,vertex,longitude,latitude') && /\nplot,,,,1,100\.5\d+,13\.7\d+/.test(txt), 'Coordinates (CSV): the plot corners in longitude, latitude', txt.split('\n').slice(0, 2).join(' | '))
+        const [gj] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.getByRole('button', { name: 'GeoJSON' }).click()])
+        ok(JSON.parse(readFileSync(await gj.path(), 'utf8')).features.length > 3, 'GeoJSON: plot, road side, footprint and floors')
+      }
       await page.getByRole('button', { name: 'Back to the design' }).click(); await page.waitForTimeout(200)
       ok(await page.locator('[data-choose-sheet]').count() === 0, `Choose this design (${id}): Back closes the sheet`)
     }

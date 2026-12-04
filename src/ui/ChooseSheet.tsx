@@ -1,9 +1,12 @@
 // Amogh (4 Dec, 20:00): "Choose this design" opens a one-screen summary sheet for the design selected (A or B):
 // title, street and date; the inputs; the figures through the same formatter as the result card; the verdict and, in
 // the clear case only, the limit sentence (the page's condition); what a person must confirm; the scope line; Print,
-// Copy summary, Copy link and Back. Print prints only the sheet, on one A4 page. No map picture: the map canvas is not
-// kept after drawing (preserveDrawingBuffer is off), so a snapshot is not cheap.
-import { useEffect } from 'react'
+// Copy summary, Copy link and Back. Print prints only the sheet, on one A4 page.
+// 4 Dec 20:40: the sheet shows the building's actual layout (a plan drawn from the engine's shapes, not a map
+// snapshot), with Save as JPG and the coordinates as CSV or GeoJSON.
+import { useEffect, useMemo } from 'react'
+import { useStore } from '../state/store'
+import { planGeometry, planSvg, coordinatesCsv, coordinatesGeoJSON } from './layoutPlan'
 import { createPortal } from 'react-dom'
 import type { AppState } from '../state/store'
 import { sideLabel } from '../state/store'
@@ -54,7 +57,38 @@ export function sheetData(s: Pick<AppState, 'output' | 'plotRing' | 'frontEdge' 
   }
 }
 
-export function ChooseSheet({ data, onBack }: { data: SheetData; onBack(): void }) {
+function download(name: string, blob: Blob) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob); a.download = name
+  document.body.appendChild(a); a.click(); a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+}
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** The JPG: the plan beside the title, inputs and figures, on one landscape page (1600 × 1000). */
+async function saveJpg(data: SheetData, plan: string, name: string) {
+  const W = 1600, H = 1000, font = 'Inter, Arial, sans-serif'
+  const rows = [...data.inputs, ['', ''] as [string, string], ...data.figures]
+  const text = rows.map(([k, v], i) => k ? `<text x="1000" y="${200 + i * 40}" font-family="${font}" font-size="22" fill="#525150">${esc(k)}</text><text x="1540" y="${200 + i * 40}" text-anchor="end" font-family="Menlo, monospace" font-size="21" fill="#1C1B1A">${esc(v)}</text>` : '').join('')
+  const inner = plan.replace(/^<svg [^>]*>/, '').replace(/<\/svg>$/, '')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#FEFEFE"/>`
+    + `<text x="60" y="86" font-family="Georgia, serif" font-size="44" fill="#1C1B1A">${esc(data.title)}</text>`
+    + `<text x="60" y="126" font-family="${font}" font-size="22" fill="#525150">${esc([data.street, new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · '))}</text>`
+    + `<svg x="40" y="160" width="900" height="780" viewBox="0 0 320 300">${inner}</svg>${text}`
+    + `<text x="1000" y="${200 + rows.length * 40 + 30}" font-family="${font}" font-size="20" font-weight="600" fill="#1C1B1A">${esc(data.verdict)}</text>`
+    + `<text x="60" y="970" font-family="${font}" font-size="18" fill="#525150">${esc(SCOPE_LINE)}</text></svg>`
+  const img = new Image()
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  await img.decode()
+  const c = document.createElement('canvas'); c.width = W; c.height = H
+  c.getContext('2d')!.drawImage(img, 0, 0)
+  c.toBlob((b) => { if (b) download(name, b) }, 'image/jpeg', 0.92)
+}
+
+export function ChooseSheet({ data, design, onBack }: { data: SheetData; design: Design; onBack(): void }) {
+  const st = useStore.getState()
+  const plan = useMemo(() => { const g = planGeometry(st, design); return g ? planSvg(g, { w: 320, h: 300 }) : null }, [st, design])
+  const base = `buildable-bangkok-design-${design.id}`
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onBack() }
     window.addEventListener('keydown', k)
@@ -71,6 +105,10 @@ export function ChooseSheet({ data, onBack }: { data: SheetData; onBack(): void 
           <p className="cs-sub">{data.street ? `${data.street} · ` : ''}{date}</p>
         </header>
         <div className="cs-cols">
+          {plan && <figure className="cs-plan" data-sheet-plan aria-label="Plan of the plot and the building, north up, to scale">
+            <div dangerouslySetInnerHTML={{ __html: plan }} />
+            <figcaption>Plan, north up · blue: the ground floor, dashed white: the top floor, dashed green: where the rules let it stand. <span className="cs-coords no-print">Save: <button type="button" className="linkish" onClick={() => download(`${base}-coordinates.csv`, new Blob([coordinatesCsv(st, design)], { type: 'text/csv' }))}>Coordinates (CSV)</button> · <button type="button" className="linkish" onClick={() => download(`${base}.geojson`, new Blob([coordinatesGeoJSON(st, design)], { type: 'application/geo+json' }))}>GeoJSON</button></span></figcaption>
+          </figure>}
           <section aria-label="Inputs">
             <h2>Inputs</h2>
             <dl className="cs-dl">{data.inputs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -86,6 +124,7 @@ export function ChooseSheet({ data, onBack }: { data: SheetData; onBack(): void 
         <p className="cs-scope">{SCOPE_LINE}</p>
         <div className="cs-actions no-print">
           <button type="button" className="go2" onClick={() => window.print()}><span>Print</span></button>
+          {plan && <button type="button" className="tb" onClick={() => { void saveJpg(data, plan, `${base}.jpg`) }}>Save as JPG</button>}
           <CopySummary underReview={true} />
           <CopyLink />
           <button type="button" className="tb" onClick={onBack}>Back to the design</button>

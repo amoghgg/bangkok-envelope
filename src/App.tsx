@@ -86,7 +86,11 @@ export default function App() {
     else window.setTimeout(() => drawRef.current?.startDrawing(why), FLATTEN_MS)
   }
   // The drawing guide shows every time drawing starts (Amogh, 4 Dec 16:10); Got it starts the drawing.
-  const startNewPlot = () => { setTutorial(true); useUi.getState().setCap({ t: 'Before you draw', s: 'read the three steps', x: 'Press Got it on the card to start drawing.' }) }
+  // New plot (4 Dec, 20:40): the old plot fades out and its building sinks at once, then the space is empty.
+  const startNewPlot = () => {
+    if (useStore.getState().plotRing) { camera.orbit(false); camera.vanish(700).then(() => { drawRef.current?.clear(); camera.unvanish(); camera.drawView(900) }) }
+    setTutorial(true); useUi.getState().setCap({ t: 'Before you draw', s: 'read the three steps', x: 'Press Got it on the card to start drawing.' })
+  }
 
   // With no plot from a link, drawing starts once the opening is over (or at once, with no opening).
   // BLOCKER guard (4 Dec): until that first drawing has started, the page never says "No plot yet".

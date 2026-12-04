@@ -107,7 +107,52 @@ const HANDLERS = ['dragPan', 'scrollZoom', 'dragRotate', 'doubleClickZoom', 'tou
 function applyInteractive(m: MlMap) { for (const h of HANDLERS) { if (interactive) m[h].enable(); else m[h].disable() } }
 let orbitRaf = 0
 const orbitFns = new Set<(on: boolean) => void>()
+// New plot (Amogh, 4 Dec 20:40): the old plot leaves at once with a transition, not abruptly. Its outline, road
+// side, building and allowed space fade out while the building sinks; the caller then clears the plot and calls
+// unvanish(), which puts the layers' own opacity back (they are empty by then).
+const VANISH: [string, string][] = [['plot-fill', 'fill-opacity'], ['plot-line', 'line-opacity'], ['front-edge', 'line-opacity'], ['side-roads', 'line-opacity'], ['side-roads-flagged', 'line-opacity'], ['design-floors', 'fill-extrusion-opacity']]
+let vanished: [string, string, unknown][] = []
+// Paint properties by name (the typed API wants a literal key).
+const paint = (m: MlMap) => m as unknown as { getPaintProperty(l: string, p: string): unknown; setPaintProperty(l: string, p: string, v: unknown): void }
+let lastFloors: GeoJSON.GeoJSON | null = null
+const overlayCanvases = (m: MlMap) => [...m.getContainer().querySelectorAll('canvas')].filter((c) => c !== m.getCanvas()) as HTMLElement[]
 export const camera = {
+  vanish(ms = 700): Promise<void> {
+    const m = mapRef
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (!m || reduce) return Promise.resolve()
+    vanished = []
+    // Terra Draw's own layers (the plot's handles and outline) fade with it.
+    const td: [string, string][] = (m.getStyle().layers ?? []).filter((l) => l.id.startsWith('td-')).flatMap((l) => l.type === 'fill' ? [[l.id, 'fill-opacity']] : l.type === 'line' ? [[l.id, 'line-opacity']] : l.type === 'circle' ? [[l.id, 'circle-opacity'], [l.id, 'circle-stroke-opacity']] : []) as [string, string][]
+    for (const [id, prop] of [...VANISH, ...td]) {
+      if (!m.getLayer(id)) continue
+      vanished.push([id, prop, paint(m).getPaintProperty(id, prop)])
+      paint(m).setPaintProperty(id, `${prop}-transition`, { duration: ms, delay: 0 })
+      paint(m).setPaintProperty(id, prop, 0)
+    }
+    for (const c of overlayCanvases(m)) { c.style.transition = `opacity ${ms}ms ease, transform ${ms}ms ease`; c.style.opacity = '0' }
+    m.getContainer().classList.add('vanishing'); document.body.classList.add('plot-leaving')
+    // The building sinks into the ground as it fades.
+    const t0 = performance.now(), src = m.getSource('design-floors') as maplibregl.GeoJSONSource | undefined
+    const feats = lastFloors && 'features' in lastFloors ? (lastFloors as GeoJSON.FeatureCollection).features : null
+    if (src && feats?.length) {
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / ms), e = 1 - k * k
+        src.setData({ type: 'FeatureCollection', features: feats.map((f) => ({ ...f, properties: { ...f.properties, b: (f.properties?.b ?? 0) * e, h: (f.properties?.h ?? 0) * e } })) })
+        if (k < 1) requestAnimationFrame(step)
+      }
+      requestAnimationFrame(step)
+    }
+    return new Promise((r) => window.setTimeout(r, ms))
+  },
+  unvanish() {
+    const m = mapRef
+    if (!m) return
+    for (const [id, prop, v] of vanished) if (m.getLayer(id)) { paint(m).setPaintProperty(id, `${prop}-transition`, { duration: 0, delay: 0 }); paint(m).setPaintProperty(id, prop, v ?? (prop === 'fill-opacity' ? 0.35 : 1)) }
+    vanished = []
+    for (const c of overlayCanvases(m)) { c.style.transition = ''; c.style.opacity = '' }
+    m.getContainer().classList.remove('vanishing'); document.body.classList.remove('plot-leaving')
+  },
   setInteractive(on: boolean) { interactive = on; if (mapRef) applyInteractive(mapRef) },
   top() {
     mapRef?.easeTo({ pitch: 0, bearing: 0, padding: { ...(mapRef?.getPadding() ?? {}), top: 0 }, duration: 600 })
@@ -552,7 +597,7 @@ export default function MapView({ onReady }: MapViewProps) {
           // Moment 1: while a shape step is shown, the map shows that step's space and no design.
           if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing || s.stepMesh !== p.stepMesh || s.hiFloor !== p.hiFloor) {
             const fl = s.stepMesh ? EMPTY : floorsGeoJSON(s)
-            setData(m, 'design-floors', fl)
+            setData(m, 'design-floors', fl); lastFloors = fl
           }
           if (p && s.satellite !== p.satellite) setBase(m, s.satellite)
           if (!p || s.output !== p.output || s.stepMesh !== p.stepMesh || s.flatSpace !== p.flatSpace) {
