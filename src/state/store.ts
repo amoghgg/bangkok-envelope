@@ -38,11 +38,11 @@ export function zoneFor(ring: LngLat[] | null): { zone: Zone | null; note: strin
   if (!ring) return { zone: ZONE_Y10, note: null }
   const zones = zonesForPolygon(ring)
   if (zones.length === 0)
-    return { zone: null, note: 'This plot is outside the demo area. Zoning is bundled only for Sukhumvit between Asok and Thonglor. Use "Go to demo area".' }
+    return { zone: null, note: 'This plot is outside the area this tool covers. It works for one zone: ย.10, along Sukhumvit between Asok and Thong Lo.' }
   if (zones.length > 1)
     return { zone: null, note: `This plot crosses a zone boundary (${zones.join(' and ')}). Draw it inside one zone.` }
   if (zones[0] !== ZONE_Y10.id)
-    return { zone: null, note: `This plot is in zone ${zones[0]}. The tool assesses zone ย.10 only; its FAR and use rules differ. Move the plot into ย.10 (the sois east of Asok, for example Soi 39), or use "Go to demo area".` }
+    return { zone: null, note: `This plot is in zone ${zones[0]}. The tool assesses zone ย.10 only; its FAR and use rules differ. Move the plot into ย.10 (the sois east of Asok, for example Soi 39), or use "Go to the covered area".` }
   return { zone: ZONE_Y10, note: null }
 }
 
@@ -136,6 +136,18 @@ export interface AppState {
   setStepMesh(m: { positions: Float32Array; indices: Uint32Array } | null): void
   /** Moment 1: bumped when a preset loads, so the steps replay. */
   replaySeq: number
+  /** Design step 4: Design A's floors are stacking; the scene leaves out the overrun and labels meanwhile. */
+  stacking: boolean
+  setStacking(on: boolean): void
+  /** Design step 5: floor markers on the shown design (a click on the building). */
+  floorMarks: boolean
+  /** bangkok3.html: the floor picked from the level buttons (-1: none); drawn green. */
+  hiFloor: number
+  setHiFloor(i: number): void
+  /** bangkok3.html: the plan map or the satellite photograph. */
+  satellite: boolean
+  setSatellite(on: boolean): void
+  setFloorMarks(on: boolean): void
   requestReplay(): void
   setFloorHeight(h: number): void
   setOverrun(h: number): void
@@ -413,6 +425,14 @@ export const useStore = create<AppState>()((set, get) => ({
   setRoadJustInside: (roadJustInside) => set({ roadJustInside }),
   setRoadCheckPending: (roadCheckPending) => set({ roadCheckPending }),
   replaySeq: 0,
+  stacking: false,
+  setStacking: (stacking) => set({ stacking }),
+  floorMarks: false,
+  setFloorMarks: (floorMarks) => set({ floorMarks }),
+  hiFloor: -1,
+  setHiFloor: (hiFloor) => set({ hiFloor }),
+  satellite: false,
+  setSatellite: (satellite) => set({ satellite }),
   requestReplay: () => set({ replaySeq: get().replaySeq + 1 }),
   setFloorHeight: (floorHeight) => set({ floorHeight }),
   setOverrun: (overrun) => set({ overrun }),

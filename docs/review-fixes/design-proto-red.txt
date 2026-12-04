@@ -1,0 +1,19 @@
+FAIL  intro: the prototype title and line
+FAIL  tour: "Stop 1 of 3" in the caption card
+FAIL  no left panel
+FAIL  no header bar
+FAIL  drawing tutorial card: "How to draw a plot"
+FAIL  drawing caption in the caption card
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: window.__preset is not a function
+    at eval (eval at evaluate (:370:30), <anonymous>:1:14)
+    at UtilityScript.evaluate (<anonymous>:372:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /Users/amoghbajpai/Projects/gm-assignment/e2e/design.mjs:34:12 {
+  log: []
+}
+
+Node.js v25.6.0

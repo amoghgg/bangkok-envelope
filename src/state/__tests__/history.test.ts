@@ -76,6 +76,15 @@ describe('history wired to the store', () => {
     ctl = connectHistory()
   })
 
+  it('design step 3: the road side picked by default (quietly) is part of the closing step, not a step of its own', async () => {
+    const { quietly } = await import('../history')
+    st().setPlot(ring0, 'new'); await tick()
+    quietly(() => st().setFrontEdge(edgeNearest(st().plotRing!, P.frontNear))); await tick()
+    expect(st().frontEdge).not.toBeNull()
+    ctl.back()
+    expect(st().plotRing).toBeNull() // one undo goes back to before the plot, as before the default pick
+  })
+
   it('records inputs only, and undo restores every input and the derived roads', async () => {
     st().setPlot(ring0, 'new'); st().setFrontEdge(edgeNearest(st().plotRing!, P.frontNear)); st().setFrontWidth(12)
     await tick()
@@ -144,5 +153,18 @@ describe('history wired to the store', () => {
     expect(st().plotRing).toEqual(ring0)
     expect(st().frontWidth).toBe(12)
     expect(ctl.canRedo()).toBe(false)
+  })
+})
+
+describe('design step 2: one gesture is one step', () => {
+  it('commits in the same gesture merge however far apart in time; a new gesture is a new step', async () => {
+    const { History } = await import('../history')
+    const h = new History<number>(0)
+    h.commit(1, 'plotRing', 0, 7)
+    h.commit(2, 'plotRing', 5000, 7)
+    h.commit(3, 'plotRing', 9000, 7)
+    expect(h.past).toEqual([0])
+    h.commit(4, 'plotRing', 20000, 8)
+    expect(h.past).toEqual([0, 3])
   })
 })

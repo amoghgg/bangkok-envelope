@@ -1,0 +1,4 @@
+     × reviewer W1: the toggle never claims the most the rules allow; it matches Method and limits (a minimum)
+     × reads as one sentence a client can follow
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 12 passed (14)

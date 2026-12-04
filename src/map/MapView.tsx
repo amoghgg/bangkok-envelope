@@ -2,6 +2,7 @@
 // Layer order (docs/LLD.md section 7): base, ctx-buildings, plot-fill,
 // front-edge, design-floors, then Terra Draw's own layers on top.
 // Agent 7 takes over the 3D layers in src/map/layers.ts.
+import { stepZoom } from './frame'
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MlMap, MapMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -17,30 +18,111 @@ import { edgesNearLines, canBePublicRoad, roadInPlot } from '../state/roadsNear'
 import { unmarkedRoadEdges } from '../state/store'
 import polygonClipping from 'polygon-clipping'
 import { createEnvelopeOverlay, type EnvelopeOverlay, type Scene } from './envelopeLayer'
-import { sceneLabels } from './sceneLabels'
-import { addContextLayer, type ContextLayer } from './contextLayer'
-import { estimatedShare } from './contextBuildings'
+import { setGesture } from '../state/history'
+import { CLICK_PX } from './drawGeom'
+import { zoneOutline } from '../ui/intro'
+import { IMAGERY } from '../ui/intro'
 
-export const STYLE_URLS = [
-  'https://tiles.openfreemap.org/styles/liberty',
-  'https://tiles.openfreemap.org/styles/positron',
-] as const
+/** bangkok3.html (4 Dec): the prototype's map. Esri World Imagery under a plan map drawn from OpenFreeMap's
+ *  vector tiles; the plan shows by default and the satellite photograph fades in from the toolbar. */
+export function protoStyle(): StyleSpecification {
+  return {
+    version: 8,
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    light: { anchor: 'map', position: [1.4, 215, 38], intensity: 0.55, color: '#fff3df' },
+    sources: {
+      sat: { type: 'raster', tiles: [...IMAGERY.tiles], tileSize: 256, maxzoom: IMAGERY.maxzoom, attribution: IMAGERY.attribution },
+      ofm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' },
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#E4E3DB' } },
+      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.12, 'raster-contrast': 0.08, 'raster-fade-duration': 300, 'raster-opacity': 0 } },
+      { id: 'b3d', type: 'fill-extrusion', source: 'ofm', 'source-layer': 'building', minzoom: 14.5, layout: { visibility: 'none' },
+        paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 9], 0, '#f2f6fb', 60, '#dbe6f3', 200, '#c3d4ea'],
+          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 9], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0, 'fill-extrusion-vertical-gradient': true } },
+      { id: 'v-water', type: 'fill', source: 'ofm', 'source-layer': 'water', paint: { 'fill-color': '#C5D6D8' } },
+      { id: 'v-park', type: 'fill', source: 'ofm', 'source-layer': 'park', paint: { 'fill-color': '#CBE2CC' } },
+      { id: 'v-green', type: 'fill', source: 'ofm', 'source-layer': 'landcover', paint: { 'fill-color': '#DCE6D6' } },
+      { id: 'v-bldg', type: 'fill', source: 'ofm', 'source-layer': 'building', minzoom: 14, paint: { 'fill-color': '#D5D1C8', 'fill-outline-color': '#BDB9B1' } },
+      { id: 'v-road', type: 'line', source: 'ofm', 'source-layer': 'transportation', layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#FEFEFE', ['secondary', 'tertiary'], '#FBFAF7', '#F6F5F1'],
+          'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 2, 0.6], 18, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 30, ['secondary', 'tertiary'], 20, 11]] } },
+      { id: 'v-label', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', minzoom: 14, layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 12 },
+        paint: { 'text-color': '#5E5B56', 'text-halo-color': '#F3F2EF', 'text-halo-width': 1.4 } },
+    ],
+  } as StyleSpecification
+}
+
+const PLAN_FILLS = ['v-water', 'v-park', 'v-green', 'v-bldg']
+/** bangkok3.html: cross-fade between the plan map and the satellite photograph (1.3 s; at once under reduced motion).
+ *  On the photograph the 3D buildings show, except those standing on the plot. */
+function setBase(m: MlMap, sat: boolean) {
+  if (sat) {
+    let ids: (string | number)[] = []
+    const ring = useStore.getState().plotRing
+    try {
+      if (ring) {
+        const c = ring.map((q) => m.project(q)), xs = c.map((q) => q.x), ys = c.map((q) => q.y)
+        ids = m.queryRenderedFeatures([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { layers: ['v-bldg'] }).map((f) => f.id).filter((v): v is string | number => v !== undefined && v !== null)
+      }
+    } catch { /* no buildings hidden */ }
+    m.setFilter('b3d', ids.length ? ['!', ['in', ['id'], ['literal', ids]]] : null)
+    m.setLayoutProperty('b3d', 'visibility', 'visible')
+  }
+  const apply = (a: number) => {
+    m.setPaintProperty('sat', 'raster-opacity', a)
+    m.setPaintProperty('b3d', 'fill-extrusion-opacity', 0.5 * a)
+    for (const id of PLAN_FILLS) m.setPaintProperty(id, 'fill-opacity', 1 - a)
+    m.setPaintProperty('v-road', 'line-opacity', 1 - a)
+    m.setPaintProperty('v-label', 'text-opacity', 1 - a)
+  }
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const t0 = performance.now(), ms = reduce ? 0 : 1300
+  const frame = (now: number) => {
+    const p = ms ? Math.min(1, (now - t0) / ms) : 1, q = p * p * (3 - 2 * p)
+    apply(sat ? q : 1 - q)
+    if (p < 1) requestAnimationFrame(frame)
+    else if (!sat) m.setLayoutProperty('b3d', 'visibility', 'none')
+  }
+  requestAnimationFrame(frame)
+}
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
 
 const CENTER: [number, number] = [100.5735, 13.74] // Sukhumvit Soi 39
+/** Where drawing starts after the opening: beside Soi Sukhumvit 35 (the prototype's street). */
+export const SOI35: [number, number] = [100.57014, 13.7357]
 const TILT = 55
 
 /** Camera helpers: draw in a flat top view, look at results in 3D. */
 let mapRef: MlMap | null = null
+// BLOCKER guard (4 Dec): the plan map takes no drags, zooms or rotations while the opening plays over it.
+let interactive = true
+const HANDLERS = ['dragPan', 'scrollZoom', 'dragRotate', 'doubleClickZoom', 'touchZoomRotate', 'keyboard', 'boxZoom'] as const
+function applyInteractive(m: MlMap) { for (const h of HANDLERS) { if (interactive) m[h].enable(); else m[h].disable() } }
+let orbitRaf = 0
+const orbitFns = new Set<(on: boolean) => void>()
 export const camera = {
+  setInteractive(on: boolean) { interactive = on; if (mapRef) applyInteractive(mapRef) },
   top() {
     mapRef?.easeTo({ pitch: 0, bearing: 0, duration: 600 })
+  },
+  /** Design step 2: drawing starts in a flat top view, close enough that a lot fills a good part of the screen. */
+  drawView(ms = 600) {
+    if (!mapRef) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    mapRef.easeTo({ pitch: 0, bearing: 0, zoom: Math.max(mapRef.getZoom(), 18.3), duration: reduce ? 0 : ms, easing: (t) => t * t * (3 - 2 * t) })
   },
   tilt() {
     mapRef?.easeTo({ pitch: TILT, duration: 600 })
   },
   isTop: () => (mapRef ? mapRef.getPitch() < 5 : false),
+  /** Design step 1: where the plan map stands, so the opening can land on it. */
+  view(): { center: [number, number]; zoom: number; pitch: number; bearing: number } | null {
+    if (!mapRef) return null
+    const c = mapRef.getCenter()
+    return { center: [c.lng, c.lat], zoom: mapRef.getZoom(), pitch: mapRef.getPitch(), bearing: mapRef.getBearing() }
+  },
   /** Pillar 2: ease to a three-quarter view from across the fronting road. */
   threeQuarter(ring: [number, number][], frontEdges: number[]) {
     if (!mapRef || !frontEdges.length) return
@@ -63,6 +145,91 @@ export const camera = {
     const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1])
     mapRef.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 120, maxZoom: 18.3, pitch: 0, bearing: 0, duration: 0 })
   },
+  /** Design step 5: keep `px` on the map's right for a card, so camera moves centre the plot in the rest. */
+  reserveRight(px: number) {
+    // The toolbar keeps 72 px on the left whenever a card is on the right.
+    const left = 0
+    if (!mapRef || (mapRef.getPadding().right === px && mapRef.getPadding().left === left)) return
+    // Set at once, as the card appears: an eased padding is cut short by the camera move that follows.
+    mapRef.setPadding({ top: 0, bottom: 0, left, right: px })
+  },
+  /** Design step 5: turn the view by `deg` degrees (reduced motion: at once). */
+  rotate(deg: number) {
+    if (!mapRef) return
+    camera.orbit(false)
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    mapRef.easeTo({ bearing: mapRef.getBearing() + deg, duration: reduce ? 0 : 500 })
+  },
+  /** Design step 5: a slow orbit round the plot until stopped (by the button, a press on the map or any camera action). */
+  orbit(on: boolean) {
+    cancelAnimationFrame(orbitRaf); orbitRaf = 0
+    orbitFns.forEach((f) => f(on))
+    if (!on || !mapRef) return
+    const m = mapRef
+    let last = performance.now()
+    const stop = () => camera.orbit(false)
+    m.getCanvasContainer().addEventListener('pointerdown', stop, { once: true })
+    m.getCanvasContainer().addEventListener('wheel', stop, { once: true })
+    const step = (now: number) => {
+      m.setBearing(m.getBearing() + (now - last) * 0.008); last = now
+      orbitRaf = requestAnimationFrame(step)
+    }
+    orbitRaf = requestAnimationFrame(step)
+  },
+  onOrbit(fn: (on: boolean) => void) { orbitFns.add(fn); return () => { orbitFns.delete(fn) } },
+  orbiting: () => orbitRaf !== 0,
+  /** Design step 4: show only the floors that start below `z` metres (null shows them all): floors stacking. */
+  floorsUpTo(z: number | null) {
+    if (!mapRef?.getLayer('design-floors')) return
+    mapRef.setFilter('design-floors', z === null ? null : ['<', ['get', 'base'], z])
+  },
+  /** Design step 3: the plot in the map space left of a card on the right (card width + margins). */
+  frameBeside(ring: [number, number][], rightPx: number, leftPx = 60) {
+    if (!mapRef) return
+    const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1])
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    mapRef.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 110, bottom: 200, left: leftPx, right: rightPx }, maxZoom: 19, duration: reduce ? 0 : 500 })
+  },
+  /** bangkok3.html: the result view, the plot centred beside the panel, tilted 60 degrees; `turn` adds bearing slowly. */
+  /** Item 9: during the build steps, the plot fills about a third of the free map area (left of the panel,
+   *  above the caption card). */
+  stepFrame(ms = 1400) {
+    const g = plotGeo(); if (!mapRef || !g) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const c = mapRef.getContainer(), W = c.clientWidth - 392, H = c.clientHeight - 230
+    mapRef.easeTo({ center: g.c, zoom: stepZoom(g.area, W, H, g.c[1]), pitch: 50, padding: { ...mapRef.getPadding(), bottom: 230 }, duration: reduce ? 0 : ms })
+  },
+  home(ms = 1400, turn = 0) {
+    const g = plotGeo(); if (!mapRef || !g) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    mapRef.easeTo({ center: g.c, zoom: Math.max(17.2, 19.2 - Math.log2(Math.sqrt(g.area) / 30)), pitch: 60, bearing: mapRef.getBearing() + turn, padding: { ...mapRef.getPadding(), bottom: 0 }, duration: reduce ? 0 : ms })
+  },
+  /** bangkok3.html: where an i looks from: above, from the side, or tilted round the building. */
+  look(kind: 'top' | 'side' | 'tilt' | 'close') {
+    const g = plotGeo(); if (!mapRef || !g) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const z = Math.max(17.4, 19.5 - Math.log2(Math.sqrt(g.area) / 30)), b = mapRef.getBearing()
+    const v = kind === 'top' ? { zoom: z, pitch: 0, bearing: b, duration: 1300 }
+      : kind === 'side' ? { zoom: z - 0.2, pitch: 74, bearing: b + 60, duration: 1500 }
+      : kind === 'tilt' ? { zoom: z, pitch: 62, bearing: b + 30, duration: 1400 }
+      : { zoom: z + 0.7, pitch: 50, bearing: b - 30, duration: 1400 }
+    mapRef.easeTo({ center: g.c, ...v, duration: reduce ? 0 : v.duration })
+  },
+  /** bangkok3.html: the open-ground i shows the plot in dark green. */
+  plotTint(dark: boolean) {
+    if (!mapRef?.getLayer('plot-fill')) return
+    mapRef.setPaintProperty('plot-fill', 'fill-color', dark ? '#1E7F3A' : '#95D7A2')
+    mapRef.setPaintProperty('plot-fill', 'fill-opacity', dark ? 0.55 : 0.35)
+  },
+  /** bangkok3.html: screen positions for the level buttons: the building's right-most corner and pixels per metre up. */
+  levelAnchor(ll: [number, number]): { x: number; y: number; k: number } | null {
+    if (!mapRef) return null
+    const p = mapRef.project(ll), lat = mapRef.getCenter().lat
+    const ppm = (512 * Math.pow(2, mapRef.getZoom())) / (40075016.686 * Math.cos((lat * Math.PI) / 180))
+    return { x: p.x, y: p.y, k: ppm * Math.sin((mapRef.getPitch() * Math.PI) / 180) }
+  },
+  project(ll: [number, number]): { x: number; y: number } | null { return mapRef ? mapRef.project(ll) : null },
+  onMove(fn: () => void) { const m = mapRef; if (!m) return () => {}; m.on('move', fn); return () => { m.off('move', fn) } },
   onPitch(fn: (top: boolean) => void) {
     if (!mapRef) return () => {}
     const m = mapRef
@@ -71,54 +238,40 @@ export const camera = {
     return () => m.off('pitchend', h)
   },
 }
+function plotGeo(): { c: [number, number]; area: number } | null {
+  const r = useStore.getState().plotRing
+  if (!r || r.length < 3) return null
+  const c: [number, number] = [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length]
+  const k = Math.cos((c[1] * Math.PI) / 180) * 111320
+  let a = 0
+  for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += (p[0] * k) * (q[1] * 111320) - (q[0] * k) * (p[1] * 111320) }
+  return { c, area: Math.abs(a) / 2 }
+}
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
-
-async function loadStyle(): Promise<{ style: StyleSpecification; url: string } | null> {
-  for (const url of STYLE_URLS) {
-    try {
-      const ctl = new AbortController()
-      const t = setTimeout(() => ctl.abort(), 8000)
-      const res = await fetch(url, { signal: ctl.signal })
-      clearTimeout(t)
-      if (res.ok) return { style: (await res.json()) as StyleSpecification, url }
-    } catch {
-      /* try the next one */
-    }
-  }
-  return null
-}
-
-function addContextBuildings(map: MlMap): ContextLayer {
-  // D11: heights from the bundled file, estimated ones marked; see src/map/contextLayer.ts.
-  const ctx = addContextLayer(map, () => useStore.getState().plotRing)
-  // Pillar 2: one light direction for every extrusion (three-tone sides).
-  map.setLight({ anchor: 'map', position: [1.5, 210, 40], color: '#ffffff', intensity: 0.35 })
-  return ctx
-}
 
 function addOwnLayers(map: MlMap) {
   map.addSource('plot', { type: 'geojson', data: EMPTY })
   map.addSource('front-edge', { type: 'geojson', data: EMPTY })
   map.addSource('side-roads', { type: 'geojson', data: EMPTY })
   map.addSource('design-floors', { type: 'geojson', data: EMPTY })
-  map.addSource('design-shadow', { type: 'geojson', data: EMPTY })
-  map.addLayer({ id: 'plot-fill', type: 'fill', source: 'plot', paint: { 'fill-color': '#f2c94c', 'fill-opacity': 0.25 } })
-  map.addLayer({ id: 'front-edge', type: 'line', source: 'front-edge', paint: { 'line-color': '#d0021b', 'line-width': 6 } })
+  // Design step 3: outside ย.10 the zone is outlined, dashed: approximate (third-party extraction, no licence).
+  map.addSource('zone-y10', { type: 'geojson', data: { type: 'FeatureCollection', features: zoneOutline().features } })
+  map.addLayer({ id: 'zone-y10', type: 'line', source: 'zone-y10', layout: { visibility: 'none' }, paint: { 'line-color': '#946200', 'line-width': 2.5, 'line-dasharray': [3, 2] } })
+  map.addLayer({ id: 'plot-fill', type: 'fill', source: 'plot', paint: { 'fill-color': '#95D7A2', 'fill-opacity': 0.35 } })
+  map.addLayer({ id: 'plot-line', type: 'line', source: 'plot', paint: { 'line-color': '#004E23', 'line-width': 3, 'line-dasharray': [3, 1.5] } })
+  map.addLayer({ id: 'front-edge', type: 'line', source: 'front-edge', paint: { 'line-color': '#141210', 'line-width': 6 } }) // bangkok3.html: the road side, in black
   // Decision 1: other marked road edges (solid dark red) and edges the map shows a road near (dashed amber).
   map.addLayer({ id: 'side-roads', type: 'line', source: 'side-roads', filter: ['==', ['get', 'kind'], 'marked'], paint: { 'line-color': '#7a0012', 'line-width': 5 } })
   map.addLayer({ id: 'side-roads-flagged', type: 'line', source: 'side-roads', filter: ['==', ['get', 'kind'], 'flagged'], paint: { 'line-color': '#c77700', 'line-width': 5, 'line-dasharray': [1.5, 1] } })
-  // Pillar 2: a soft contact shadow under the design (two rings, the outer fainter).
-  map.addLayer({ id: 'design-shadow', type: 'fill', source: 'design-shadow', paint: { 'fill-color': '#16181d', 'fill-opacity': ['get', 'o'] } })
   map.addLayer({
     id: 'design-floors',
     type: 'fill-extrusion',
     source: 'design-floors',
     paint: {
       'fill-extrusion-color': ['get', 'color'],
-      'fill-extrusion-base': ['get', 'base'],
-      'fill-extrusion-height': ['get', 'top'],
-      'fill-extrusion-opacity': 0.96,
-      'fill-extrusion-vertical-gradient': true,
+      'fill-extrusion-base': ['get', 'b'],
+      'fill-extrusion-height': ['get', 'h'],
+      'fill-extrusion-opacity': 1,
     },
   })
 }
@@ -128,71 +281,59 @@ function setData(map: MlMap, id: string, data: GeoJSON.GeoJSON) {
   s?.setData(data)
 }
 
+/** A ring moved in towards its centre by about `d` metres (the prototype's inset; display only). */
+function insetRing(r: [number, number][], d: number): [number, number][] {
+  const c = r.reduce((s, p) => [s[0] + p[0] / r.length, s[1] + p[1] / r.length], [0, 0])
+  let a = 0
+  for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1] }
+  const k = Math.max(0.2, 1 - d / (Math.sqrt(Math.abs(a) / 2) / 2))
+  return r.map((p) => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k])
+}
+
+/** bangkok3.html: each floor a white slab and a band of glass (the ground floor darker, the picked floor green),
+ *  a roof slab and the lift core above. Every ring is the engine's floor, clipped to its footprint. */
 function floorsGeoJSON(s: AppState): GeoJSON.FeatureCollection {
   if (!s.output || !s.plotRing || s.shownDesign === 'none') return EMPTY
   const d = s.output.designs.find((x) => x.id === s.shownDesign)
   if (!d) return EMPTY
-  // Guard: a design is only drawn clipped to the buildable footprint the same
-  // engine returned. No footprint, no floors. Whatever the engine says, nothing
-  // can be drawn outside the plot's buildable area.
+  // Guard: a design is only drawn clipped to the buildable footprint the same engine returned.
   const fp = s.output.footprint
   if (!fp || fp.length < 3) return EMPTY
   const origin = s.output.origin
   const close = (r: [number, number][]) => [...r, r[0]]
+  const ll = (r: [number, number][]) => { const x = toLngLat(r, origin); return [...x, x[0]] }
   const features: GeoJSON.Feature[] = []
+  const add = (ring: [number, number][], base: number, b: number, h: number, color: string, floor: number) =>
+    features.push({ type: 'Feature', properties: { design: d.id, floor, base, b, h, color }, geometry: { type: 'Polygon', coordinates: [ll(ring)] } })
+  let roof: { ring: [number, number][]; z: number } | null = null
   d.floors.forEach((f, k) => {
     let clipped: [number, number][][][] = []
-    try {
-      clipped = polygonClipping.intersection([close(f.ring)], [close(fp)]) as [number, number][][][]
-    } catch {
-      return
-    }
+    try { clipped = polygonClipping.intersection([close(f.ring)], [close(fp)]) as [number, number][][][] } catch { return }
     for (const poly of clipped) {
-      const rings = poly.map((r) => {
-        const ll = toLngLat(r.slice(0, -1) as [number, number][], origin)
-        return [...ll, ll[0]]
-      })
-      features.push({
-        type: 'Feature',
-        // Pillar 2: a 0.15 m seam under each slab draws the floor lines (display only; height stays f.z1).
-        properties: { design: d.id, floor: k + 1, base: f.z0, height: f.z1, top: Math.max(f.z0 + 0.1, f.z1 - 0.15), color: d.id === 'A' ? '#3949ab' : '#2b8a6e' },
-        geometry: { type: 'Polygon', coordinates: rings },
-      })
+      const r = poly[0].slice(0, -1) as [number, number][]
+      add(r, f.z0, f.z0, f.z0 + 0.35, '#ffffff', k + 1)
+      add(insetRing(r, 0.4), f.z0, f.z0 + 0.35, f.z1, s.hiFloor === k ? '#1E7F3A' : k === 0 ? '#5d6b7e' : k % 2 ? '#6fb9e6' : '#8ccdf2', k + 1)
+      if (k === d.floors.length - 1) roof = { ring: r, z: f.z1 }
     }
   })
+  const top = roof as { ring: [number, number][]; z: number } | null
+  if (top) {
+    add(top.ring, top.z, top.z, top.z + 0.4, '#f4f6f9', d.floors.length + 1)
+    if (d.height > top.z + 0.5) add(insetRing(top.ring, Math.sqrt(Math.abs(d.gfa / d.floors.length)) * 0.41), top.z, top.z + 0.4, d.height, '#d5dbe3', d.floors.length + 1)
+  }
   return { type: 'FeatureCollection', features }
 }
 
-/** Pillar 2: the contact shadow, from the design's ground floor (display only). */
-function shadowGeoJSON(floors: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection {
-  const ground = floors.features.filter((f) => (f.properties as { floor: number }).floor === 1)
-  const scaled = (g: GeoJSON.Polygon, s: number): GeoJSON.Polygon => {
-    const r = g.coordinates[0]
-    const c = [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length]
-    return { type: 'Polygon', coordinates: g.coordinates.map((ring) => ring.map((p) => [c[0] + (p[0] - c[0]) * s, c[1] + (p[1] - c[1]) * s])) }
-  }
-  return {
-    type: 'FeatureCollection',
-    features: ground.flatMap((f) => [
-      { type: 'Feature', properties: { o: 0.08 }, geometry: scaled(f.geometry as GeoJSON.Polygon, 1.08) },
-      { type: 'Feature', properties: { o: 0.14 }, geometry: scaled(f.geometry as GeoJSON.Polygon, 1.03) },
-    ] as GeoJSON.Feature[]),
-  }
-}
-
-/** Pillar 2: the 3D scene for the deck.gl overlay, from engine output (display only). */
+/** The 3D scene for the deck.gl overlay: the allowed space (display only). */
 function sceneOf(s: AppState): Scene {
-  const origin = s.output?.origin ?? null
-  const design = s.stepMesh ? undefined : s.output?.designs.find((d) => d.id === s.shownDesign)
-  const ring = s.plotRing && origin ? (toLocal(s.plotRing, origin).ring as [number, number][]) : []
-  const top = design?.floors[design.floors.length - 1]
   return {
     mesh: s.stepMesh ?? s.output?.mesh ?? null,
-    origin,
-    showSpace: s.stepMesh ? true : s.showEnvelope,
+    origin: s.output?.origin ?? null,
+    showSpace: true,
+    strong: !!s.stepMesh,
     floorHeight: s.floorHeight,
-    overrun: design && top && design.height > top.z1 + 0.01 ? { ring: top.ring as [number, number][], z0: top.z1, z1: design.height, design: design.id } : null,
-    labels: s.output && s.frontWidth !== null && ring.length ? sceneLabels({ output: s.output, ring, frontEdges: s.frontEdges, width: s.frontWidth, design }) : [],
+    overrun: null,
+    labels: [],
   }
 }
 
@@ -304,46 +445,41 @@ export default function MapView({ onReady }: MapViewProps) {
     let envelope: EnvelopeOverlay | null = null
     let cancelled = false
 
-    loadStyle().then((loaded) => {
+    Promise.resolve(protoStyle()).then((style) => {
       if (cancelled || !el.current) return
-      if (!loaded) {
-        useStore.getState().setMessage(MAP_TILES_FAILED)
-        return
-      }
-      if (loaded.url !== STYLE_URLS[0]) {
-        useStore.getState().setMessage(`The main map style failed; using the fallback style (${loaded.url}).`)
-      }
       const m = new maplibregl.Map({
         container: el.current,
-        style: loaded.style,
-        center: CENTER,
-        zoom: 16.5,
+        style,
+        center: SOI35,
+        zoom: 18.3,
         pitch: 0,
         maxPitch: 75,
+        // Design step 1: credits collapsed by default (the i button opens them).
+        attributionControl: { compact: true },
+        // Design step 2: a press that moves less than 4 px is a click, so drawing never pans by accident.
+        clickTolerance: CLICK_PX,
       })
       map = m
       mapRef = m
+      applyInteractive(m)
+      m.once('load', () => el.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
       // ?debug exposes the map for the scripted browser checks (docs/night).
       const debug = new URLSearchParams(location.search).has('debug')
-      if (debug) (window as unknown as { __map: MlMap }).__map = m
-      m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
+      if (debug) Object.assign(window as unknown as Record<string, unknown>, { __map: m, __store: useStore })
+      m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right')
+      // The plan tiles failing leaves a blank map: say so.
+      let tileErrors = 0
+      m.on('error', (e) => { if (/ofm|openfreemap/i.test(String((e as { sourceId?: string }).sourceId ?? '') + String(e.error?.message ?? '')) && ++tileErrors === 3) useStore.getState().setMessage(MAP_TILES_FAILED) })
 
       m.on('load', () => {
         if (cancelled) return
-        const ctx = addContextBuildings(m)
-        // ?debug: the estimated-height share and the see-through set, for the scripted checks (docs/review-fixes).
-        if (debug) Object.assign(window, {
-          __ctx: {
-            share: (ring: [number, number][], r: number) => estimatedShare(ctx.data().features, ring, r),
-            occluding: () => ctx.occluding(),
-            count: () => ctx.data().features.length,
-          },
-        })
         addOwnLayers(m)
         draw = createDraw(m, {
           onPlot: (ring, kind) => useStore.getState().setPlot(ring, kind),
           onReject: (msg) => useStore.getState().setMessage(msg),
           onFinished: () => camera.top(),
+          onGesture: (on) => setGesture(on),
+          onDrawingState: (s) => window.dispatchEvent(new CustomEvent('drawing-state', { detail: s })),
         })
         // Keep the fronting-edge highlight above Terra Draw's outline.
         m.moveLayer('front-edge')
@@ -353,6 +489,7 @@ export default function MapView({ onReady }: MapViewProps) {
         const render = (s: AppState, p?: AppState) => {
           if (!p || s.plot !== p.plot) setData(m, 'plot', s.plot ? { type: 'Feature', properties: {}, geometry: s.plot } : EMPTY)
           if (!p || s.plotRing !== p.plotRing || s.frontEdges !== p.frontEdges) setData(m, 'front-edge', frontGeoJSON(s))
+          if (!p || s.zoneNote !== p.zoneNote) m.setLayoutProperty('zone-y10', 'visibility', s.zoneNote ? 'visible' : 'none')
           if (!p || s.plotRing !== p.plotRing || s.frontEdges !== p.frontEdges || s.sideRoads !== p.sideRoads || s.mapRoadEdges !== p.mapRoadEdges || s.clearedEdges !== p.clearedEdges) setData(m, 'side-roads', sideRoadsGeoJSON(s))
           if (s.plotRing && (!p || s.plotRing !== p.plotRing)) {
             const ring = s.plotRing
@@ -378,15 +515,12 @@ export default function MapView({ onReady }: MapViewProps) {
             m.triggerRepaint()
           }
           // Moment 1: while a shape step is shown, the map shows that step's space and no design.
-          if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing || s.stepMesh !== p.stepMesh) {
+          if (!p || s.output !== p.output || s.shownDesign !== p.shownDesign || s.plotRing !== p.plotRing || s.stepMesh !== p.stepMesh || s.hiFloor !== p.hiFloor) {
             const fl = s.stepMesh ? EMPTY : floorsGeoJSON(s)
             setData(m, 'design-floors', fl)
-            setData(m, 'design-shadow', shadowGeoJSON(fl))
-            // Pillar 2: while a design is shown, only the neighbours that hide the plot go see-through.
-            ctx.want(fl.features.length > 0)
-            if (!p || s.plotRing !== p.plotRing) ctx.update()
           }
-          if (!p || s.output !== p.output || s.showEnvelope !== p.showEnvelope || s.stepMesh !== p.stepMesh || s.shownDesign !== p.shownDesign || s.frontEdges !== p.frontEdges || s.frontWidth !== p.frontWidth) {
+          if (p && s.satellite !== p.satellite) setBase(m, s.satellite)
+          if (!p || s.output !== p.output || s.stepMesh !== p.stepMesh) {
             envelope?.set(sceneOf(s))
           }
         }
@@ -397,6 +531,8 @@ export default function MapView({ onReady }: MapViewProps) {
           const s = useStore.getState()
           if (!s.plotRing || !draw) return
           if (performance.now() - draw.lastFinishAt() < 400) return // the click that closed the polygon
+          // Design step 5: a click on the building shows or hides its floor markers.
+          if (s.output?.designs.length && !s.stepMesh && m.queryRenderedFeatures(e.point, { layers: ['design-floors'] }).length) { s.setFloorMarks(!s.floorMarks); return }
           const i = pickEdge(m, s.plotRing, e.point)
           if (i === null) return
           if (s.pickMode === 'road') { s.addRoadEdge(i); s.setPickMode('front') }
@@ -418,11 +554,6 @@ export default function MapView({ onReady }: MapViewProps) {
   return (
     <>
       <div ref={el} style={{ position: 'absolute', inset: 0 }} />
-      {/* D11: the estimated-height treatment, explained on the map. */}
-      <div className="map-legend" aria-label="Map legend">
-        <div><span className="sw" aria-hidden="true" />height mapped</div>
-        <div><span className="sw est" aria-hidden="true" />height estimated</div>
-      </div>
     </>
   )
 }

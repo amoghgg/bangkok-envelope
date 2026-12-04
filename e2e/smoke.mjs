@@ -1,7 +1,8 @@
-// Browser smoke test (ruling 2, 3 Dec). Usage: node e2e/smoke.mjs <base-url>
-// Loads the page, gets a first result, and fails on any page error or console
-// error, when no design is drawn, or when the panel is empty.
+// Browser smoke test (ruling 2, 3 Dec; bangkok3.html layout, 4 Dec). Usage: node e2e/smoke.mjs <base-url>
+// Loads the page past the opening, opens the first example, and fails on any page or console error, when no
+// design is drawn, or when the panel has no figures. Soi 39 must still flag its second road on the map.
 import { chromium } from 'playwright'
+import { openApp } from './open.mjs'
 
 const BASE = (process.argv[2] || 'http://localhost:4173').replace(/\/$/, '')
 const problems = []
@@ -16,51 +17,28 @@ try {
   page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console error: ${m.text()}`) })
   const sep = BASE.includes('?') ? '&' : '?'
-  await page.goto(`${BASE}/${sep}debug`, { waitUntil: 'load', timeout: 60000 })
-  await page.waitForFunction(() => window.__map && window.__map.loaded(), null, { timeout: 60000 })
-
-  const designDrawn = () => page.evaluate(() => {
-    const src = window.__map.getSource('design-floors')
-    return src ? (src.serialize().data.features || []).length : 0
-  })
-  const designShown = async () => (await page.locator('aside').innerText()).includes('Design A')
-
-  // A preset may load on open (block 7). If no result arrives, draw a plot as a user would.
-  let opened = false
-  try { await page.waitForFunction(() => document.querySelector('aside')?.textContent?.includes('Design A'), null, { timeout: 8000 }); opened = true } catch {}
-  if (!opened) {
-    const c = [100.5745, 13.7370], M = [108150, 110637]
-    const ll = (x, y) => [c[0] + x / M[0], c[1] + y / M[1]]
-    const corners = [ll(-20, 0), ll(20, 0), ll(20, 60), ll(-20, 60)]
-    await page.getByRole('button', { name: /Draw plot|New plot/ }).click()
-    await page.evaluate((cc) => window.__map.jumpTo({ center: cc, zoom: 18, pitch: 0, bearing: 0 }), ll(0, 30))
-    await page.waitForTimeout(1500)
-    const box = await page.locator('main canvas.maplibregl-canvas').boundingBox()
-    const px = async (p) => { const q = await page.evaluate((p) => window.__map.project(p), p); return [box.x + q.x, box.y + q.y] }
-    for (const p of [...corners, corners[0]]) { const [x, y] = await px(p); await page.mouse.click(x, y); await page.waitForTimeout(250) }
-    await page.waitForTimeout(800)
-    { const [x, y] = await px(ll(0, 0)); await page.mouse.click(x, y); await page.waitForTimeout(500) }
-    await page.getByPlaceholder('e.g. 8').fill('12')
-  }
-  try { await page.waitForFunction(() => document.querySelector('aside')?.textContent?.includes('Design A'), null, { timeout: 30000 }) } catch { problems.push('no result: "Design A" never appeared in the panel') }
-  // The steps replay on preset load (moment 1); the design is drawn once they finish.
+  await openApp(page, BASE, `/${sep}debug`)
+  if (!(await page.locator('[data-tut], [data-tools]').count())) problems.push('after the opening, neither the tutorial nor the drawing bar is shown')
+  const got = page.getByRole('button', { name: 'Got it' }); if (await got.count()) await got.click()
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => typeof window.__preset === 'function', null, { timeout: 10000 })
+  await page.evaluate(() => window.__preset('soi35-8'))
+  try { await page.waitForFunction(() => /Design A/.test(document.querySelector('[data-panel]')?.textContent || ''), null, { timeout: 30000 }) } catch { problems.push('no result: "Design A" never appeared in the panel') }
   try { await page.waitForFunction(() => (window.__map.getSource('design-floors')?.serialize().data.features || []).length > 0, null, { timeout: 30000 }) } catch {}
-  if (!(await designShown())) problems.push('panel shows no design')
-  const n = await designDrawn()
+  const n = await page.evaluate(() => (window.__map.getSource('design-floors')?.serialize().data.features || []).length)
   if (n === 0) problems.push('no design drawn on the map (design-floors is empty)')
-  const panel = (await page.locator('aside').innerText()).trim()
-  if (panel.length < 200 || !/FAR alone would allow/.test(panel)) problems.push(`panel is empty or has no FAR line (${panel.length} chars)`)
-  // Pillar 3: the example that opens shows no road warning (fd46439 opened blocked by one).
-  if (/runs through this plot|Zoom in to street level|until you mark it as a road/.test(panel)) problems.push('the opening example shows a road warning')
-  // Ruling (3 Dec): Soi 39 opens showing the road warning for Soi Phrom Sak, after another example.
-  const soi39 = page.getByRole('button', { name: /second road alongside/ })
-  if (opened && (await soi39.count())) {
-    await soi39.click()
-    try { await page.waitForFunction(() => /The map shows a road along/.test(document.querySelector('aside')?.textContent || ''), null, { timeout: 20000 }) }
-    catch { problems.push('Soi 39 (second road alongside) opened without its road warning') }
-  }
-  const build = (panel.match(/Production build: commit (\S+)/) || [])[1] || 'unknown'
-  console.log(`smoke: ${BASE} build ${build}; ${opened ? 'result on open' : 'plot drawn'}; ${n} floor features drawn`)
+  const rows = await page.locator('[data-panel] .row .v').allInnerTexts()
+  if (rows.length !== 7 || rows.some((v) => !v)) problems.push(`panel rows missing (${rows.length})`)
+  if (!/m²/.test(rows[4] ?? '')) problems.push(`floor area row is empty ("${rows[4]}")`)
+  // When the result is missing, say what the page was showing (CI has no screen to look at).
+  if (problems.length) problems.push(`page state: ${JSON.stringify(await page.evaluate(() => { const s = window.__store.getState(); return { drawing: window.__drawing.active(), plot: !!s.plotRing, width: s.frontWidth, output: !!s.output, designs: s.output?.designs.length, hidden: s.designsHidden, message: s.message, cap: document.querySelector('[data-cap]')?.textContent?.slice(0, 80), tutorial: !!document.querySelector('[data-tut]'), road: !!document.querySelector('#rw'), panel: document.querySelector('#panel')?.className, bar: !!document.querySelector('[data-bar]'), build: !!document.querySelector('[data-build-card]'), intro: !!document.querySelector('[data-intro]') } }))}`)
+  if (await page.locator('#warn').count()) problems.push(`the opening example shows a warning: ${(await page.locator('#warn').innerText()).slice(0, 120)}`)
+  // Ruling (3 Dec): Soi 39 flags the road along its second side (Soi Phrom Sak); it is drawn dashed on the map.
+  await page.evaluate(() => window.__preset('soi39-alongside'))
+  try { await page.waitForFunction(() => (window.__map.getSource('side-roads')?.serialize().data.features || []).some((f) => f.properties.kind === 'flagged'), null, { timeout: 20000 }) }
+  catch { problems.push('Soi 39 (second road alongside) opened without its flagged road edge') }
+  const build = await page.evaluate(() => document.querySelector('meta[name="build-commit"]')?.getAttribute('content') || 'unknown')
+  console.log(`smoke: ${BASE} build ${build.slice(0, 12)}; result on open; ${n} floor features drawn`)
 } catch (e) {
   problems.push(`smoke test crashed: ${e.message}`)
 } finally {

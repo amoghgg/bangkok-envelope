@@ -11,9 +11,9 @@ describe('roads missing from the map', () => {
   })
   it('the app shows it with the result and in Method and limits', () => {
     // Wording ruling (4 Dec): next to the roads input and in Method and limits; not under the design cards.
-    const app = readFileSync('src/App.tsx', 'utf8')
-    expect(app).toMatch(/The height line uses the lowest over all the roads\. \{MISSING_ROADS_NOTE\}/)
-    expect(app.split('MISSING_ROADS_NOTE').length - 1).toBe(2) // import + the roads input
+    // bangkok3.html layout (4 Dec): no roads input any more; the height i says it with the height line.
+    const ui = readFileSync('src/ui/Proto.tsx', 'utf8')
+    expect(ui).toMatch(/How tall may the front be\?[^\n]*The height line uses the lowest over all the roads\. \$\{MISSING_ROADS_NOTE\}/)
     expect(readFileSync('src/ui/Method.tsx', 'utf8')).toContain('`Roads: ${MISSING_ROADS_NOTE}`')
   })
 })

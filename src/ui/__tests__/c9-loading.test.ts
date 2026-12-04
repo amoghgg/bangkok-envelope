@@ -20,6 +20,7 @@ describe('C9: first load', () => {
   })
   it('the map shows a loading status until it is ready', () => {
     const app = readFileSync('src/App.tsx', 'utf8')
-    expect(app).toMatch(/!drawReady && <div className="map-loading" role="status">/)
+    // bangkok3.html layout (4 Dec): the note at the bottom says it is loading until the map is ready.
+    expect(app).toMatch(/\{!drawReady && <div id="note" role="status">Loading the map…<\/div>\}/)
   })
 })

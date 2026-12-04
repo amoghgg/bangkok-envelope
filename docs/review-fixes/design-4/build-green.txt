@@ -1,0 +1,22 @@
+PASS  confirming the road offers the build
+PASS  Begin and Play all
+PASS  step 1: the allowed space rises  (61.0 -> 95.2 m)
+PASS  the card numbers the step
+PASS  step 1 sum: plot area × FAR
+PASS  designs are hidden while the space is shown
+PASS  step 2 sum uses the confirmed 8 m road  (6.0 m from the road centre line − half the 8.0 m road = 2.0 m)
+PASS  Next walks the steps  (at step 5)
+PASS  each rule step shows a real space
+PASS  the overrun and labels wait until the floors are all up
+PASS  step 6: Design A's floors stack, then all show  (["<",["get","base"],-1] -> null)
+PASS  step 6 sum: floors × floor height + overrun
+PASS  Done closes the card and shows the result
+PASS  "Change the road" does not replay the build
+PASS  no page errors
+PASS  Play all reaches step 6 on its own
+PASS  Begin, Next, Play all, Skip 300 ms apart: a sane end state
+PASS  an edit does not replay the build
+PASS  no page errors (play all, cancel)
+PASS  reduced motion: the space is shown at its final height at once
+PASS  reduced motion: all floors at once
+BUILD PASSED

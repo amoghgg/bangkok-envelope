@@ -4,7 +4,7 @@
 /** The prompt while an input is missing. */
 export function stepText(plotRing: unknown[] | null, frontEdge: number | null, frontWidth: number | null): string {
   if (!plotRing) return 'Pick an example above, or click "Draw plot" and click each corner on the map; click the first corner again to close it.'
-  if (frontEdge === null) return 'Click the side of the plot that faces the road. It turns red.'
+  if (frontEdge === null) return 'Click the side of the plot that faces the road. It is drawn as a heavy line.'
   if (frontWidth === null) return 'Enter the road right-of-way width (the full width between property lines). There is no default: the result depends on it.'
   return 'The yellow shape is your plot. Drag its corners to reshape it, or click another side to change which one faces the road.'
 }

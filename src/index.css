@@ -1,18 +1,22 @@
 /* Pillar 2 (3 Dec): tokens and components from docs/DESIGN.md. */
 :root {
-  --ink: #16181d; --ink-2: #4b5160; --ink-3: #6b7280;
-  --rule: #e3e5e9; --rule-2: #cfd3da; --paper: #fff; --paper-2: #f5f6f8;
-  --action: #1f4fd1; --action-hover: #1a43b3; --action-press: #15378f; --focus: #ffbf47;
-  --allowed: #5e9fd6; --heightline: #d68a1c; --design-a: #3949ab; --design-b: #2b8a6e; --parking: #9aa1ad;
+  /* Design step 1 (4 Dec): theme from the brief. Background, card, muted, canvas, text, secondary, border, primary. */
+  --bg: #F3F2EF; --card: #FAF9F6; --muted: #EAE8E2; --canvas: #E4E3DB;
+  --ink: #141210; --ink-2: #5E5B56; --ink-3: #6B675F;
+  --rule: #DAD6CE; --rule-2: #C9C4BA; --paper: #FAF9F6; --paper-2: #F3F2EF;
+  --action: #004E23; --action-ink: #FEFEFE; --action-hover: #1E7F3A; --action-press: #003A1A; --focus: #ffbf47;
+  --pale-green: #95D7A2; --radius: 8px; --shadow: 0 1px 2px rgba(20, 18, 16, .06), 0 2px 8px rgba(20, 18, 16, .04);
+  --serif: 'Newsreader', Georgia, serif;
+  --allowed: #95D7A2; --heightline: #7A3E9D; --design-a: #3949ab; --design-b: #2b8a6e; --parking: #9aa1ad;
   --pass: #1e7a46; --review: #946200; --fail: #b3261e; --off: #6b7280;
   --t-xs: 12px; --t-sm: 13px; --t-md: 14px; --t-lg: 16px; --t-xl: 20px; --t-xxl: 24px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
-  --sans: 'IBM Plex Sans', 'IBM Plex Sans Thai', system-ui, sans-serif;
+  --sans: 'Inter', 'IBM Plex Sans Thai', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
   --panel-w: min(560px, 45vw);
 }
 html, body, #root { margin: 0; height: 100%; }
-body { font: 400 var(--t-md)/20px var(--sans); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+body { font: 400 var(--t-md)/20px var(--sans); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
 .tnum, .num { font-variant-numeric: tabular-nums; }
 *:focus { outline: none; }
 *:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; box-shadow: 0 0 0 1px var(--ink); }
@@ -159,3 +163,114 @@ code { font-family: var(--mono); }
 .card .fig:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
 .card .big.fig { display: block; }
 .card .counts .fig.status { display: inline-flex; align-items: center; }
+
+/* Design step 1 (4 Dec): the globe opening (src/map/IntroGlobe.tsx). */
+.intro { position: fixed; inset: 0; z-index: 50; background: #E4E3DB; transition: opacity .9s ease-in; }
+.intro.fading { opacity: 0; pointer-events: none; }
+.intro-map { position: absolute !important; inset: 0; width: 100%; height: 100%; }
+.intro-card { position: absolute; left: 24px; bottom: 24px; max-width: 460px; padding: 16px 20px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
+.intro-line { font: 500 22px/28px var(--serif); color: var(--ink); margin: 0; }
+.intro-actions { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
+.intro-hint { margin: 8px 0 0; font: 400 12px/16px var(--mono); color: var(--ink-2); }
+.intro .btn.primary { background: var(--action); color: var(--action-ink); border: 1px solid var(--action); border-radius: var(--radius); padding: 8px 16px; font: 500 14px/20px var(--sans); cursor: pointer; }
+.intro .btn.primary:hover { background: var(--action-hover); border-color: var(--action-hover); }
+.intro .btn.link { background: none; border: 0; color: var(--ink-2); font: 400 13px/18px var(--sans); text-decoration: underline; cursor: pointer; padding: 4px; }
+.intro-bkk { width: 14px; height: 14px; border-radius: 50%; background: #FEFEFE; border: 3px solid var(--action); box-shadow: 0 0 0 1px rgba(20,18,16,.3); cursor: pointer; padding: 0; }
+.intro-marker { display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.intro-marker .dot { width: 12px; height: 12px; border-radius: 50%; background: #FEFEFE; border: 3px solid var(--action); }
+.intro-marker .lbl { font: 500 12px/16px var(--mono); color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; }
+.intro .maplibregl-ctrl-attrib { font: 400 11px/15px var(--sans); }
+
+/* Design step 2 (4 Dec): the drawing bar and the first-time tutorial card. */
+.drawing-bar { position: absolute; left: 24px; right: 24px; bottom: 24px; z-index: 4; max-width: 640px; padding: 10px 14px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); pointer-events: none; }
+.drawing-bar p { margin: 0; }
+.drawing-caption { font: 500 15px/20px var(--mono); color: var(--ink); margin-bottom: 4px !important; }
+.drawing-message { font: 500 13px/18px var(--sans); color: var(--fail); margin-bottom: 4px !important; }
+.drawing-hint { font: 400 13px/18px var(--sans); color: var(--ink-2); }
+.tut-backdrop { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: rgba(243, 242, 239, .55); }
+.tut-card { width: min(380px, calc(100% - 48px)); padding: 20px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
+.tut-card .btn.primary { background: var(--action); color: var(--action-ink); border: 1px solid var(--action); border-radius: var(--radius); padding: 8px 16px; font: 500 14px/20px var(--sans); cursor: pointer; }
+.tut-loop { display: block; width: 100%; height: auto; margin-bottom: 12px; }
+.tut-steps { margin: 0 0 16px; padding-left: 20px; font: 400 14px/20px var(--sans); color: var(--ink); }
+.tut-steps li { margin-bottom: 6px; }
+.tut-line { stroke-dasharray: 420; stroke-dashoffset: 420; animation: tut-draw 4s linear infinite; }
+.tut-fill { opacity: 0; animation: tut-fill 4s linear infinite; }
+.tut-pt { opacity: 0; animation: tut-pt 4s linear infinite; }
+.tut-pt1 { animation-delay: .7s; } .tut-pt2 { animation-delay: 1.4s; } .tut-pt3 { animation-delay: 2.1s; }
+.tut-close { opacity: 0; animation: tut-close 4s linear infinite; }
+@keyframes tut-draw { 0% { stroke-dashoffset: 420; } 70% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; } }
+@keyframes tut-fill { 0%, 72% { opacity: 0; } 80%, 100% { opacity: .35; } }
+@keyframes tut-pt { 0% { opacity: 0; } 2%, 100% { opacity: 1; } }
+@keyframes tut-close { 0%, 62% { opacity: 0; } 66%, 74% { opacity: .9; } 80%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tut-line { stroke-dashoffset: 0; } .tut-fill { opacity: .35; } .tut-pt { opacity: 1; } }
+
+/* Design step 3 (4 Dec): the road card, the change-the-road chip and the outside-the-zone notice. */
+.road-card { position: absolute; right: 24px; bottom: 24px; box-sizing: border-box; z-index: 5; width: min(400px, calc(100% - 48px)); max-height: calc(100% - 48px); overflow: auto; padding: 18px 20px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); font-family: var(--sans); color: var(--ink); }
+.rc-title { margin: 0 0 6px; font: 500 22px/28px var(--serif); color: var(--ink); text-transform: none; letter-spacing: 0; }
+.rc-line { margin: 0 0 10px; font-size: 14px; line-height: 20px; }
+.rc-ask { color: var(--review); font-weight: 500; }
+.rc-label { display: block; margin: 4px 0 6px; font: 500 12px/16px var(--mono); color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+.rc-stepper { display: flex; align-items: stretch; gap: 6px; margin-bottom: 10px; }
+.rc-step { width: 40px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--bg); font: 500 18px/1 var(--sans); color: var(--ink); cursor: pointer; }
+.rc-step:hover { background: var(--muted); }
+.rc-input { display: flex; align-items: center; flex: 1; border: 1px solid var(--rule-2); border-radius: var(--radius); background: #fff; padding: 0 10px; }
+.rc-input input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 500 18px/38px var(--mono); color: var(--ink); }
+.rc-input:focus-within { box-shadow: 0 0 0 3px var(--focus); }
+.rc-input .unit { font: 400 14px var(--mono); color: var(--ink-2); }
+.rc-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.rc-picks button { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--card); padding: 4px 10px; font: 500 13px/18px var(--mono); color: var(--ink); cursor: pointer; }
+.rc-picks button[aria-pressed='true'] { background: var(--action); border-color: var(--action); color: var(--action-ink); }
+.rc-note { margin: 0 0 14px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.rc-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.rc-primary { background: var(--action); color: var(--action-ink); border: 1px solid var(--action); border-radius: var(--radius); padding: 8px 16px; font: 500 14px/20px var(--sans); cursor: pointer; }
+.rc-primary:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
+.rc-primary:disabled { opacity: .45; cursor: not-allowed; }
+.rc-link { border: 0; background: none; padding: 0; font: 500 14px/20px var(--sans); color: var(--action); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.zone-notice { position: absolute; left: 24px; right: 24px; top: 72px; z-index: 5; max-width: 560px; padding: 12px 14px; background: #FFF6DF; border: 1px solid #E3C36A; border-radius: var(--radius); box-shadow: var(--shadow); font-family: var(--sans); color: #5C3D00; }
+.zone-notice p { margin: 0; font-size: 14px; line-height: 20px; }
+.zone-notice .zn-small { margin-top: 6px; font-size: 13px; line-height: 18px; }
+
+/* Design step 4 (4 Dec): the build card. */
+.build-card { position: absolute; right: 24px; bottom: 24px; z-index: 5; box-sizing: border-box; width: min(400px, calc(100% - 48px)); max-height: calc(100% - 48px); overflow: auto; padding: 18px 20px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); font-family: var(--sans); color: var(--ink); }
+.bc-title { margin: 0 0 6px; font: 500 22px/28px var(--serif); text-transform: none; letter-spacing: 0; color: var(--ink); }
+.bc-step { margin: 0 0 6px; font: 500 12px/16px var(--mono); color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+.bc-sum { margin: 0 0 8px; font: 500 20px/27px var(--serif); color: var(--ink); }
+.bc-sentence { margin: 0 0 14px; font-size: 14px; line-height: 20px; color: var(--ink); }
+.bc-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+/* Design step 5 (4 Dec): the result card and the map toolbar. */
+.result-card { position: absolute; right: 24px; bottom: 24px; top: 160px; z-index: 4; box-sizing: border-box; width: min(360px, calc(100% - 48px)); display: flex; flex-direction: column; padding: 16px 18px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); font-family: var(--sans); color: var(--ink); }
+.rcd-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+.rcd-options button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--bg); font: 500 13px/18px var(--sans); color: var(--ink); cursor: pointer; text-align: left; }
+.rcd-options button span { font: 500 12px/16px var(--mono); color: var(--ink-2); }
+.rcd-options button[aria-pressed='true'] { background: var(--action); border-color: var(--action); color: var(--action-ink); }
+.rcd-options button[aria-pressed='true'] span { color: var(--action-ink); }
+.rcd-sum { margin: 0; font: 500 30px/36px var(--serif); color: var(--ink); }
+.rcd-meta { margin: 2px 0 6px; font: 400 13px/18px var(--mono); color: var(--ink-2); }
+.rcd-why { margin: 0 0 10px; font-size: 13px; line-height: 18px; }
+.rcd-why summary { cursor: pointer; color: var(--action); font-weight: 500; }
+.rcd-why p { margin: 6px 0 0; color: var(--ink-2); }
+.rcd-verdict { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: var(--radius); font-size: 14px; line-height: 20px; font-weight: 500; }
+.rcd-verdict.st-pass { color: var(--pass); } .rcd-verdict.st-manual { color: var(--review); } .rcd-verdict.st-fail { color: var(--fail); }
+.rcd-checks { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; min-height: 0; border-top: 1px solid var(--rule); }
+.rcd-checks li { border-bottom: 1px solid var(--rule); }
+.rcd-row { display: grid; grid-template-columns: 18px 1fr auto 24px; align-items: center; gap: 8px; padding: 6px 0; }
+.rcd-ic { font: 600 13px/1 var(--sans); text-align: center; }
+.rcd-ic.st-pass { color: var(--pass); } .rcd-ic.st-manual { color: var(--review); } .rcd-ic.st-fail { color: var(--fail); } .rcd-ic.st-off { color: var(--off); }
+.rcd-name { font-size: 13px; line-height: 18px; }
+.rcd-val { font: 400 12px/16px var(--mono); color: var(--ink-2); white-space: nowrap; }
+.rcd-i { width: 22px; height: 22px; border: 1px solid var(--rule-2); border-radius: 50%; background: var(--card); font: 600 12px/1 var(--serif); font-style: italic; color: var(--ink); cursor: pointer; }
+.rcd-i[aria-expanded='true'] { background: var(--action); border-color: var(--action); color: var(--action-ink); }
+.rcd-explain { padding: 0 0 10px 26px; font-size: 13px; line-height: 18px; color: var(--ink); }
+.rcd-explain p { margin: 0 0 4px; }
+.rcd-fig { font-family: var(--mono); font-size: 12px; }
+.rcd-src { color: var(--ink-2); font-size: 12px; }
+.map-toolbar { position: absolute; left: 24px; top: 120px; z-index: 4; display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
+.tb-btn { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer; }
+.tb-btn:hover, .tb-btn[aria-pressed='true'] { background: var(--muted); }
+.tb-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tb-btn[data-tip]:hover::after, .tb-btn[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 4px 8px; background: var(--ink); color: var(--action-ink); border-radius: 6px; font: 500 12px/16px var(--sans); pointer-events: none; z-index: 10; }
+
+/* Header (4 Dec): the example titles shrink and wrap onto two lines rather than being cut ("Blocked:"). */
+.bar .seg[aria-label='Examples'] { flex: 0 1 auto; }
+.bar .seg[aria-label='Examples'] button { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; font-size: 12px; line-height: 14px; padding: 4px 8px; text-align: center; }

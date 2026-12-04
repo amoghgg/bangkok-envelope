@@ -1,5 +1,6 @@
 // Wording ruling (4 Dec): Method and limits in two layers. Shown: plain sentences a client can use. Folded
 // under "Evidence, for reviewers": the measured figures, each with its source. Nothing is deleted, only moved.
+import { OPEN_ISSUES } from './panelLogic'
 import type { EngineOutput } from '../state/engineClient'
 import { designAssumptions, plateStats } from '../engine/engine'
 import { fireRoadTreatment } from '../engine/formulas'
@@ -15,8 +16,8 @@ const n = (x: number, d = 0) => x.toLocaleString('en-GB', { maximumFractionDigit
 /** The allowed-space toggle, in words a client knows (no "size class"). */
 export function allowedSpaceToggleText(regime: 'small' | 'large'): string {
   return regime === 'small'
-    ? 'Show the allowed space (translucent blue): the most the rules allow for a building under 23 m and under 10,000 m2'
-    : 'Show the allowed space (translucent blue): the most the rules allow for a high-rise or extra-large building'
+    ? 'Show the allowed space (translucent green) for a building under 23 m and under 10,000 m2: the space this search found, so the rules may allow more'
+    : 'Show the allowed space (translucent green) for a high-rise or extra-large building: the space this search found, so the rules may allow more'
 }
 
 /** The shown layer: each entry is "Heading: text" (or plain text). */
@@ -29,7 +30,7 @@ export function methodShown(): string[] {
     'A teaching model of the Bangkok building rules for zone ย.10, not a permit check. No design shown fails a rule the tool models; rules it cannot evaluate are marked "needs review", a design with any of them is not called a pass, and each says what a person must check.',
     'Modelled: floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)), building class and the road it needs, boundary clearances, roof deck (MR 33), open-space shares, parking, the EIA flag.',
     'Design A: the largest design the tool found, not a proven maximum. On about one test plot in eight a larger legal design exists, so treat the floor area as a minimum.',
-    'Allowed space: the blue space and its floor-area figure come from the same search, with the floor area ratio and the use rule set aside. It can be well under what the rules allow, so treat it as a minimum too.',
+    'Allowed space: the green space and its floor-area figure come from the same search, with the floor area ratio and the use rule set aside. It can be well under what the rules allow, so treat it as a minimum too.',
     `Roads: ${MISSING_ROADS_NOTE}`,
     `Fire road: on a large building, ${fireRoadTreatment().text}.`,
     'Not modelled: the 12 m access strip, the road running on unbroken to the network, the fire-engine pad (each "needs review"); curved roads; corner plots with two frontages; the exact lift and stair layout.',
@@ -65,6 +66,10 @@ export function MethodAndLimits({ output, design }: { output: EngineOutput | nul
       <h2>Method and limits</h2>
       {methodShown().map((s) => <Para key={s} s={s} />)}
       {output && <DisqualifiedNote list={output.disqualified} />}
+      <details className="more" id="open-issues">
+        <summary>Known issues open in the independent review ({OPEN_ISSUES.length})</summary>
+        <ul>{OPEN_ISSUES.map((i) => <li key={i.id}><b>{i.id}</b> {i.text}</li>)}</ul>
+      </details>
       <details className="more">
         <summary>Evidence, for reviewers</summary>
         {ev.map((s) => <Para key={s} s={s} />)}

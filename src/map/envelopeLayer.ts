@@ -13,8 +13,10 @@ type P3 = [number, number, number]
 type RGBA = [number, number, number, number]
 
 export const COLORS = {
-  allowed: [94, 159, 214] as const,
-  heightline: [214, 138, 28] as const,
+  // Design brief (4 Dec): pale green for the allowed space; the law line (height line) in plum, not green,
+  // and not the red or amber the checks use for fail and needs review.
+  allowed: [0x95, 0xd7, 0xa2] as const,
+  heightline: [0x7a, 0x3e, 0x9d] as const,
   A: [57, 73, 171] as const,
   B: [43, 138, 110] as const,
 }
@@ -24,6 +26,8 @@ export interface Scene {
   mesh: Mesh | null
   origin: [number, number] | null
   showSpace: boolean
+  /** bangkok3.html: the space at 0.55 while the rules play, 0.2 around the finished building. */
+  strong?: boolean
   floorHeight: number
   /** The design's top floor ring (local metres), its top and the overrun height above it. */
   overrun?: { ring: [number, number][]; z0: number; z1: number; design: 'A' | 'B' } | null
@@ -91,20 +95,21 @@ export function createEnvelopeOverlay(map: MlMap): EnvelopeOverlay {
       const layers = []
       if (s.mesh && s.showSpace && s.mesh.indices.length > 0) {
         const tris = triangles(s.mesh)
-        const al = COLORS.allowed, hl = COLORS.heightline
+        const al = COLORS.allowed
         layers.push(
           new SolidPolygonLayer<{ tri: P3[]; sloped: boolean }>({
             id: 'allowed-space', ...common, data: tris, getPolygon: (d) => d.tri, _full3d: true, filled: true, extruded: false,
-            getFillColor: (d) => (d.sloped ? [hl[0], hl[1], hl[2], 90] : [al[0], al[1], al[2], 42]) as RGBA,
+            getFillColor: (d) => (d.sloped ? [al[0], al[1], al[2], s.strong ? 140 : 51] : [al[0], al[1], al[2], s.strong ? 140 : 51]) as RGBA,
+            updateTriggers: { getFillColor: [s.strong] },
             parameters: { depthWriteEnabled: false },
           }),
           new LineLayer<{ a: P3; b: P3 }>({
             id: 'allowed-space-contours', ...common, data: contours(s.mesh, s.floorHeight),
-            getSourcePosition: (d) => d.a, getTargetPosition: (d) => d.b, getColor: [al[0], al[1], al[2], 70], getWidth: 1,
+            getSourcePosition: (d) => d.a, getTargetPosition: (d) => d.b, getColor: [0x1e, 0x7f, 0x3a, s.strong ? 60 : 25], getWidth: 1, updateTriggers: { getColor: [s.strong] },
           }),
           new LineLayer<{ a: P3; b: P3 }>({
             id: 'allowed-space-edges', ...common, data: edges(s.mesh),
-            getSourcePosition: (d) => d.a, getTargetPosition: (d) => d.b, getColor: [36, 96, 160, 235], getWidth: 1.5,
+            getSourcePosition: (d) => d.a, getTargetPosition: (d) => d.b, getColor: [0x1e, 0x7f, 0x3a, s.strong ? 200 : 70], getWidth: 1.5, updateTriggers: { getColor: [s.strong] },
           }),
         )
       }

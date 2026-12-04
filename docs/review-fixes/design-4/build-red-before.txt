@@ -1,0 +1,7 @@
+FAIL  confirming the road offers the build
+FAIL  Begin and Play all
+FAIL  ran to the end  (TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Begin' })[22m
+)
+BUILD FAILED: 3

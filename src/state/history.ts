@@ -7,11 +7,22 @@ import type { LngLat } from './localFrame'
 /** Changes to the same inputs closer together than this are one step (typing "12", dragging a corner). */
 export const MERGE_MS = 800
 
+/** Design step 2: a press on the plot until its release is one gesture; all its changes are one step. */
+let gestureId = 0
+let gestureOn = false
+/** Design step 3: a change the app makes on its own (the map's road side picked by default) is not a user step. */
+let quiet = false
+export function quietly(fn: () => void) { quiet = true; try { fn() } finally { quiet = false } }
+export const isQuiet = () => quiet
+let gestureEndAt = -Infinity
+export function setGesture(on: boolean) { if (on && !gestureOn) gestureId++; if (!on && gestureOn) gestureEndAt = Date.now(); gestureOn = on }
+
 export class History<T> {
   past: T[] = []
   future: T[] = []
   private lastKeys = ''
   private lastAt = -Infinity
+  private lastGesture = 0
   present: T
   private limit: number
   constructor(present: T, limit = 100) { this.present = present; this.limit = limit }
@@ -20,8 +31,9 @@ export class History<T> {
   get canRedo() { return this.future.length > 0 }
 
   /** A new present. `keys` names what changed; the same keys again within MERGE_MS amend the last step. */
-  commit(next: T, keys: string, now: number) {
-    if (this.past.length && keys === this.lastKeys && now - this.lastAt < MERGE_MS) this.present = next
+  commit(next: T, keys: string, now: number, gesture = 0) {
+    const sameGesture = gesture !== 0 && gesture === this.lastGesture
+    if (this.past.length && keys === this.lastKeys && (sameGesture || now - this.lastAt < MERGE_MS)) this.present = next
     else {
       this.past.push(this.present)
       if (this.past.length > this.limit) this.past.shift()
@@ -30,6 +42,7 @@ export class History<T> {
     this.future = []
     this.lastKeys = keys
     this.lastAt = now
+    this.lastGesture = gesture
   }
   /** Replace the present without making a step (a change the map made, not the user). */
   amend(next: T) { this.present = next }
@@ -102,7 +115,8 @@ export function connectHistory(): HistoryControl {
     if (!changedKeys(h.present, now).length) return
     // The map's own updates (roads found near the plot) can drop a stale answer: not a user step.
     const fromMap = (s.mapRoadEdges !== p.mapRoadEdges || s.roadThrough !== p.roadThrough) && s.plotRing === p.plotRing
-    if (fromMap && !pending) { h.amend(now); return }
+    // Design step 3: a change the app makes on its own (the road side picked by default) joins the present step.
+    if ((fromMap || quiet) && !pending) { h.amend(now); return }
     if (pending) return
     pending = true
     queueMicrotask(() => {
@@ -113,7 +127,7 @@ export function connectHistory(): HistoryControl {
       if (!keys.length) return
       const fresh = st.plotSeq !== plotSeq ? `#new${st.plotSeq}` : ''
       plotSeq = st.plotSeq
-      h.commit(next, keys.join() + fresh, Date.now())
+      h.commit(next, keys.join() + fresh, Date.now(), gestureOn || Date.now() - gestureEndAt < MERGE_MS ? gestureId : 0)
       notify()
     })
   })

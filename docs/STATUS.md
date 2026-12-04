@@ -147,7 +147,9 @@ Not done (Pillar 2):
    GEOMETRY.md says "Design A: most floor area", and A's label says "Most floor area". On 4 of 500
    random plots B has more floor area than A, by up to 146 m2 (seed 283: A 9,852, B 9,998).
    Should A be the true maximum, or should the docs and the label describe the 2% band?
-   Answered (4 Dec): Design A is the largest design this search found, not a true maximum
-   (DECISIONS D8); the docs and the label say so.
+   Answered (4 Dec): Design A is the largest design this search found, not a proven maximum
+   (DECISIONS.md entry 33); the docs and the label say so.
 2. DECISIONS.md D6 still says corner plots are "not supported yet". Decision 1 superseded it, and
    the code computes them conservatively. Should D6 be updated?
+   Resolved (4 Dec): old D6 is now DECISIONS.md entry 15, "Corner and two-road plots computed
+   conservatively", which supersedes "not supported yet".

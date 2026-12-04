@@ -1,0 +1,2 @@
+smoke: http://localhost:4317 build local build; result on open; 14 floor features drawn
+SMOKE PASSED

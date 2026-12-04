@@ -18,7 +18,7 @@ describe('ShapeSteps', () => {
     expect(html).toMatch(/Road setback: 2.0 m from the front boundary on this 8.0 m road \(MR 55 clause 41 \(ข้อ 41\)\)/)
     expect(html).toMatch(/Boundary clearance: 3.0 m/)
     expect(html).toMatch(/Height line: at most 2 x the distance to the far side of the road: 20.0 m at the setback line, 2.0 m from the front boundary, rising 2 m for every 1 m further back/)
-    expect(html).toMatch(/With none of these rules the whole plot, [0-9,]+ m2, could be built on, up to [0-9.]+ m, the height the line reaches at the back of the plot\./)
+    expect(html).toMatch(/Without the setbacks and the class cap, the whole plot, [0-9,]+ m2, could be built on, up to [0-9.]+ m, where the height line stands at the back of the plot\./)
     expect(html).toMatch(/Class cap: under 23.0 m/)
     expect(html).toMatch(/Replay/)
     expect(html).not.toMatch(/\d\.\d+ m2/) // areas whole m², never 2,400.3 (pillar 2)

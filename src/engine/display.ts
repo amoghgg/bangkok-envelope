@@ -153,7 +153,8 @@ export function siteSentence(
     const ids = [...L.ruleIds]
     const effectOf = (k: string) => L.effects?.find((e) => e.key === k)
     const phraseOf = (k: string): string => {
-      if (k.startsWith('road-')) {
+      // Reviewer L1: only a widened road ('road-<width>') is a road; 'road-setback' is the setback rule.
+      if (/^road-\d/.test(k)) {
         const e = effectOf(k)!, w2 = Number(k.slice(5))
         // The office rule's road (12 m) is the office rule.
         if (e.ruleIds?.[0] === 'Z10-USE-OFFICE') return limitPhrase('Z10-USE-OFFICE', '', roadWidth, far, out.capacity.byFar)
@@ -204,7 +205,7 @@ export function siteSentence(
     // so it does not read as a list of separate limits.
     if (L.keys && phrases.length >= 3) {
       const SHORT: Record<string, string> = { use: 'the office rule', class: 'the class line', open: 'the open ground', planted: 'the planted ground', height: 'the height line', far: 'the floor area ratio', 'road-setback': 'the road setback', boundary: 'the boundary distances', roof: 'the roof deck' }
-      const short = (k: string) => SHORT[k] ?? (k.startsWith('road-') ? `${/^(8|11|18)(\D|$)/.test(k.slice(5)) ? 'an' : 'a'} ${k.slice(5)} m road` : k.startsWith('other-road') ? 'removing the other road' : k)
+      const short = (k: string) => SHORT[k] ?? (/^road-\d/.test(k) ? `${/^(8|11|18)(\D|$)/.test(k.slice(5)) ? 'an' : 'a'} ${k.slice(5)} m road` : k.startsWith('other-road') ? 'removing the other road' : k)
       const pct = (g: number) => `${Math.round(g * 100)}%`
       const named = L.keys.filter((k, i) => L.keys!.findIndex((x) => phraseOf(x) === phraseOf(k)) === i)
       const gs = named.map((k) => effectOf(k)?.gain ?? 0)

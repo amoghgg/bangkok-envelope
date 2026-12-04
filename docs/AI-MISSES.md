@@ -318,3 +318,25 @@ The repo is the source of truth.
     binds and the sentence left it out. Found by the reviewer. Fixed in the
     search and the allowed-space estimate; every rule's off state is now audited
     by its own test, and TRACEABILITY no longer cites limit.test.ts as evidence.
+55. On the live build 0d2b7f2 a closed, filled plot stayed on the map while the
+    page said "No plot yet / draw a plot", with no road card and no result.
+    Amogh found it in a manual test (Chrome on a Mac, about 1190 x 770: a click
+    during the opening, then a four-corner plot east of Soi Sukhumvit 35,
+    zoomed in close). Not reproduced: twelve tries on 0d2b7f2 and on the next
+    build (first visit and tutorial seen; clicks at 0.5 to 9 s, two quick
+    clicks, Esc, Skip intro; New plot; Redraw the plot) all reached the road
+    card. Guard added: a closed shape the page does not have is adopted (the
+    road card opens) or, if it is not a valid plot, cleared with "Draw the
+    plot again"; "No plot yet" is never shown with a shape on the map or before
+    the first drawing has started; the plan map takes no drags, zooms or
+    rotations during the opening. e2e/routes.mjs draws through every route and
+    forces the inconsistent state. The cause is still unknown.
+56. The 13:40 report called the road card's building type "reachable" on the
+    live site (d59253c) without testing that it switches both ways. On 2f0567f
+    Amogh found it does not: Office does not show when clicked, appears later
+    by itself after a road side is clicked, and Condominium cannot be selected
+    again. Caught by Amogh in a manual test.
+
+57. Nobody watched the CI quota. The CI split added parallel jobs (up to 11 per run) and every push ran CI, but
+    no session checked the account's Actions minutes or spending limit. At 14:55 on 4 Dec GitHub stopped starting
+    jobs, an hour before the freeze. Found when run 47306250475 failed in under a minute with no jobs run.

@@ -5,13 +5,13 @@ import { ESC, onEscape } from './keys'
 import './pillar3.css'
 
 export const HOW_TO_USE = [
-  'Pick an example at the top, or click "Draw your own plot" and click each corner of your plot on the map, then the first corner again to close it.',
-  'Click the side of the plot that faces the road, and enter the road\'s full width between the property lines.',
-  'The large sentence says what limits the plot; Design A has the most floor area, Design B is an alternative, and clicking a card shows it in 3D.',
-  'Open any check for its measured value, limit, working and the Thai clause; "needs review" means a person must confirm it.',
+  'Pick an example at the top, or click "Draw your own plot" and click each corner of your plot on the map.',
+  'Close the plot by clicking the first point when it grows, or with Enter or double-click; Backspace removes the last point and Esc cancels.',
+  'Click the side that faces the road, set the road\'s full width between the property lines, and press "Use this road".',
+  '"Begin" walks through how the rules shape the plot; the large sentence says what limits it, and Options A and B show the two designs.',
+  'Press the "i" on any check to see it on the map with its measured value, limit and Thai clause; "needs review" means a person must confirm it.',
   'If the map shows another road along a side, mark it as a road with its width, or say it is not a public road.',
-  'Drag the corners to reshape the plot; Ctrl+Z (⌘Z on a Mac) undoes a change, and Esc stops a drawing.',
-  'The page address holds your inputs: share it, or use "Copy summary" for the result in words.',
+  'Drag a corner to reshape the plot and Ctrl+Z (⌘Z on a Mac) to undo; the page address holds your inputs, so you can share it.',
 ]
 
 export function HowToUse() {

@@ -21,3 +21,9 @@ written here, and the reviewer makes it.
    live-runs-2.json from production after the rounding change deploys, or compare the recorded figure
    with the engine's exact gfa within the old display's rounding. The rounding change (worktree branch
    `rounding`) waits for this; USE-CASES.md:32 is updated with it.
+
+## 4 Dec, 14:55: undo and redo switched off (U1, U2)
+
+At Amogh's ruling, undo and redo are switched off: the buttons were already hidden, and Ctrl/Cmd+Z and Ctrl/Cmd+Y
+now do nothing (`UNDO_KEYS = false` in src/ui/UndoRedo.tsx; e2e/drawing.mjs now expects the keys to do nothing).
+This is not a fix and U1/U2 are not claimed closed; that is the reviewer's decision.

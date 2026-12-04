@@ -30,3 +30,6 @@ dist-ssr
 .vercel
 .start_raw.json
 .env.deploy
+
+# Local CI logs (4 Dec): written before the deploy, committed afterwards with git add -f (a log in the tree would block deploy.sh)
+docs/evidence/local-ci-*.log

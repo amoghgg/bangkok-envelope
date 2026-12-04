@@ -15,9 +15,9 @@ describe('parking rule wording', () => {
     expect(label(30)).toMatch(RULE)
     expect(label(80)).toMatch(RULE)
   })
-  it('the help text states the same rule, and the 1-per-120 m2 floor', () => {
-    const app = readFileSync('src/App.tsx', 'utf8')
-    expect(app).toMatch(RULE)
-    expect(app).toMatch(/1 space per 120 m² of floor area that is not parking/)
+  it('the parking i shows the engine wording of the rule (bangkok3.html layout, 4 Dec)', () => {
+    const ui = readFileSync('src/ui/Proto.tsx', 'utf8')
+    // Client wording (4 Dec): provided against required in one line; the rule's own wording stays in the engine label.
+    expect(ui).toMatch(/const c = check\('PARK-BMA'\)\n\s+useUi\.getState\(\)\.setCap\(parkingCap\(c\)\)/)
   })
 })

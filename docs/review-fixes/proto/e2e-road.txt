@@ -1,0 +1,22 @@
+PASS  the road card opens when the plot closes
+PASS  nothing is computed before the road is confirmed
+PASS  a road side is chosen (the map road by default, or a click)
+PASS  "Use this road" waits for a width
+PASS  a quick pick fills the width  (10.00)
+PASS  the stepper adds 0.5 m
+PASS  the stepper takes off 0.5 m
+PASS  one line says what 10 m unlocks (the caption card)
+PASS  stepping does not compute
+PASS  the card stays 16 px inside the window (the prototype margin)  (16,16 340x304)
+PASS  "Use this road" confirms the width and closes the card
+PASS  then the plot is computed
+PASS  "Change the road" is on the map afterwards (the build card, then the toolbar)
+PASS  "Change the road" reopens the card with the width in force
+PASS  Cancel leaves the road as it was
+PASS  "Redraw the plot" starts a new drawing
+PASS  outside ย.10: a fixed amber notice
+PASS  the outline is labelled approximate
+PASS  the ย.10 outline is drawn
+PASS  no road card outside the zone
+PASS  no page errors
+ROAD PASSED

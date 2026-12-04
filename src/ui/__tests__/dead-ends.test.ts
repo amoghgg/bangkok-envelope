@@ -1,5 +1,6 @@
 // Pillar 1d (3 Dec): for every way a result can be "nothing to show", the screen says why
 // and what to change. One test per reason; each sentence must name an action.
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { errorSentence } from '../Result'
 import { stepText, MAP_TILES_FAILED, webglNote } from '../deadEnds'
@@ -43,7 +44,11 @@ describe('plot refused at drawing', () => {
 
 describe('zones', () => {
   const sq = (lat: number, lng: number, d: number): P[] => [[lng - d, lat - d], [lng + d, lat - d], [lng + d, lat + d], [lng - d, lat + d]]
-  it('outside the demo area', () => says(zoneFor(sq(13.7745, 100.5135, 0.0002)).note))
+  // Amogh's wording (4 Dec): the notice states the fact; its action is the button beside it.
+  it('outside the covered area', () => {
+    expect(zoneFor(sq(13.7745, 100.5135, 0.0002)).note).toBeTruthy()
+    expect(readFileSync(new URL('../RoadCard.tsx', import.meta.url), 'utf8')).toContain('>Go to the covered area</button>')
+  })
   it('in another zone (Asok, พ.5)', () => says(zoneFor(sq(13.737, 100.5604, 0.0002)).note))
   it('across a zone boundary', () => says(zoneFor(sq(13.737, 100.5626, 0.0008)).note ?? 'Draw it inside one zone'))
 })

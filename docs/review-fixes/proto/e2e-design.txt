@@ -1,0 +1,27 @@
+PASS  intro: the prototype title and line
+PASS  tour: "Stop 1 of 3" in the caption card
+PASS  no left panel
+PASS  no header bar
+PASS  drawing tutorial card: "How to draw a plot"
+PASS  tutorial top left, 340 px  ({"x":16,"y":76,"width":340,"height":426.5})
+PASS  drawing caption in the caption card
+PASS  panel top right, 360 px  ({"x":990,"y":16,"width":360,"height":507.6875})
+PASS  seven rows, Road setback to Parking  (7)
+PASS  an i on every row
+PASS  options A and B
+PASS  verdict shown
+PASS  panel head in Newsreader  (Newsreader, Georgia, serif)
+PASS  toolbar top left  ({"x":16,"y":16,"width":662.640625,"height":60})
+PASS  toolbar: "Switch to the satellite photograph"
+PASS  toolbar: "Switch between 2D and 3D"
+PASS  toolbar: "Rotate left"
+PASS  toolbar: "Rotate right"
+PASS  toolbar: "Orbit around the building"
+PASS  toolbar: "Change the road side or width"
+PASS  toolbar: "Draw another plot"
+PASS  caption bottom left  ({"x":16,"y":592,"width":552.984375,"height":140})
+PASS  review note bottom centre
+PASS  page background #161512
+PASS  floors: white slabs and glass  (#ffffff,#5d6b7e,#6fb9e6,#8ccdf2,#f4f6f9,#d5dbe3)
+PASS  no page errors
+DESIGN PASSED

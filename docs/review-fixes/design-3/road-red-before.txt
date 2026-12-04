@@ -1,0 +1,11 @@
+FAIL  the road card opens when the plot closes
+PASS  nothing is computed before the road is confirmed
+PASS  a road side is chosen (the map road by default, or a click)
+FAIL  "Use this road" waits for a width
+FAIL  a quick pick fills the width
+FAIL  the stepper adds 0.5 m
+FAIL  the stepper takes off 0.5 m
+FAIL  one line says what 10 m unlocks
+FAIL  ran to the end  (Error: page.evaluate: Target page, context or browser has been closed)
+PASS  no page errors
+ROAD FAILED: 7

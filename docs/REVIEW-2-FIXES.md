@@ -70,7 +70,7 @@ The road's centreline is 6 m in front of the plot, so its far side is 12 m in fr
    - FAR is 17% away.
 7. The sentence: "limited by the 6 m a large building must keep from every boundary and the height line (at most
    twice the distance to the far side of the road): Design A, 11,268 m2, is the largest design that keeps to
-   them." Binding "envelope"; allowed space 11,268 m2.
+   them." (superseded 4 Dec: largest design this search found) Binding "envelope"; allowed space 11,268 m2.
 
 ## Hand reasoning: two roads (40 x 60 m plot, 12 m road in front, 6 m road behind, condo)
 

@@ -21,7 +21,7 @@ let servedSeq = 0
 
 /** Wording ruling (4 Dec): what the plot would hold with none of the shape rules, as one plain sentence. */
 export function withoutThemText(area: number | null | undefined, height: number | null | undefined): string {
-  return `With none of these rules the whole plot, ${a(area)} m2, could be built on, up to ${m(height)} m, the height the line reaches at the back of the plot.`
+  return `Without the setbacks and the class cap, the whole plot, ${a(area)} m2, could be built on, up to ${m(height)} m, where the height line stands at the back of the plot.`
 }
 
 /** The caption of step `key`: the rule's name, its number for this plot and its clause. */
@@ -92,7 +92,7 @@ export function ShapeSteps({ input, regime }: { input: EngineInput; regime: 'sma
   return (
     <section aria-label="How the rules shape this site" className="section">
       <h2>How the rules shape this site <button type="button" className="btn small" onClick={replay}>Replay</button></h2>
-      <p role="status" aria-live="polite" className="small" style={{ minHeight: 36 }}>{gloss(pretty(current ?? (allOn ? 'All four applied: the blue space is what the rules allow.' : 'Some rules are switched off: the blue space ignores them, and no design is shown.')))}</p>
+      <p role="status" aria-live="polite" className="small" style={{ minHeight: 36 }}>{gloss(pretty(current ?? (allOn ? 'All four applied: the green space is what the rules allow.' : 'Some rules are switched off: the green space ignores them, and no design is shown.')))}</p>
       <p className="xs muted">
         {pretty(withoutThemText(unconstrained.shape?.footprintArea, unconstrained.shape?.refHeight))} Untick a rule to see the space without it.
       </p>
