@@ -27,3 +27,11 @@ written here, and the reviewer makes it.
 At Amogh's ruling, undo and redo are switched off: the buttons were already hidden, and Ctrl/Cmd+Z and Ctrl/Cmd+Y
 now do nothing (`UNDO_KEYS = false` in src/ui/UndoRedo.tsx; e2e/drawing.mjs now expects the keys to do nothing).
 This is not a fix and U1/U2 are not claimed closed; that is the reviewer's decision.
+
+## 4 Dec, 16:32: final build live from main
+
+Production serves 58548f2 from main (deployed 16:32:51 IST, smoke test passed). 58548f2 is b7294a3 plus one line in
+e2e/design.mjs (the banner check); no app code differs. Verified by a full local run, all passed
+(docs/evidence/local-ci-58548f2.log, 16:17 to 16:30); the 911-item snapshot is byte-identical to the baseline.
+Earlier logs kept: local-ci-8da61a8 (road.mjs timing), local-ci-c41c663 (passed), local-ci-b7294a3 (design.mjs
+banner text), local-ci-58548f2-run1-timeout (one test timed out while the snapshot ran at the same time).
