@@ -47,9 +47,12 @@ for (const Z of ZOOMS) {
   const closed = await ring()
   check(`${tag}: a click 8 px from the first point closes the plot`, !(await drawing()) && Array.isArray(closed) && closed.length === 4, `drawing ${await drawing()}, ring ${closed?.length}`)
 
-  // 2. A press 30 px from a corner (outside the plot) does not grab it.
+  // 2. A press 30 px from a corner (outside the plot) does not grab it. Design step 3: closing opens the road
+  // card, which frames the plot beside it, so wait for the camera and find the corner where it now is.
+  await page.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 5000 }).catch(() => {})
   const before = JSON.stringify(await ring())
-  await page.mouse.move(P.p2[0] + 30, P.p2[1]); await page.mouse.down(); await page.mouse.move(P.p2[0] + 60, P.p2[1] + 30, { steps: 8 }); await page.mouse.up()
+  const q2 = await page.evaluate((r) => { const c = r.map((p) => window.__map.project(p)); const k = c.reduce((b, p, i) => (p.x > c[b].x ? i : b), 0); const b = window.__map.getCanvas().getBoundingClientRect(); return [c[k].x + b.left, c[k].y + b.top] }, await ring())
+  await page.mouse.move(q2[0] + 30, q2[1]); await page.mouse.down(); await page.mouse.move(q2[0] + 60, q2[1] + 30, { steps: 8 }); await page.mouse.up()
   await page.waitForTimeout(500)
   check(`${tag}: a press 30 px from a corner does not grab it`, JSON.stringify(await ring()) === before)
 

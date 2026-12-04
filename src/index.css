@@ -226,8 +226,9 @@ code { font-family: var(--mono); }
 .rc-primary:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
 .rc-primary:disabled { opacity: .45; cursor: not-allowed; }
 .rc-link { border: 0; background: none; padding: 0; font: 500 14px/20px var(--sans); color: var(--action); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.map-chip { position: absolute; right: 56px; bottom: 24px; z-index: 4; padding: 6px 12px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); font: 500 13px/18px var(--sans); color: var(--ink); cursor: pointer; }
+.map-chip { position: absolute; right: 24px; top: 160px; z-index: 4; padding: 6px 12px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); font: 500 13px/18px var(--sans); color: var(--ink); cursor: pointer; }
 .map-chip:hover { background: var(--muted); }
 .zone-notice { position: absolute; left: 24px; right: 24px; top: 72px; z-index: 5; max-width: 560px; padding: 12px 14px; background: #FFF6DF; border: 1px solid #E3C36A; border-radius: var(--radius); box-shadow: var(--shadow); font-family: var(--sans); color: #5C3D00; }
 .zone-notice p { margin: 0; font-size: 14px; line-height: 20px; }
 .zone-notice .zn-small { margin-top: 6px; font-size: 13px; line-height: 18px; }
+

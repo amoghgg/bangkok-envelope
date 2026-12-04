@@ -10,6 +10,10 @@ export const MERGE_MS = 800
 /** Design step 2: a press on the plot until its release is one gesture; all its changes are one step. */
 let gestureId = 0
 let gestureOn = false
+/** Design step 3: a change the app makes on its own (the map's road side picked by default) is not a user step. */
+let quiet = false
+export function quietly(fn: () => void) { quiet = true; try { fn() } finally { quiet = false } }
+export const isQuiet = () => quiet
 let gestureEndAt = -Infinity
 export function setGesture(on: boolean) { if (on && !gestureOn) gestureId++; if (!on && gestureOn) gestureEndAt = Date.now(); gestureOn = on }
 

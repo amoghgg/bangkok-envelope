@@ -3,7 +3,7 @@
 // The history holds inputs only; a restored plot is put back on the map without counting as a new plot.
 import { useEffect, useRef, useState } from 'react'
 import type { DrawControl } from '../map/draw'
-import { connectHistory, changedKeys, pickInputs, type HistoryControl, type Inputs, type Restored } from '../state/history'
+import { connectHistory, changedKeys, isQuiet, pickInputs, type HistoryControl, type Inputs, type Restored } from '../state/history'
 import { useStore } from '../state/store'
 import { ESC, inTextField, onEscape } from './keys'
 
@@ -63,6 +63,7 @@ export function UndoRedo({ draw }: { draw: DrawControl | null }) {
     const offStore = useStore.subscribe((s) => {
       if (!base) return
       const now = pickInputs(s), b = base
+      if (isQuiet()) { base = now; return } // the road side picked by default still lets undo reopen the drawing
       if (changedKeys(b, now).some((k) => JSON.stringify(b[k as keyof Inputs]) !== JSON.stringify(now[k as keyof Inputs]))) { base = null; d.forgetReopen() }
     })
     return () => { offClosed(); offStore() }

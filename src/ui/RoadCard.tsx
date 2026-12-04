@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useStore, sideLabel, type AppState } from '../state/store'
 import { camera } from '../map/MapView'
+import { quietly } from '../state/history'
 import { QUICK_WIDTHS, stepWidth, roadCardNeeded, defaultFrontEdge, tenMetreLine, roadCardCanConfirm } from './roadCardLogic'
 
 const fmt = (w: number) => (Number.isInteger(w) ? String(w) : w.toFixed(1))
@@ -20,7 +21,14 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
   // A new plot (or a reopened card) starts from what is in force.
   useEffect(() => { if (open) setW(useStore.getState().frontWidth) }, [open, s.plotRing])
   // The plot moves into the map space beside the card, so every side can be clicked.
-  useEffect(() => { if (open && s.plotRing) camera.frameBeside(s.plotRing as [number, number][], 400 + 24 + 48 + 40) }, [open, s.plotRing])
+  // Once per new plot (never while a corner is dragged), so the camera does not move under the cursor.
+  const plotSeq = useStore((x) => x.plotSeq)
+  const framedFor = useRef(-1)
+  useEffect(() => {
+    if (!open || !s.plotRing || framedFor.current === plotSeq) return
+    framedFor.current = plotSeq
+    camera.frameBeside(s.plotRing as [number, number][], 400 + 24 + 48 + 40)
+  }, [open, s.plotRing, plotSeq])
   // The side along the map's road is picked by default, once per plot (so undo is not fought).
   const pickedFor = useRef<unknown>(null)
   useEffect(() => {
@@ -28,7 +36,7 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
     const d = defaultFrontEdge(s.frontEdge, s.mapRoadEdges)
     if (d === null) return
     pickedFor.current = s.plotRing
-    if (d !== s.frontEdge) useStore.getState().setFrontEdge(d)
+    if (d !== s.frontEdge) quietly(() => useStore.getState().setFrontEdge(d))
   }, [open, s.plotRing, s.frontEdge, s.mapRoadEdges])
 
   if (!open) return null
