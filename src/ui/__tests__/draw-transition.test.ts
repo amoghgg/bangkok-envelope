@@ -6,7 +6,9 @@ describe('3D to 2D before drawing is one smooth move', () => {
   it('flatten first, then start drawing', () => {
     const a = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8')
     expect(a).toMatch(/const flat = camera\.isTop\(\)/)
-    expect(a).toMatch(/window\.setTimeout\(\(\) => drawRef\.current\?\.startDrawing\(why\), FLATTEN_MS\)/)
+    // Outside review 14 (4 Dec 22:15): the start (draw, then put the faded layers back) is one helper, run after FLATTEN_MS.
+    expect(a).toMatch(/const start = \(\) => \{ drawRef\.current\?\.startDrawing\(why\); camera\.unvanish\(\) \}/)
+    expect(a).toMatch(/window\.setTimeout\(start, FLATTEN_MS\)/)
     expect(readFileSync(new URL('../../map/MapView.tsx', import.meta.url), 'utf8')).toMatch(/drawView\(ms = 600\)/)
   })
 })
