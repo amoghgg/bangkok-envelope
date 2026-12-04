@@ -1,5 +1,6 @@
 // bangkok3.html (4 Dec, Amogh's prototype): the right panel. Seven rows, each an engine figure in the
 // prototype's format (metres to two decimals, areas in whole m²). Display only.
+import { paramsOf } from '../engine/formulas'
 import type { EngineOutput } from '../state/engineClient'
 
 type Design = EngineOutput['designs'][number]
@@ -58,12 +59,23 @@ export function noDesignCap(reason: string): Caption {
 }
 
 /** The parking i: provided against required, and whether a person must confirm the reading. */
-export function parkingCap(k: Check | undefined): Caption {
+/** Wording pass (19:45): the parking i shows its sum when the design's figures give it exactly. */
+export function parkingSum(d: { gfa: number; parking: { area: number; required: number; large?: boolean } } | undefined): string | null {
+  if (!d) return null
+  const per = paramsOf('PARK-BMA').largeBuildingAreaPerSpace as number
+  const rest = d.gfa - d.parking.area
+  if (!(per > 0) || !(rest > 0)) return null
+  const k = Math.ceil(rest / per)
+  return k === d.parking.required ? `${whole(rest)} m² of other floor area ÷ ${per} m² per space = ${k} spaces required` : null
+}
+
+export function parkingCap(k: Check | undefined, d?: Parameters<typeof parkingSum>[0]): Caption {
+  const sum = parkingSum(d)
   const have = num(k?.measured), need = num(k?.limit)
   return {
     t: 'How many cars come with it?',
     s: have === null ? 'not worked out' : `${have} spaces`,
-    x: `${have === null ? 'Parking could not be worked out for this design.' : `${have} spaces inside the building.${need === null ? '' : ` The rules ask for at least ${need}.`}`}${k?.status === 'manual' ? ' This reading of the parking rule is assumed. A person should confirm it.' : ''}`,
+    x: `${sum ? `${sum}. ` : ''}${have === null ? 'Parking could not be worked out for this design.' : `${have} spaces inside the building.${need === null ? '' : ` The rules ask for at least ${need}.`}`}${k?.status === 'manual' ? ' This reading of the parking rule is assumed. A person should confirm it.' : ''}`,
   }
 }
 
@@ -77,10 +89,26 @@ export function loneNote(out: { designs: { goal: string }[] }): string | null {
  *  docs/review/final-5.md). N1 is fixed here (the walkthrough sum from the exact area); N2 is closed; U1 and U2 are
  *  closed as "feature removed" while undo stays off. */
 export const OPEN_ISSUES: { id: string; text: string }[] = [
-  { id: 'L2', text: 'When no single rule clearly limits the design, the sentence still names two rules as having the largest effect, and on a condo plot one can be the office rule, which does not apply. It makes no number wrong.' },
+  { id: 'L2', text: "The page hides the 'what limits it' sentence when no rule clearly limits the design. The copied summary now leaves it out in the same case, so the engine's sentence naming two rules (one can be the office rule on a condominium plot) is not shown anywhere a user can see; the engine still produces it. Listed for the reviewer to decide." },
   { id: 'W2', text: 'The floor-area total rounds down while the check rows round to the nearest, so one figure can read 19,202 m² and 19,203 m² on the same page. It makes no number wrong.' },
-  { id: 'N1', text: 'On the Soi 39 example the walkthrough prints the floor-area limit as 11,978.80 m² when the exact figure is 11,978.83 m².' },
 ]
+
+/** Item 1d (4 Dec, 19:15): the result card while any rule is switched off. */
+export const RULE_OFF = 'A rule is switched off. Switch all rules on to see the designs.'
+
+/** Wording pass (4 Dec, 19:45): the engine's "N rules hold this plot together:" reads "Four rules limit this plot:". */
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+export function plainSite(s: string | null): string | null {
+  if (!s) return s
+  return s.replace(/^(\d+) rules hold this plot together:/, (_, k: string) => `${WORDS[Number(k)] ?? k} rules limit this plot:`)
+}
+
+/** "a 12.00 m road", "an 8.00 m road", "an 11 m road", "an 18 m road": the article by how the number is said. */
+export function aOrAn(x: number): 'a' | 'an' {
+  const i = Math.floor(Math.abs(x))
+  const s = String(i)
+  return s.startsWith('8') || i === 11 || i === 18 ? 'an' : 'a'
+}
 
 export type BannerState = 'review' | 'hidden' | 'issues'
 /** The review banner (Amogh, 4 Dec): (a) the current text, (b) hidden, (c) the count of open issues. */
@@ -99,6 +127,17 @@ export function mapKeyLines(shown: string): [string, string, string] {
 /** Under the verdict: what limits this plot (the engine's sentence). When no rule clearly limits it (reviewer L2)
  *  the sentence is hidden; if the building is then far lower than the allowed space (under 85% of its top), a plain
  *  reason is shown instead. */
+/** The limit line as the page shows it, for one result (Panel, result caption and the copied summary use the same
+ *  condition; reviewer, 4 Dec 19:55): in the L2 case the engine's sentence is left out, or replaced by the plain line. */
+export function pageLimit(o: Pick<EngineOutput, 'designs' | 'mesh' | 'limit'>, sentence: string | null): { kind: 'limit' | 'lower'; text: string } | null {
+  const A = o.designs[0]
+  if (!A) return null
+  let top = 0
+  const pos = o.mesh?.positions
+  if (pos) for (let j = 2; j < pos.length; j += 3) top = Math.max(top, pos[j])
+  return limitLine({ sentence, together: !!o.limit?.together, heightA: A.height, spaceTop: top })
+}
+
 export function limitLine(x: { sentence: string | null; together: boolean; heightA: number; spaceTop: number }): { kind: 'limit' | 'lower'; text: string } | null {
   if (!x.sentence) return null
   if (!x.together) return { kind: 'limit', text: x.sentence }

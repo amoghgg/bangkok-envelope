@@ -62,7 +62,7 @@ try {
   await page.waitForTimeout(400 + 20 * 420 + 4500)
   ok(await sane(page), 'four i buttons 300 ms apart: the map ends sane')
   // Toolbar.
-  const tb = (t) => page.locator(`[data-bar] [title="${t}"]`)
+  const tb = (t) => page.locator(`[data-bar] [data-title="${t}"]`)
   const wasTop = await st(page, () => window.__map.getPitch() < 5)
   await tb('Switch between 2D and 3D').click(); await page.waitForTimeout(1200)
   ok((await st(page, () => window.__map.getPitch() < 5)) !== wasTop, '2D / 3D switches the view')
@@ -78,10 +78,13 @@ try {
   await page.mouse.click(mb.x + 120, mb.y + mb.height - 300); await page.waitForTimeout(300)
   const o3 = await st(page, () => window.__map.getBearing()); await page.waitForTimeout(400)
   ok(o3 === await st(page, () => window.__map.getBearing()), 'a press on the map stops the orbit')
-  await tb('Switch to the satellite photograph').click(); await page.waitForTimeout(1800)
-  ok(await st(page, () => window.__map.getPaintProperty('sat', 'raster-opacity') > 0.95 && window.__map.getLayoutProperty('b3d', 'visibility') === 'visible'), 'the satellite photograph fades in, with its 3D buildings')
+  // 4 Dec 19:45: closing the plot switches to the satellite photograph; the toolbar switches back and forth.
+  ok(await st(page, () => window.__store.getState().satellite && window.__map.getPaintProperty('sat', 'raster-opacity') > 0.95), 'after drawing, the satellite photograph is on')
   await tb('Switch to the plan map').click(); await page.waitForTimeout(1800)
-  ok(await st(page, () => window.__map.getPaintProperty('sat', 'raster-opacity') < 0.05), 'and back to the plan')
+  ok(await st(page, () => window.__map.getPaintProperty('sat', 'raster-opacity') < 0.05), 'the toolbar switches to the plan')
+  await tb('Switch to the satellite photograph').click(); await page.waitForTimeout(1800)
+  ok(await st(page, () => window.__map.getPaintProperty('sat', 'raster-opacity') > 0.95 && window.__map.getLayoutProperty('b3d', 'visibility') === 'visible'), 'and back to the satellite photograph, with its 3D buildings')
+  await tb('Switch to the plan map').click(); await page.waitForTimeout(1800)
   // Level buttons: a click on the building (top view: the building stands over the plot's centre).
   await tb('Switch between 2D and 3D').click(); await page.waitForTimeout(1200)
   const ctr = await st(page, () => { const s = window.__store.getState(); const d = s.output.designs.find((x) => x.id === s.shownDesign) ?? s.output.designs[0]; const o = s.output.origin; const r = d.floors[d.floors.length - 1].ring; const cx = r.reduce((a, p) => a + p[0], 0) / r.length, cy = r.reduce((a, p) => a + p[1], 0) / r.length; const k = Math.cos(o[1] * Math.PI / 180); const ll = [o[0] + cx / (111320 * k), o[1] + cy / 110574]; const q = window.__map.project(ll); const b = window.__map.getCanvas().getBoundingClientRect(); return [q.x + b.left, q.y + b.top] })
@@ -98,7 +101,7 @@ try {
   const mA = await st(p2.page, () => { const m = window.__store.getState().stepMesh; return m ? m.positions.length : 0 }); await p2.page.waitForTimeout(900)
   const mB = await st(p2.page, () => { const m = window.__store.getState().stepMesh; return m ? m.positions.length : 0 })
   ok(mA > 0 && mA === mB, 'reduced motion: the rule is shown in its final state at once')
-  ok(await p2.page.locator('[data-bar] [title="Orbit around the building"]').count() === 0, 'reduced motion: no orbit')
+  ok(await p2.page.locator('[data-bar] [data-title="Orbit around the building"]').count() === 0, 'reduced motion: no orbit')
   await p2.page.close()
 } catch (e) { ok(false, 'ran to the end', String(e).slice(0, 300)) }
 await browser.close()

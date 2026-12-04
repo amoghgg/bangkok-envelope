@@ -8,7 +8,7 @@ const src = (f: string) => readFileSync(new URL(`../../${f}`, import.meta.url), 
 describe('a plot on the map is never left behind "No plot yet"', () => {
   it('the draw control can adopt a closed shape the store does not have, or clear it', () => {
     const d = src('map/draw.ts')
-    expect(d).toMatch(/adopt\(\): 'adopted' \| 'cleared' \| 'none'/)
+    expect(d).toMatch(/adopt\(\): 'adopted' \| 'cleared' \| 'crossed' \| 'none'/)
     expect(d).toMatch(/shape\(\): LngLat\[\] \| null/)
   })
   it('the app adopts an orphan shape (road card) or clears it and says "Draw the plot again"', () => {

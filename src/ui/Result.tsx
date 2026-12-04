@@ -11,7 +11,7 @@ import { pretty, gloss, trustOf, TRUST } from './text'
 type Design = EngineOutput['designs'][number]
 
 const ERRORS: Record<string, string> = {
-  'plot-self-intersecting': 'The plot outline crosses itself. Redraw it so no two edges cross.',
+  'plot-self-intersecting': 'The sides of this plot cross each other. Draw it again so no two sides cross.',
   'no-footprint': 'After the road setback and the boundary distances nothing buildable is left. Draw a larger or wider plot.',
   'no-legal-design': 'No design passes every rule on this plot. The rule notes below say which rule rules the candidates out; change the plot, the road width or the use.',
   'unsupported-corner-plot': 'Corner plots with two road frontages are not supported yet. Pick one road edge.',
@@ -45,6 +45,38 @@ export function ChecksTable({ checks }: { checks: Check[] }) {
         ) })}
       </tbody>
     </table>
+  )
+}
+
+/** Amogh (4 Dec, 19:45): what each main rule means, one line. Rules not listed show their name, value and clause. */
+export const RULE_MEANING: Partial<Record<string, string>> = {
+  'R-55-cl41': 'How far the building must stand back from the edge of the road.',
+  'R-33-cl4': "The gap the building must leave to the plot's boundaries.",
+  'R-SMALL-SIDE': "The gap a small building must leave to the plot's side boundaries.",
+  'R-55-cl44': 'No part of the building may be higher than 2 times its distance to the far side of the road.',
+  'R-CLASS-HIGH': 'From this height the building is a high-rise and stricter rules apply.',
+  'R-CLASS-XL': 'From this floor area the building is extra-large and stricter rules apply.',
+  'R-33-road': 'A high-rise or extra-large building needs a road at least this wide.',
+  'Z10-FAR': "The most floor area allowed: the plot's area times the floor area ratio.",
+  'Z10-OSR': 'The open ground the plot must keep, as a share of the floor area.',
+  'Z10-PLANTED': 'The part of the open ground that must be planted, not paved.',
+  'PARK-BMA': 'The parking spaces the building must provide.',
+  'R-33-roof': 'A clear area on the roof of a high-rise, for rescue.',
+}
+
+/** The Rules tab: one card per rule (plain name, its value here, one-line meaning, the clause as a small tag). */
+export function RuleCards({ rules }: { rules: AppliedRule[] }) {
+  return (
+    <div className="rule-cards">
+      {rules.map((r) => (
+        <div key={r.ruleId} className={`rule-card${r.active ? '' : ' off'}`} data-rule={r.ruleId}>
+          <div className="rc-top"><b>{displayRuleName(r.name)}</b>{r.value !== null && <span className="rc-val">{pretty(`${n(r.unit === 'm2' ? floorTo(r.value, 0) : r.value, r.unit === 'm' ? 1 : 2)} ${r.unit}`)}</span>}</div>
+          {RULE_MEANING[r.ruleId] && <div className="rc-mean">{RULE_MEANING[r.ruleId]}</div>}
+          {r.note && <div className="rc-mean" style={{ color: /fails/.test(r.note) ? '#b3261e' : undefined }}>{pretty(r.note)}</div>}
+          <span className="rc-tag">{gloss(r.source)}</span>
+        </div>
+      ))}
+    </div>
   )
 }
 

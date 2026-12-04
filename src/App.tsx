@@ -2,7 +2,7 @@
 // panel (src/ui/Checks.tsx: one row per check, designs with their class).
 import { useEffect, useRef, useState } from 'react'
 import MapView, { camera } from './map/MapView'
-import type { DrawControl } from './map/draw'
+import { SELF_X, type DrawControl } from './map/draw'
 import { connectEngine, useStore } from './state/store'
 import { siteSentence } from './engine/display'
 import { pretty } from './ui/text'
@@ -18,7 +18,7 @@ import { RoadCard, ZoneNotice } from './ui/RoadCard'
 import { BuildPlayer } from './ui/BuildPlayer'
 import { roadCardNeeded } from './ui/roadCardLogic'
 import { Caption, DrawingCaption, DrawTools, Levels, MapKey, NeighbourLegend, Panel, TopBar, Warn, resultCap, useUi } from './ui/Proto'
-import { noDesignCap, bannerText, type BannerState } from './ui/panelLogic'
+import { noDesignCap, bannerText, type BannerState, plainSite } from './ui/panelLogic'
 import { Details, type DetailsSection } from './ui/Details'
 import './ui/proto.css'
 
@@ -78,12 +78,12 @@ export default function App() {
   const roadOpen = useStore((s) => roadCardNeeded({ plotRing: s.plotRing, zoneOk: s.zone !== null && !s.zoneNote, frontEdge: s.frontEdge, frontWidth: s.frontWidth, widthToConfirm: s.widthToConfirm, drawing: false })) || roadForced
   // From the 3D result, the view flattens first with the 3D still shown, then the drawing starts (4 Dec: it was abrupt).
   const FLATTEN_MS = 900
-  const beginDrawing = () => {
+  const beginDrawing = (why?: string) => {
     useStore.getState().setFloorMarks(false); useStore.getState().setHiFloor(-1)
     const flat = camera.isTop() || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     camera.drawView(flat ? 600 : FLATTEN_MS)
-    if (flat) drawRef.current?.startDrawing()
-    else window.setTimeout(() => drawRef.current?.startDrawing(), FLATTEN_MS)
+    if (flat) drawRef.current?.startDrawing(why)
+    else window.setTimeout(() => drawRef.current?.startDrawing(why), FLATTEN_MS)
   }
   // The drawing guide shows every time drawing starts (Amogh, 4 Dec 16:10); Got it starts the drawing.
   const startNewPlot = () => { setTutorial(true); useUi.getState().setCap({ t: 'Before you draw', s: 'read the three steps', x: 'Press Got it on the card to start drawing.' }) }
@@ -100,7 +100,7 @@ export default function App() {
     return () => clearTimeout(t)
   }, [drawReady, intro]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const site = output && frontWidth !== null ? siteSentence(output, frontWidth, undefined, unitsEntered) : null
+  const site = output && frontWidth !== null ? plainSite(siteSentence(output, frontWidth, undefined, unitsEntered)) : null
   const err = output ? errorSentence(output, frontWidth ?? 0, unitsEntered) : null
   // Only system problems (no WebGL, the map or the engine failing) stand as an amber warning; a plot with no
   // design is a result, said in the caption card with what to do next.
@@ -137,6 +137,8 @@ export default function App() {
     const check = () => {
       if (useStore.getState().plotRing) return // a link may have set the plot in this same render
       const r = drawRef.current?.adopt()
+      // A crossing shape: drawing starts again with the reason beside it (4 Dec, 19:15), never "No plot yet".
+      if (r === 'crossed') { setRedraw(true); beginDrawing(SELF_X); return }
       if (r === 'cleared') { setRedraw(true); useUi.getState().setCap({ t: 'Draw the plot again', s: 'that shape could not be used', x: 'Press New plot and click each corner of the land, then the first corner again to close it.' }) }
     }
     check()

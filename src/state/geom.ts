@@ -99,7 +99,7 @@ export function validatePlotRing(ring: LngLat[]): PlotValidation {
     return {
       ok: false,
       code: 'plot-self-intersecting',
-      message: 'This plot crosses itself. Redraw it so no two sides cross.',
+      message: 'The sides of this plot cross each other. Draw it again so no two sides cross.',
     }
   }
   for (let i = 0; i < m.length; i++) {

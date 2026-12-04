@@ -1,13 +1,15 @@
 // Pillar 2 (3 Dec): design cards and grouped check rows (docs/DESIGN.md). Status is always an icon,
 // a word and a colour. Rows are one line each; open one for measured, limit, working, source and trust.
 import type React from 'react'
+import { useRef, useState } from 'react'
 import type { Check, DesignClass, RuleId } from '../state/engineClient'
 import type { EngineOutput } from '../state/engineClient'
 import { ledger, parameterDefaults } from '../rules/schema'
 import { paramsOf } from '../engine/formulas'
 import { rowValues } from './format'
 import { heightText, rowText, displayRuleName } from '../engine/display'
-import { pretty, area, gloss, groupOf, GROUP_ORDER, GROUP_HINT, trustOf, TRUST, verdictText } from './text'
+import { glossText } from './glossary'
+import { pretty, area, gloss, groupOf, GROUP_ORDER, trustOf, TRUST, verdictText } from './text'
 
 type Design = EngineOutput['designs'][number]
 
@@ -61,51 +63,90 @@ export function checkCountSentence(checks: Check[]): string {
 
 const cmpText = (c: Check['compare']) => c.replace('<=', '≤').replace('>=', '≥')
 
-function Row({ k }: { k: Check }) {
-  // Wording ruling (4 Dec): whole m2 and metres to 0.1 in the row, exact values when opened; the label's
-  // first 25 words, the rest as the row's detail; names without internal words.
-  const v = rowValues(k, 'row')
+
+/** "Shape: 6 of 6 pass", with any fails and reviews after it. */
+export function groupLine(g: string, rows: Pick<Check, 'status'>[]): string {
+  const c = { pass: 0, fail: 0, manual: 0, off: 0 }
+  for (const k of rows) c[k.status]++
+  const extra = [c.fail && `${c.fail} fail`, c.manual && `${c.manual} need${c.manual === 1 ? 's' : ''} review`, c.off && `${c.off} off`].filter(Boolean)
+  return `${g}: ${c.pass} of ${rows.length} pass${extra.length ? ` · ${extra.join(' · ')}` : ''}`
+}
+
+/** Item 3 (4 Dec, 19:45): the checks that have one of the seven i animations, by result-card row. */
+export const PREVIEW_ROW: Partial<Record<string, number>> = {
+  'R-55-cl41': 0, 'R-33-cl4': 1, 'R-SMALL-SIDE': 1, 'R-55-cl44': 2, 'R-CLASS-HIGH': 3, 'R-CLASS-XL': 3, 'R-33-road': 3,
+  'Z10-FAR': 4, 'Z10-OSR': 5, 'Z10-PLANTED': 5, 'PARK-BMA': 6,
+}
+
+/** "6 of 6 pass", with any fails and reviews after it. */
+export function cardCount(rows: Pick<Check, 'status'>[]): string {
+  return groupLine('', rows).replace(/^: /, '')
+}
+
+function Working({ k }: { k: Check }) {
   const x = rowValues(k, 'exact')
   const lt = rowText(k.label)
   const trust = trustOf(k.ruleId)
-  const name = checkName(k)
   const unit = pretty(`1 ${k.unit}`).slice(1)
-  const valText = v.measured === '-' ? '' : `${v.measured}${k.limit === null ? '' : ` ${cmpText(k.compare)} ${v.limit}`}${unit}`
+  const seen = new Set<string>()
   return (
-    <details className={`row${k.status === 'off' ? ' off' : ''}`} data-rule={k.ruleId} data-status={k.status}>
-      <summary>
-        <StatusMark s={k.status} />
-        <span>{name}{k.assumes && <span className="xs muted" style={{ display: 'block' }}>assumes {pretty(k.assumes)}</span>}</span>
-        <span className="val">{valText}</span>
-        <span className="chev" aria-hidden>›</span>
-      </summary>
-      <dl className="working">
-        <dt>Check</dt><dd>{pretty(lt.label)}</dd>
-        {lt.detail && <><dt>Detail</dt><dd>{pretty(lt.detail)}</dd></>}
-        <dt>Measured</dt><dd>{x.measured === '-' ? 'not measured: a person must check this' : `${x.measured}${unit}`}</dd>
-        <dt>Limit</dt><dd>{k.limit === null ? 'no number: see the check' : `${cmpText(k.compare)} ${x.limit}${unit}`}</dd>
-        <dt>Result</dt><dd><StatusMark s={k.status} assumes={k.assumes} /></dd>
-        <dt>Source</dt><dd>{gloss(k.source)}</dd>
-        <dt>Trust</dt><dd><span className={`chip ${trust}`}>{TRUST[trust]}</span></dd>
-      </dl>
-    </details>
+    <dl className="working">
+      <dt>Check</dt><dd>{glossText(pretty(lt.label), seen)}</dd>
+      {lt.detail && <><dt>Detail</dt><dd>{pretty(lt.detail)}</dd></>}
+      <dt>Measured</dt><dd>{x.measured === '-' ? 'not measured: a person must check this' : `${x.measured}${unit}`}</dd>
+      <dt>Limit</dt><dd>{k.limit === null ? 'no number: see the check' : `${cmpText(k.compare)} ${x.limit}${unit}`}</dd>
+      <dt>Result</dt><dd><StatusMark s={k.status} assumes={k.assumes} /></dd>
+      <dt>Source</dt><dd>{gloss(k.source)}</dd>
+      <dt>Trust</dt><dd><span className={`chip ${trust}`}>{TRUST[trust]}</span></dd>
+    </dl>
   )
 }
 
-export function ChecksList({ checks }: { checks: Check[] }) {
+/** Amogh (4 Dec, 19:45): the Checks tab is three cards (Shape, Amount, Access), each with its count and one chip per
+ *  check, coloured by status with a small icon. A chip opens its working under the card. A chip with an i animation
+ *  replays it on the main map on hover or focus; the others show their one-line meaning. */
+export function ChecksList({ checks, onPreview }: { checks: Check[]; onPreview?: (row: number | null) => void }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const [tip, setTip] = useState<string | null>(null)
+  const hover = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const enter = (key: string, row: number | undefined) => {
+    setTip(key)
+    if (hover.current) clearTimeout(hover.current)
+    if (row !== undefined && onPreview) hover.current = setTimeout(() => onPreview(row), 350)
+  }
+  const leave = () => { setTip(null); if (hover.current) clearTimeout(hover.current) }
   return (
     <section aria-label="Checks for this design">
-      <p className="small muted">{checkCountSentence(checks)} Open a row for its working and source.</p>
-      {GROUP_ORDER.map((g) => {
-        const rows = checks.filter((k) => groupOf(k.ruleId) === g)
-        if (!rows.length) return null
-        return (
-          <div key={g}>
-            <div className="group-title"><span>{g}</span><span className="faint">{GROUP_HINT[g]}</span></div>
-            {rows.map((k, i) => <Row key={`${k.ruleId}-${i}`} k={k} />)}
-          </div>
-        )
-      })}
+      <p className="small muted">{checkCountSentence(checks)} Click a check for its working and source.</p>
+      <div className="ck-cards">
+        {GROUP_ORDER.map((g) => {
+          const rows = checks.filter((k) => groupOf(k.ruleId) === g)
+          if (!rows.length) return null
+          const shown = rows.findIndex((_, i) => `${g}-${i}` === open)
+          return (
+            <div key={g} className="ck-card" data-group={g}>
+              <div className="ck-name">{g}</div>
+              <div className="ck-count">{cardCount(rows)}</div>
+              <div className="ck-chips">
+                {rows.map((k, i) => {
+                  const key = `${g}-${i}`, row = PREVIEW_ROW[k.ruleId], name = checkName(k)
+                  return (
+                    <span key={key} className="ck-chipwrap">
+                      <button type="button" className={`ck-chip st-${k.status}${open === key ? ' on' : ''}`} data-rule={k.ruleId} data-status={k.status} aria-expanded={open === key}
+                        aria-label={`${name}: ${STATUS[k.status].word}${k.assumes ? ` (assumes ${k.assumes})` : ''}`}
+                        onClick={() => setOpen(open === key ? null : key)} onMouseEnter={() => enter(key, row)} onMouseLeave={leave} onFocus={() => enter(key, row)} onBlur={leave}>
+                        <span className="ic" aria-hidden>{STATUS[k.status].icon}</span>{name}{k.assumes && <span className="ck-as"> (assumes {pretty(k.assumes)})</span>}
+                      </button>
+                      {tip === key && <span className="ck-tip" role="tooltip">{row !== undefined ? `${ROW_HINT[row]} Playing on the map.` : checkMeaning(k)}</span>}
+                    </span>
+                  )
+                })}
+              </div>
+              {shown >= 0 && <div className="ck-work" data-working-of={rows[shown].ruleId}><div className="ck-wname">{glossText(checkName(rows[shown]), new Set())}</div><Working k={rows[shown]} /></div>}
+            </div>
+          )
+        })}
+      </div>
       <p className="legend" style={{ marginTop: 8 }}>
         <span className="chip checked">{TRUST.checked}</span>
         <span className="chip assumed">{TRUST.assumed}</span>
@@ -114,6 +155,15 @@ export function ChecksList({ checks }: { checks: Check[] }) {
     </section>
   )
 }
+
+/** One line on what a check is, for the chips without an animation: the check's own label, first sentence. */
+export function checkMeaning(k: Pick<Check, 'label'>): string {
+  const s = pretty(rowText(k.label).label)
+  const i = s.search(/[.;:](\s|$)/)
+  return (i > 0 ? s.slice(0, i) : s).replace(/\s+$/, '') + '.'
+}
+
+const ROW_HINT = ['How far back from the road.', 'How far from the neighbours.', 'How tall the building may be.', 'What changes at 23 m.', 'How much floor area.', 'How much open ground.', 'How many parking spaces.']
 
 /** Ruling 3: the plate assumptions, named when they changed which designs are offered. */
 export function plateAssumptionText(drops?: { minFloorPlate: number; maxSlenderness: number }): string | null {
@@ -137,11 +187,11 @@ export function openWorking(sel: { rule?: string; status?: string }) {
   if (typeof document === 'undefined') return
   setTimeout(() => {
     const list = document.querySelector('section[aria-label="Checks for this design"]')
-    const row = list?.querySelector<HTMLDetailsElement>(sel.rule ? `details[data-rule="${sel.rule}"]` : `details[data-status="${sel.status}"]`)
-    if (!row) { list?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return }
-    row.open = true
-    row.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    row.querySelector('summary')?.focus({ preventScroll: true })
+    const chip = list?.querySelector<HTMLButtonElement>(sel.rule ? `button[data-rule="${sel.rule}"]` : `button[data-status="${sel.status}"]`)
+    if (!chip) { list?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return }
+    if (chip.getAttribute('aria-expanded') !== 'true') chip.click()
+    chip.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    chip.focus({ preventScroll: true })
   }, 50)
 }
 

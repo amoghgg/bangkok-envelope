@@ -58,7 +58,7 @@ const bar = page.locator('[data-bar]')
 if (await bar.count()) {
   const b = await bar.boundingBox(); ok(Math.round(b.x) === 16 && Math.round(b.y) === 16, 'toolbar top left', JSON.stringify(b))
   for (const t of ['Switch to the satellite photograph', 'Switch between 2D and 3D', 'Rotate left', 'Rotate right', 'Orbit around the building', 'Change the road side or width', 'Draw another plot'])
-    ok(await page.locator(`[data-bar] [title="${t}"]`).count() === 1, `toolbar: "${t}"`)
+    ok(await page.locator(`[data-bar] [data-title="${t}"]`).count() === 1, `toolbar: "${t}"`)
 } else ok(false, 'toolbar present')
 const cap = page.locator('[data-cap]')
 if (await cap.count()) { const b = await cap.boundingBox(); ok(Math.round(b.x) === 16 && Math.round(768 - b.y - b.height) === 36, 'caption bottom left', JSON.stringify(b)) } else ok(false, 'caption present')

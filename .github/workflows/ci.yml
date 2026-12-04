@@ -93,6 +93,7 @@ jobs:
           node e2e/design.mjs http://localhost:4173
           node e2e/routes.mjs http://localhost:4173
           node e2e/use-toggle.mjs http://localhost:4173
+          node e2e/details.mjs http://localhost:4173
   engine-unit:
     needs: changes
     if: needs.changes.outputs.engine == 'true'

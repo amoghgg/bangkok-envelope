@@ -1,16 +1,40 @@
 // Design step 3 (4 Dec): the road card's decisions. After the plot closes and before anything is computed,
 // the reader confirms which side faces the road and the road's full width.
 import { paramsOf } from '../engine/formulas'
+import { parameterDefaults } from '../rules/schema'
 
 export const QUICK_WIDTHS = [4, 6, 8, 10, 12, 16, 20, 30] as const
 export const WIDTH_STEP = 0.5
 const START = 8
+/** Amogh (4 Dec, 19:15): the road widths the card accepts. 2 m: narrower is a footpath, not a road a building is
+ *  reached from. 100 m: wider than any single road in Bangkok, so a larger figure is a typing mistake. */
+export const WIDTH_MIN = 2
+export const WIDTH_MAX = 100
+/** The average flat sizes accepted: from the rule file's smallest (20 m²) to 500 m², larger than any ordinary flat. */
+export const FLAT_MIN = paramsOfDefault('minAvgFlatSize', 20)
+export const FLAT_MAX = 500
+function paramsOfDefault(k: string, d: number): number {
+  const v = (parameterDefaults as Record<string, unknown>)[k]
+  return typeof v === 'number' ? v : d
+}
+/** The sentence under the width field, or null when the typed text is a width the card accepts (or empty). */
+export function widthProblem(text: string): string | null {
+  if (text.trim() === '') return null
+  const v = Number(text)
+  return Number.isFinite(v) && v >= WIDTH_MIN && v <= WIDTH_MAX ? null : `Enter a width between ${WIDTH_MIN} and ${WIDTH_MAX} m.`
+}
+/** The sentence under the flat-size field, or null when it is empty or in range. */
+export function flatProblem(text: string): string | null {
+  if (text.trim() === '') return null
+  const v = Number(text)
+  return Number.isFinite(v) && v >= FLAT_MIN && v <= FLAT_MAX ? null : `Enter an average flat size between ${FLAT_MIN} and ${FLAT_MAX} m², or leave it empty.`
+}
 
 /** The stepper: 0.5 m steps from the typed value (or 8 m when empty), never below 0.5 m. */
 export function stepWidth(w: number | null, dir: 1 | -1): number {
   const base = w ?? START
   const next = Math.round((base + dir * WIDTH_STEP) / WIDTH_STEP) * WIDTH_STEP
-  return Math.max(WIDTH_STEP, next)
+  return Math.min(WIDTH_MAX, Math.max(WIDTH_MIN, next))
 }
 
 export function roadCardNeeded(s: { plotRing: unknown[] | null; zoneOk: boolean; frontEdge: number | null; frontWidth: number | null; widthToConfirm: boolean; drawing: boolean }): boolean {
@@ -25,7 +49,7 @@ export function defaultFrontEdge(frontEdge: number | null, mapRoadEdges: number[
 }
 
 export function roadCardCanConfirm(edge: number | null, width: number | null): boolean {
-  return edge !== null && width !== null && Number.isFinite(width) && width > 0
+  return edge !== null && width !== null && Number.isFinite(width) && width >= WIDTH_MIN && width <= WIDTH_MAX
 }
 
 const n = (v: number) => v.toLocaleString('en-US')

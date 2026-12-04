@@ -36,7 +36,7 @@ step "build" env VITE_COMMIT="$HASH" npm run build
 echo; echo "== browser tests on the local build ($(date +%H:%M:%S))"
 npx vite preview --port 4173 --strictPort >/dev/null 2>&1 & PREVIEW=$!
 for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:4173/ && break; sleep 1; done
-for t in smoke drawing road build result design routes use-toggle; do
+for t in smoke drawing road build result design routes use-toggle details; do
   echo; echo "-- e2e/$t.mjs ($(date +%H:%M:%S))"
   if node "e2e/$t.mjs" http://localhost:4173; then echo "-- PASS: e2e/$t.mjs"; continue; fi
   ok=0

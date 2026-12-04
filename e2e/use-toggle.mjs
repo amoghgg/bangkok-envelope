@@ -51,7 +51,7 @@ ok(await page.evaluate(() => window.__store.getState().use) === 'office', 'the r
 
 // From the toolbar's Road button, once a result stands.
 await page.evaluate(() => window.__preset('soi35-8')); await page.waitForSelector('[data-bar]', { timeout: 20000 })
-await page.getByTitle('Change the road side or width').click(); await page.waitForSelector('#rw')
+await page.locator('[data-bar] [data-title=\"Change the road side or width\"]').click(); await page.waitForSelector('#rw')
 await toggle('from the toolbar Road button')
 await condo.click(); await page.waitForTimeout(150)
 ok(await condo.getAttribute('aria-pressed') === 'true', 'from the toolbar: back to Condominium')

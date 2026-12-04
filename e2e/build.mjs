@@ -31,7 +31,7 @@ try {
   const card = page.locator('[data-build-card]')
   ok(await card.isVisible().catch(() => false), 'confirming the road offers the build')
   ok(await page.getByRole('button', { name: 'Begin' }).isVisible().catch(() => false) && await page.getByRole('button', { name: 'Play all' }).isVisible().catch(() => false), 'Begin and Play all')
-  ok(/Step 1 of 6/.test(await card.textContent() ?? '') && /m² on a 8\.00 m road/.test(await page.locator('[data-build-sum]').textContent().catch(() => '') ?? ''), 'step 1: the plot and the road, numbered')
+  ok(/Step 1 of 6/.test(await card.textContent() ?? '') && /m² on an 8\.00 m road/.test(await page.locator('[data-build-sum]').textContent().catch(() => '') ?? ''), 'step 1: the plot and the road, numbered')
   await page.getByRole('button', { name: 'Begin' }).click(); await page.waitForTimeout(250)
   const zEarly = await maxZ(page); await page.waitForTimeout(1400); const zLate = await maxZ(page)
   ok(zEarly !== null && zLate !== null && zEarly < zLate - 1, 'step 1: the allowed space rises', `${zEarly?.toFixed(1)} -> ${zLate?.toFixed(1)} m`)

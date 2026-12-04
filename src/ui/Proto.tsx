@@ -2,6 +2,9 @@
 // panel (top right: seven rows, each with an i that moves the camera, replays its rule and explains it),
 // the toolbar and the drawing bar (top left), the level buttons, the warning and the review note.
 // Every figure shown is the engine's; any new action cancels a running replay; reduced motion shows end states.
+import { SELF_X } from '../map/draw'
+import { glossText } from './glossary'
+import { ChooseSheet, sheetData } from './ChooseSheet'
 import { useEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { useStore, buildInput } from '../state/store'
@@ -11,7 +14,7 @@ import { ledger } from '../rules/schema'
 import { displayRuleName, siteSentence } from '../engine/display'
 import { pretty, verdictText } from './text'
 import { buildNarration, type BuildStep } from './buildNarration'
-import { PANEL_ROWS, ROW_MEANING, panelValues, optionLabel, f2, whole, parkingCap, loneNote, limitLine, mapKeyLines } from './panelLogic'
+import { PANEL_ROWS, ROW_MEANING, panelValues, optionLabel, f2, whole, parkingCap, loneNote, limitLine, mapKeyLines, RULE_OFF, plainSite } from './panelLogic'
 import type { EngineOutput } from '../state/engineClient'
 import { MISSING_ROADS_NOTE } from './RoadWarnings'
 
@@ -45,7 +48,7 @@ function limitNow(): string | null {
   let top = 0
   const pos = o.mesh?.positions
   if (pos) for (let j = 2; j < pos.length; j += 3) top = Math.max(top, pos[j])
-  const l = limitLine({ sentence: siteSentence(o, s.frontWidth), together: !!o.limit?.together, heightA: A.height, spaceTop: top })
+  const l = limitLine({ sentence: plainSite(siteSentence(o, s.frontWidth)), together: !!o.limit?.together, heightA: A.height, spaceTop: top })
   return l ? pretty(l.text) : null
 }
 
@@ -64,9 +67,10 @@ export function resultCap(d: Design, count: number): Cap {
 export function Caption({ children }: { children?: React.ReactNode }) {
   const cap = useUi((s) => s.cap)
   if (!cap && !children) return null
+  const capSeen = new Set<string>() // glossary: first occurrence per caption
   return (
     <div id="cap" className="glass" data-cap aria-live="polite">
-      {cap && <><div id="capT">{cap.t}</div><div id="capS">{cap.s}</div><div id="capX" className={cap.msg ? 'msg' : cap.clamp ? 'clamp' : ''} title={cap.clamp ? cap.x : undefined} data-draw-message={cap.msg ? '' : undefined}>{cap.x ?? ''}</div></>}
+      {cap && <><div id="capT">{cap.t}</div><div id="capS">{glossText(cap.s, capSeen)}</div><div id="capX" className={cap.msg ? 'msg' : cap.clamp ? 'clamp' : ''} title={cap.clamp ? cap.x : undefined} data-draw-message={cap.msg ? '' : undefined}>{cap.msg || cap.clamp ? cap.x ?? '' : glossText(cap.x ?? '', capSeen)}</div></>}
       {children}
     </div>
   )
@@ -81,7 +85,7 @@ export function DrawingCaption({ onPoints }: { onPoints(n: number): void }) {
       if (!d) return
       const closing = d.caption === 'Click to close the plot'
       useUi.getState().setCap(d.message
-        ? { t: 'That corner is not added', s: 'the sides would cross', x: d.message, msg: true }
+        ? (d.message === SELF_X ? { t: 'Draw the plot again', s: 'its sides crossed', x: d.message, msg: true } : { t: 'That corner is not added', s: 'the sides would cross', x: d.message, msg: true })
         : !d.points ? { t: 'Draw the plot', s: 'click each corner of the land', x: 'Pick an empty piece of land. You can pan and zoom the map while you draw.' }
         : { t: closing ? 'Click to close the plot' : 'Click to add a corner · Backspace removes the last · Esc cancels', s: closing ? 'or press Enter' : pretty(d.caption ?? 'click the next corner'), x: d.hint })
     }
@@ -96,6 +100,12 @@ export function Panel({ hidden, onDetails }: { hidden: boolean; onDetails(s: 'ch
   const shown = useStore((s) => s.shownDesign)
   const plotRing = useStore((s) => s.plotRing)
   const frontWidth = useStore((x) => x.frontWidth)
+  // Amogh (4 Dec, 19:15): with a rule switched off the figures are not a design; the card says only that.
+  const ruleOff = useStore((s) => s.designsHidden !== null && s.designsHidden !== 'replay')
+  // Item 3 (19:45): a check chip with an i animation replays it on the main map (a second map view is too heavy).
+  const explainRef = useRef<((k: number) => void) | null>(null)
+  const [sheet, setSheet] = useState(false)
+  useEffect(() => { const on = (e: Event) => { const k = (e as CustomEvent<number>).detail; if (typeof k === 'number') explainRef.current?.(k) }; window.addEventListener('preview-row', on); return () => window.removeEventListener('preview-row', on) }, [])
   const revealed = useUi((s) => s.revealed)
   const building = useUi((s) => s.building)
   const [active, setActive] = useState<number | null>(null)
@@ -126,13 +136,15 @@ export function Panel({ hidden, onDetails }: { hidden: boolean; onDetails(s: 'ch
   useEffect(() => () => cancel(), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!output || !plotRing || !design || !output.designs.length) return null
+  if (ruleOff) return <div id="panel" className={`glass${hidden ? ' hidden' : ''}`} data-panel data-rule-off aria-hidden={hidden || undefined}><div id="verdict" role="status">{RULE_OFF}</div></div>
   // What limits this plot (Amogh, 4 Dec 16:10): the engine's sentence under the verdict; see limitLine.
   const A0 = output.designs[0]
   let spaceTop = 0
   const pos = output.mesh?.positions
   if (pos) for (let j = 2; j < pos.length; j += 3) spaceTop = Math.max(spaceTop, pos[j])
-  const lim = A0 && frontWidth !== null ? limitLine({ sentence: siteSentence(output, frontWidth), together: !!output.limit?.together, heightA: A0.height, spaceTop }) : null
+  const lim = A0 && frontWidth !== null ? limitLine({ sentence: plainSite(siteSentence(output, frontWidth)), together: !!output.limit?.together, heightA: A0.height, spaceTop }) : null
   const values = panelValues(design)
+  const seen = new Set<string>() // glossary: first occurrence of each term on this card
   const v = verdictText(design.checks, (k) => nameOf(k.ruleId, k.label))
   const done = !building
 
@@ -187,25 +199,27 @@ export function Panel({ hidden, onDetails }: { hidden: boolean; onDetails(s: 'ch
       setCap({
         t: 'Is enough ground left open?',
         s: open === null ? values[5] : plot ? `${whole(open)} m² of ${whole(plot)} m² left open` : `${whole(open)} m²`,
-        x: `Seen from above. Green is the plot; the building stands on the rest.${typeof need?.limit === 'number' ? ` The rule asks for ${whole(need.limit)} m² of open ground${open !== null && plot ? `; this design leaves ${Math.round((100 * open) / plot)}% of the plot` : ''}.` : ''}`,
+        // Wording pass (19:45): "The rule asks for 30% of the plot, 583 m². This design leaves 583 m²."
+        x: `Seen from above. Green is the plot; the building stands on the rest.${typeof need?.limit === 'number' ? ` The rule asks for ${plot ? `${Math.round((100 * need.limit) / plot)}% of the plot, ` : ''}${whole(need.limit)} m².${open !== null ? ` This design leaves ${whole(open)} m².` : ''}` : ''}`,
       })
     }
     if (k === 6) {
       camera.look('close')
       const c = check('PARK-BMA')
-      setCap(parkingCap(c))
+      setCap(parkingCap(c, design))
     }
     timers.current.push(window.setTimeout(() => { cancel(); camera.home(1600); useUi.getState().setCap(resultCap(design, output.designs.length)) }, reduced() ? hold : hold))
   }
 
   const setOpt = (id: string) => { cancel(); useStore.getState().setHiFloor(-1); useStore.getState().setShownDesign(id as never); const d = output.designs.find((x) => x.id === id); if (d) useUi.getState().setCap(resultCap(d, output.designs.length)) }
 
+  explainRef.current = explain
   return (
     <div id="panel" className={`glass${hidden ? ' hidden' : ''}`} data-panel aria-hidden={hidden || undefined}>
       <div id="head">{done ? `Design ${design.id}` : 'Working it out.'}</div>
       {PANEL_ROWS.map((name, i) => (
         <div key={name} className={`row${done || i < revealed ? ' on' : ''}`} data-row={i}>
-          <span>{name}</span><span className="v">{values[i]}</span>
+          <span>{glossText(name, seen)}</span><span className="v">{values[i]}</span>
           <button type="button" className="ib" aria-pressed={active === i} aria-label={`Show how ${name.toLowerCase()} is worked out`} disabled={!done} onClick={() => (active === i ? (cancel(), camera.home(), useUi.getState().setCap(resultCap(design, output.designs.length))) : explain(i))}>i</button>
         </div>
       ))}
@@ -215,10 +229,13 @@ export function Panel({ hidden, onDetails }: { hidden: boolean; onDetails(s: 'ch
         </div>
       )}
       {done && output.designs.length === 1 && <div className="opts" data-lone style={{ fontSize: 14, color: '#525150', lineHeight: 1.45 }}>{pretty(loneNote(output) ?? '')}</div>}
-      {done && <div id="verdict" data-verdict>{pretty(v.head)}
+      {done && <div id="verdict" data-verdict>{glossText(pretty(v.head), seen)}
         {v.items.length > 0 && <ul className="vd-items" aria-label="Needs a person to confirm">{v.items.map((x) => <li key={x}>{pretty(x)}</li>)}</ul>}
       </div>}
-      {done && lim && <div className="vd-limit" data-limit={lim.kind}>{lim.kind === 'limit' && <b>What limits this plot</b>}{pretty(lim.text)}</div>}
+      {/* 20:00: "Choose this design" replaces the Next steps box: a one-screen summary sheet for the selected design. */}
+      {done && <div className="choose-row"><button type="button" className="go2" data-choose onClick={() => setSheet(true)}><span>Choose this design</span></button></div>}
+      {sheet && done && <ChooseSheet data={sheetData(useStore.getState(), design, plotArea(output, useStore.getState().zone?.far ?? 0))} onBack={() => setSheet(false)} />}
+      {done && lim && <div className="vd-limit" data-limit={lim.kind}>{lim.kind === 'limit' && <b>What limits this plot</b>}{glossText(pretty(lim.text), seen)}</div>}
       {done && (
         <div className="rcd-links">
           <button type="button" className="tb" onClick={() => onDetails('checks')}>All checks</button>
@@ -238,18 +255,20 @@ export function TopBar({ onRoad, onNewPlot, onDetails }: { onRoad(): void; onNew
   const sat = useStore((s) => s.satellite)
   const [orbiting, setOrbiting] = useState(false)
   useEffect(() => camera.onOrbit(setOrbiting), [])
+  // Amogh (4 Dec, 19:15): each button's short label shows at once on hover and on keyboard focus (CSS, data-hint),
+  // not the slow browser tooltip, so the buttons carry no title.
   return (
     <div id="bar" className="glass" data-bar>
       <span className="brand">Buildable Bangkok</span>
-      <button type="button" className={`ic${sat ? ' on' : ''}`} title={sat ? 'Switch to the plan map' : 'Switch to the satellite photograph'} aria-label="Satellite or plan map" aria-pressed={sat} onClick={() => useStore.getState().setSatellite(!sat)}>{svg(<><path d="M12 3 3 8l9 5 9-5-9-5Z" /><path d="m3 13 9 5 9-5" /><path d="m3 17 9 5 9-5" opacity=".5" /></>)}</button>
-      <button type="button" className="ic" title="Switch between 2D and 3D" aria-label="2D or 3D view" onClick={() => { camera.orbit(false); if (camera.isTop()) camera.home(900); else camera.top() }}>{svg(<><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z" /><path d="M3 7l9 5 9-5M12 12v10" /></>)}</button>
-      <button type="button" className="ic" title="Rotate left" aria-label="Rotate left" onClick={() => camera.rotate(-45)}>{svg(<><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></>)}</button>
-      <button type="button" className="ic" title="Rotate right" aria-label="Rotate right" onClick={() => camera.rotate(45)}>{svg(<><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></>)}</button>
-      {!reduced() && <button type="button" className={`ic${orbiting ? ' on' : ''}`} title="Orbit around the building" aria-label="Orbit" aria-pressed={orbiting} onClick={() => camera.orbit(!orbiting)}>{svg(<><ellipse cx="12" cy="12" rx="10" ry="4" /><circle cx="12" cy="12" r="2.5" fill="currentColor" /></>)}</button>}
+      <button type="button" className={`ic${sat ? ' on' : ''}`} data-title={sat ? 'Switch to the plan map' : 'Switch to the satellite photograph'} data-hint="Satellite photo" aria-label="Satellite or plan map" aria-pressed={sat} onClick={() => useStore.getState().setSatellite(!sat)}>{svg(<><path d="M12 3 3 8l9 5 9-5-9-5Z" /><path d="m3 13 9 5 9-5" /><path d="m3 17 9 5 9-5" opacity=".5" /></>)}</button>
+      <button type="button" className="ic" data-title="Switch between 2D and 3D" data-hint="2D / 3D" aria-label="2D or 3D view" onClick={() => { camera.orbit(false); if (camera.isTop()) camera.home(900); else camera.top() }}>{svg(<><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z" /><path d="M3 7l9 5 9-5M12 12v10" /></>)}</button>
+      <button type="button" className="ic" data-title="Rotate left" data-hint="Turn left" aria-label="Rotate left" onClick={() => camera.rotate(-45)}>{svg(<><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></>)}</button>
+      <button type="button" className="ic" data-title="Rotate right" data-hint="Turn right" aria-label="Rotate right" onClick={() => camera.rotate(45)}>{svg(<><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></>)}</button>
+      {!reduced() && <button type="button" className={`ic${orbiting ? ' on' : ''}`} data-title="Orbit around the building" data-hint="Orbit" aria-label="Orbit" aria-pressed={orbiting} onClick={() => camera.orbit(!orbiting)}>{svg(<><ellipse cx="12" cy="12" rx="10" ry="4" /><circle cx="12" cy="12" r="2.5" fill="currentColor" /></>)}</button>}
       <span className="sep" />
-      <button type="button" className="ic wide" title="Change the road side or width" aria-label="Change the road" data-change-road onClick={() => { camera.orbit(false); onRoad() }}>{svg(<path d="M7 3 4 21M17 3l3 18M12 4v3M12 11v3M12 18v3" />)}<span>Road</span></button>
-      <button type="button" className="ic wide" title="Draw another plot" aria-label="Draw another plot" onClick={() => { camera.orbit(false); useStore.getState().setSatellite(false); onNewPlot() }}>{svg(<><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z" /><path d="m14 7 3 3" /></>)}<span>New plot</span></button>
-      <button type="button" className="ic wide" title="Checks, rule switches, method, examples and help" aria-label="Details" onClick={onDetails}>{svg(<><path d="M4 6h16M4 12h16M4 18h10" /></>)}<span>Details</span></button>
+      <button type="button" className="ic wide" data-title="Change the road side or width" data-hint="Road" aria-label="Change the road" data-change-road onClick={() => { camera.orbit(false); onRoad() }}>{svg(<path d="M7 3 4 21M17 3l3 18M12 4v3M12 11v3M12 18v3" />)}<span>Road</span></button>
+      <button type="button" className="ic wide" data-title="Draw another plot" data-hint="New plot" aria-label="Draw another plot" onClick={() => { camera.orbit(false); useStore.getState().setSatellite(false); onNewPlot() }}>{svg(<><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z" /><path d="m14 7 3 3" /></>)}<span>New plot</span></button>
+      <button type="button" className="ic wide" data-title="Checks, rule switches, method, examples and help" data-hint="Details" aria-label="Details" onClick={onDetails}>{svg(<><path d="M4 6h16M4 12h16M4 18h10" /></>)}<span>Details</span></button>
     </div>
   )
 }

@@ -2,7 +2,7 @@
 // Layer order (docs/LLD.md section 7): base, ctx-buildings, plot-fill,
 // front-edge, design-floors, then Terra Draw's own layers on top.
 // Agent 7 takes over the 3D layers in src/map/layers.ts.
-import { stepZoom, fitZoom } from './frame'
+import { stepZoom, fitZoom, buildingFrame } from './frame'
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MlMap, MapMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -74,8 +74,13 @@ function setBase(m: MlMap, sat: boolean) {
     m.setPaintProperty('b3d', 'fill-extrusion-opacity', 0.5 * a)
     for (const id of PLAN_FILLS) m.setPaintProperty(id, 'fill-opacity', 1 - a)
     m.setPaintProperty('v-road', 'line-opacity', 1 - a)
-    m.setPaintProperty('v-label', 'text-opacity', 1 - a)
   }
+  // Amogh (4 Dec, 19:45): on the photograph the road names stay (light text, dark halo), the plot outline turns white
+  // and the road side yellow, so all three stay readable.
+  m.setPaintProperty('v-label', 'text-color', sat ? '#FEFEFE' : '#5E5B56')
+  m.setPaintProperty('v-label', 'text-halo-color', sat ? 'rgba(20,18,16,.85)' : '#F3F2EF')
+  if (m.getLayer('plot-line')) m.setPaintProperty('plot-line', 'line-color', sat ? '#FEFEFE' : '#004E23')
+  if (m.getLayer('front-edge')) m.setPaintProperty('front-edge', 'line-color', sat ? '#FFD23F' : '#141210')
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const t0 = performance.now(), ms = reduce ? 0 : 1300
   const frame = (now: number) => {
@@ -105,13 +110,13 @@ const orbitFns = new Set<(on: boolean) => void>()
 export const camera = {
   setInteractive(on: boolean) { interactive = on; if (mapRef) applyInteractive(mapRef) },
   top() {
-    mapRef?.easeTo({ pitch: 0, bearing: 0, duration: 600 })
+    mapRef?.easeTo({ pitch: 0, bearing: 0, padding: { ...(mapRef?.getPadding() ?? {}), top: 0 }, duration: 600 })
   },
   /** Design step 2: drawing starts in a flat top view, close enough that a lot fills a good part of the screen. */
   drawView(ms = 600) {
     if (!mapRef) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    mapRef.easeTo({ pitch: 0, bearing: 0, zoom: Math.max(mapRef.getZoom(), 18.3), duration: reduce ? 0 : ms, easing: (t) => t * t * (3 - 2 * t) })
+    mapRef.easeTo({ pitch: 0, bearing: 0, zoom: Math.max(mapRef.getZoom(), 18.3), padding: { ...mapRef.getPadding(), top: 0 }, duration: reduce ? 0 : ms, easing: (t) => t * t * (3 - 2 * t) })
   },
   tilt() {
     mapRef?.easeTo({ pitch: TILT, duration: 600 })
@@ -196,15 +201,17 @@ export const camera = {
   stepFrame(ms = 1400) {
     const g = plotGeo(); if (!mapRef || !g) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const c = mapRef.getContainer(), W = c.clientWidth - 392, H = c.clientHeight - 230
-    mapRef.easeTo({ center: g.c, zoom: Math.min(stepZoom(g.area, W, H, g.c[1]), fitZoom({ area: g.area, heightM: tallest(), pitch: 50, w: W, h: H, lat: g.c[1] })), pitch: 50, padding: { ...mapRef.getPadding(), bottom: 230 }, duration: reduce ? 0 : ms })
+    // 19:34: the building framed with a third of its height above it, above the caption card, left of the panel.
+    const c = mapRef.getContainer(), f = buildingFrame({ area: g.area, heightM: buildingTop(), pitch: 50, W: c.clientWidth, H: c.clientHeight, top: 92, bottom: 230, left: 16, right: 392, lat: g.c[1] })
+    mapRef.easeTo({ center: g.c, zoom: Math.min(stepZoom(g.area, c.clientWidth - 392, c.clientHeight - 230, g.c[1]), f.zoom), pitch: 50, padding: { ...mapRef.getPadding(), top: f.padTop, bottom: f.padBottom }, duration: reduce ? 0 : ms })
   },
   home(ms = 1400, turn = 0) {
     const g = plotGeo(); if (!mapRef || !g) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const c0 = mapRef.getContainer(), fw = c0.clientWidth - (mapRef.getPadding().right || 0) - 32, fh = c0.clientHeight - 230
-    const zFit = fitZoom({ area: g.area, heightM: tallest(), pitch: 60, w: fw, h: fh, lat: g.c[1] })
-    mapRef.easeTo({ center: g.c, zoom: Math.min(Math.max(17.2, 19.2 - Math.log2(Math.sqrt(g.area) / 30)), zFit), pitch: 60, bearing: mapRef.getBearing() + turn, padding: { ...mapRef.getPadding(), bottom: 0 }, duration: reduce ? 0 : ms })
+    // 19:34: the result frames the building (a third of its height above it), not the taller green shape.
+    const c = mapRef.getContainer(), right = Math.max(mapRef.getPadding().right || 0, 0)
+    const f = buildingFrame({ area: g.area, heightM: buildingTop(), pitch: 60, W: c.clientWidth, H: c.clientHeight, top: 92, bottom: 200, left: 16, right: right + 16, lat: g.c[1] })
+    mapRef.easeTo({ center: g.c, zoom: Math.min(Math.max(17.2, 19.2 - Math.log2(Math.sqrt(g.area) / 30)) + 0.6, f.zoom), pitch: 60, bearing: mapRef.getBearing() + turn, padding: { ...mapRef.getPadding(), top: f.padTop, bottom: f.padBottom }, duration: reduce ? 0 : ms })
   },
   /** bangkok3.html: where an i looks from: above, from the side, or tilted round the building. */
   look(kind: 'top' | 'side' | 'tilt' | 'close') {
@@ -243,6 +250,12 @@ export const camera = {
     return () => m.off('pitchend', h)
   },
 }
+/** The shown design's height in metres (the building only; 4 Dec 19:34), 0 with no design. */
+function buildingTop(): number {
+  const s = useStore.getState(), ds = s.output?.designs ?? []
+  return (ds.find((d) => d.id === s.shownDesign) ?? ds[0])?.height ?? 0
+}
+
 /** The taller of the allowed space (the green shape) and the design shown, in metres; 0 with no result. */
 function tallest(): number {
   const o = useStore.getState().output
@@ -493,7 +506,8 @@ export default function MapView({ onReady }: MapViewProps) {
         draw = createDraw(m, {
           onPlot: (ring, kind) => useStore.getState().setPlot(ring, kind),
           onReject: (msg) => useStore.getState().setMessage(msg),
-          onFinished: () => camera.top(),
+          // Item 5 (19:45): when the plot closes, the map switches to the satellite photograph (the toolbar switches back).
+          onFinished: () => { camera.top(); useStore.getState().setSatellite(true) },
           onGesture: (on) => setGesture(on),
           onDrawingState: (s) => window.dispatchEvent(new CustomEvent('drawing-state', { detail: s })),
         })
@@ -510,6 +524,7 @@ export default function MapView({ onReady }: MapViewProps) {
           if (s.plotRing && (!p || s.plotRing !== p.plotRing)) {
             const ring = s.plotRing
             // Pillar 1c: below zoom 15 the tiles leave out small sois, so the check waits for street level.
+            let tries = 0
             const run = () => {
               const st = useStore.getState()
               if (st.plotRing !== ring) return
@@ -520,6 +535,10 @@ export default function MapView({ onReady }: MapViewProps) {
                 return
               }
               const r = detectMapRoads(m, ring)
+              // Amogh (4 Dec, 19:34): a first check can run before the street tiles of the new view are in (the camera
+              // moves when the plot closes), find nothing, and say "No road found" beside a soi. With nothing found,
+              // look again when the map is next idle (up to 3 times) before saying so.
+              if (!r.edges.length && tries < 3) { tries++; st.setRoadCheckPending(true); window.setTimeout(() => { m.once('idle', run); m.triggerRepaint() }, 400); return }
               st.setRoadCheckPending(false)
               st.setMapRoadEdges(r.edges, r.names)
               st.setRoadThrough(r.through)

@@ -62,6 +62,7 @@ html, body { margin: 0; height: 100%; background: #161512; color: #141210; font-
 #tut { top: 76px; }
 .rw-title { font: 500 22px Newsreader, Georgia, serif; margin-bottom: 6px; }
 .rw-line { font-size: 14px; line-height: 1.5; color: #525150; margin-bottom: 12px; }
+.rw-err { color: #9a2a12; font-weight: 500; margin: 6px 0 10px; flex-basis: 100%; }
 .rw-step { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .rw-v { flex: 1; text-align: center; font: 500 26px Newsreader, Georgia, serif; }
 .rw-v input { width: 4.2em; text-align: right; font: inherit; border: 0; background: transparent; color: inherit; padding: 0; -moz-appearance: textfield; }
@@ -84,6 +85,21 @@ html, body { margin: 0; height: 100%; background: #161512; color: #141210; font-
 
 /* Details sheet (4 Dec): left, under the toolbar, scrolling; the map stays visible beside it. */
 #details { position: absolute; left: 16px; top: 92px; bottom: 16px; width: 440px; max-width: calc(100% - 32px); overflow: auto; padding: 14px 18px 18px; z-index: 6; font-size: 14px; }
+/* Amogh (4 Dec, 19:15): tabs, a solid sheet (the result card never shows through), only the tab's content scrolls. */
+#details { display: flex; flex-direction: column; overflow: hidden; padding: 14px 18px 0; background: #FAF9F6; backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid #DAD6CE; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.12); }
+#details .dt-head { position: static; flex: none; }
+#details .dt-tabs { flex: none; display: flex; gap: 2px; border-bottom: 1px solid #DAD6CE; margin: 0 -18px; padding: 0 12px; overflow-x: auto; }
+#details .dt-tabs button { font: 500 14px Inter, system-ui, sans-serif; color: #525150; background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 9px 8px; cursor: pointer; white-space: nowrap; }
+#details .dt-tabs button:hover { color: #1C1B1A; }
+#details .dt-tabs button.on { color: #004E23; border-bottom-color: #004E23; }
+#details .dt-tabs button:focus-visible { outline: 2px solid #004E23; outline-offset: -2px; }
+#details .dt-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 0 18px; }
+#details .dt-body > [hidden] { display: none; }
+#details details.grp { border-bottom: 1px solid #E6E3DD; }
+#details details.grp > summary { cursor: pointer; padding: 10px 0; font-weight: 500; list-style-position: inside; }
+/* The status mark is a small icon, not the 42 px toolbar box (.ic is also the toolbar's button class). */
+#details .status .ic, #details .counts .ic { min-width: 0; width: 14px; height: auto; padding: 0; border: 0; border-radius: 0; background: none; display: inline-block; }
+#details input[type=checkbox] { width: 16px; height: 16px; margin: 0 6px 0 0; flex: none; }
 #details .dt-head { display: flex; justify-content: space-between; align-items: center; font: 500 22px Newsreader, Georgia, serif; position: sticky; top: -14px; background: rgba(250, 249, 246, .98); padding: 6px 0 8px; z-index: 1; }
 #details .dt-h, #details h2 { font: 500 19px Newsreader, Georgia, serif; margin: 14px 0 6px; }
 #details .dt-legend { display: flex; gap: 12px; flex-wrap: wrap; font: 12px 'IBM Plex Mono', monospace; margin: 0 0 6px; }
@@ -112,3 +128,87 @@ button#note { cursor: pointer; }
 .vd-limit { border-top: 1px solid #DAD6CE; margin-top: 10px; padding-top: 10px; font-size: 14px; line-height: 1.5; color: #141210; }
 .vd-limit b { display: block; font: 400 12px 'IBM Plex Mono', monospace; color: #1E7F3A; margin-bottom: 2px; }
 .map-key .key-help { color: #5E5B56; font-size: 12px; margin-top: 2px; }
+
+/* Toolbar hints (4 Dec, 19:15): shown at once on hover and on keyboard focus. */
+#bar [data-hint] { position: relative; }
+#bar [data-hint]:hover::after, #bar [data-hint]:focus-visible::after { content: attr(data-hint); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #1C1B1A; color: #FEFEFE; font: 500 12px/1 Inter, system-ui, sans-serif; padding: 6px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none; z-index: 30; }
+
+/* Glossary terms (4 Dec, 19:15): dotted underline; the meaning shows at once on hover and on keyboard focus. */
+.term { text-decoration: underline dotted #525150; text-underline-offset: 3px; cursor: help; position: relative; }
+.term:focus-visible { outline: 2px solid #004E23; outline-offset: 1px; border-radius: 2px; }
+.term:hover::after, .term:focus::after { content: attr(data-def); position: absolute; left: 0; bottom: calc(100% + 6px); width: max-content; max-width: 260px; background: #1C1B1A; color: #FEFEFE; font: 400 13px/1.4 Inter, system-ui, sans-serif; padding: 7px 9px; border-radius: 6px; white-space: normal; text-align: left; pointer-events: none; z-index: 40; }
+
+/* Checks tab rows (4 Dec, 19:34). The result card's .row (a grey flex line) must not apply here: an opened check shows
+   its working directly under the row, full width, wrapped, at any window width. The status is the small icon. */
+#details details.row { display: block; min-height: 0; border-top: 0; border-bottom: 1px solid #E6E3DD; color: #1C1B1A; font-size: 14px; }
+#details details.row > summary { grid-template-columns: 18px minmax(0, 1fr) auto 10px; padding: 8px 0; }
+#details details.row > summary > span { min-width: 0; overflow-wrap: anywhere; }
+#details details.row > summary .status { font-size: 0; gap: 0; }
+#details details.row > summary .status .ic { font-size: 13px; font-weight: 700; }
+#details details.row .st-pass .ic { color: #1e7a46; } #details details.row .st-fail .ic { color: #b3261e; } #details details.row .st-manual .ic { color: #946200; } #details details.row .st-off .ic { color: #6b7280; }
+#details details.row > summary .val { white-space: normal; text-align: right; }
+#details .working { padding: 2px 0 12px 26px; grid-template-columns: 76px minmax(0, 1fr); max-width: 100%; box-sizing: border-box; }
+#details .working dd { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) { #details { left: 8px; right: 8px; width: auto; max-width: none; } #details .working { padding-left: 0; } }
+
+/* Checks tab as three cards with chips; Rules tab as cards (4 Dec, 19:45). */
+#details .ck-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; align-items: start; }
+#details .ck-card { border: 1px solid #DAD6CE; border-radius: 10px; padding: 10px 12px; background: #FEFEFE; min-width: 0; }
+#details .ck-name { font: 500 17px Newsreader, Georgia, serif; }
+#details .ck-count { font-size: 13px; color: #525150; margin: 2px 0 8px; }
+#details .ck-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#details .ck-chipwrap { position: relative; max-width: 100%; }
+#details .ck-chip { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; text-align: left; font: 13px/1.3 Inter, system-ui, sans-serif; padding: 4px 8px; border-radius: 999px; border: 1px solid; cursor: pointer; overflow-wrap: anywhere; }
+#details .ck-chip .ic { font-weight: 700; flex: none; }
+#details .ck-chip.st-pass { background: #EAF4EE; border-color: #B9DBC6; color: #17603A; }
+#details .ck-chip.st-fail { background: #FBECEA; border-color: #EDB9B3; color: #8E1F18; }
+#details .ck-chip.st-manual { background: #FBF3E2; border-color: #E8D3A2; color: #6E4A00; }
+#details .ck-chip.st-off { background: #F0F0EE; border-color: #D6D5D1; color: #55575C; }
+#details .ck-chip.on { box-shadow: 0 0 0 2px #1C1B1A inset; }
+#details .ck-chip:focus-visible { outline: 2px solid #004E23; outline-offset: 2px; }
+#details .ck-tip { position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: max-content; max-width: min(260px, 80vw); background: #1C1B1A; color: #FEFEFE; font: 12.5px/1.4 Inter, system-ui, sans-serif; padding: 6px 8px; border-radius: 6px; transform-origin: top left; transition: transform .2s; pointer-events: auto; }
+#details .ck-tip:hover { transform: scale(1.15); }
+#details .ck-work { margin-top: 10px; border-top: 1px solid #E6E3DD; padding-top: 8px; min-width: 0; }
+#details .ck-wname { font-weight: 600; font-size: 14px; margin-bottom: 4px; overflow-wrap: anywhere; }
+#details .ck-work .working { padding: 0; grid-template-columns: 72px minmax(0, 1fr); }
+#details .ck-work .status .ic { width: auto; }
+#details .rule-cards { display: grid; gap: 8px; }
+#details .rule-card { border: 1px solid #DAD6CE; border-radius: 10px; padding: 9px 12px; background: #FEFEFE; }
+#details .rule-card.off { color: #6b7280; }
+#details .rc-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+#details .rc-top b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+#details .rc-val { font: 13px 'IBM Plex Mono', monospace; white-space: nowrap; }
+#details .rc-mean { font-size: 13.5px; color: #525150; margin-top: 3px; }
+#details .rc-tag { display: inline-block; margin-top: 6px; font: 11.5px 'IBM Plex Mono', monospace; color: #525150; background: #F0EEE9; border-radius: 4px; padding: 2px 6px; overflow-wrap: anywhere; }
+#details .ck-chip .ic, #details .ck-work .ic { min-width: 0; width: auto; height: auto; padding: 0; border: 0; border-radius: 0; background: none; display: inline; gap: 0; }
+#details .ck-work dd, #details .ck-work .status { white-space: normal; overflow-wrap: anywhere; }
+#details .ck-work .chip { white-space: normal; max-width: 100%; }
+
+/* Choose this design (4 Dec, 20:00): one screen at 1366 x 768; printed alone on one A4 page. */
+.choose-row { margin-top: 10px; }
+.choose-row .go2 { width: 100%; justify-content: center; }
+#choose-sheet { position: fixed; inset: 0; z-index: 50; background: rgba(28,27,26,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#choose-sheet .cs-paper { background: #FEFEFE; color: #1C1B1A; width: min(860px, 100%); max-height: calc(100vh - 32px); overflow: auto; border-radius: 12px; padding: 24px 28px; box-shadow: 0 20px 60px rgba(0,0,0,.25); font-size: 14px; line-height: 1.45; }
+#choose-sheet h1 { font: 500 28px/1.15 Newsreader, Georgia, serif; margin: 0; }
+#choose-sheet .cs-sub { color: #525150; margin: 4px 0 14px; }
+#choose-sheet h2 { font: 600 14px Inter, system-ui, sans-serif; margin: 0 0 6px; }
+#choose-sheet .cs-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 12px; }
+#choose-sheet .cs-dl { margin: 0; }
+#choose-sheet .cs-dl > div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #E6E3DD; padding: 4px 0; }
+#choose-sheet .cs-dl dt { color: #525150; } #choose-sheet .cs-dl dd { margin: 0; font: 13px 'IBM Plex Mono', monospace; text-align: right; }
+#choose-sheet .cs-verdict { font-weight: 600; margin: 6px 0 4px; }
+#choose-sheet .cs-limit { margin: 0 0 8px; }
+#choose-sheet .cs-confirm { margin: 0 0 8px; padding-left: 18px; columns: 2; column-gap: 24px; }
+#choose-sheet .cs-scope { color: #525150; border-top: 1px solid #E6E3DD; padding-top: 8px; margin: 8px 0 12px; }
+#choose-sheet .cs-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#choose-sheet .cs-actions .p3-line { margin: 0; display: inline-flex; gap: 8px; align-items: center; }
+#choose-sheet .cs-actions .btn { font: 500 14px Inter, system-ui, sans-serif; padding: 8px 12px; border: 1px solid #DAD6CE; border-radius: 8px; background: #FEFEFE; cursor: pointer; }
+@media (max-width: 640px) { #choose-sheet .cs-cols { grid-template-columns: 1fr; } #choose-sheet .cs-confirm { columns: 1; } }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body.printing-sheet * { visibility: hidden !important; }
+  body.printing-sheet #choose-sheet, body.printing-sheet #choose-sheet * { visibility: visible !important; }
+  body.printing-sheet #choose-sheet { position: absolute; inset: 0 auto auto 0; width: 100%; background: none; padding: 0; display: block; }
+  body.printing-sheet #choose-sheet .cs-paper { box-shadow: none; border-radius: 0; max-height: none; overflow: visible; width: 100%; padding: 0; }
+  body.printing-sheet #choose-sheet .no-print { display: none !important; }
+}

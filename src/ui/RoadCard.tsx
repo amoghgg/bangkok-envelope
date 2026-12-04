@@ -7,8 +7,7 @@ import { useStore, sideLabel, type AppState } from '../state/store'
 import { camera } from '../map/MapView'
 import { quietly } from '../state/history'
 import { useUi, Warn } from './Proto'
-import { parameterDefaults } from '../rules/schema'
-import { QUICK_WIDTHS, stepWidth, roadCardNeeded, defaultFrontEdge, tenMetreLine, roadCardCanConfirm } from './roadCardLogic'
+import { QUICK_WIDTHS, stepWidth, roadCardNeeded, defaultFrontEdge, tenMetreLine, roadCardCanConfirm, widthProblem, flatProblem, WIDTH_MIN, WIDTH_MAX, FLAT_MIN, FLAT_MAX } from './roadCardLogic'
 
 const fmt = (w: number) => w.toFixed(2)
 
@@ -18,10 +17,11 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
   const open = !!s.plotRing && s.zoneOk && (needed || forced)
   const [draft, setDraft] = useState<number | null>(s.frontWidth)
   const [text, setText] = useState(s.frontWidth === null ? '' : fmt(s.frontWidth))
+  const [flatText, setFlatText] = useState<string | null>(null) // before any early return (hook order)
   const setW = (w: number | null) => { setDraft(w); setText(w === null ? '' : fmt(w)) }
 
   // A new plot (or a reopened card) starts from what is in force.
-  useEffect(() => { if (open) setW(useStore.getState().frontWidth) }, [open, s.plotRing])
+  useEffect(() => { if (open) { setW(useStore.getState().frontWidth); setFlatText(null) } }, [open, s.plotRing])
   // The plot moves into the map space beside the card, so every side can be clicked.
   // Once per new plot (never while a corner is dragged), so the camera does not move under the cursor.
   const plotSeq = useStore((x) => x.plotSeq)
@@ -47,7 +47,9 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
   if (!open) return null
   const fromMap = s.frontEdge !== null && s.mapRoadEdges.includes(s.frontEdge) && !!s.mapRoadNames[s.frontEdge]
   const side = s.frontEdge === null ? null : sideLabel(useStore.getState(), s.frontEdge)
-  const can = roadCardCanConfirm(s.frontEdge, draft)
+  const wProblem = widthProblem(text)
+  const fProblem = flatText === null ? null : flatProblem(flatText)
+  const can = roadCardCanConfirm(s.frontEdge, draft) && wProblem === null && fProblem === null
   const confirm = () => { if (can) { onConfirm(draft!); onClose() } }
 
   // bangkok3.html: "The road it faces", top left; the caption card says what to do.
@@ -61,12 +63,13 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
       {s.widthToConfirm && s.frontWidth !== null && <div className="rw-line">The plot moved since the width was entered. Is the road still {fmt(s.frontWidth)} m wide?</div>}
       <div className="rw-step">
         <button type="button" className="ic" aria-label="Narrower by half a metre" onClick={() => setW(stepWidth(draft, -1))}>−</button>
-        <div className="rw-v"><input id="rc-width" aria-label="Full width of the road, property line to property line" type="number" inputMode="decimal" min={0.5} step={0.5} value={text} placeholder="–"
+        <div className="rw-v"><input id="rc-width" aria-label="Full width of the road, property line to property line" type="number" inputMode="decimal" min={WIDTH_MIN} max={WIDTH_MAX} step={0.5} value={text} placeholder="–" aria-invalid={wProblem !== null} aria-describedby={wProblem ? 'rc-width-problem' : undefined}
           onChange={(e) => { setText(e.target.value); const v = Number(e.target.value); setDraft(e.target.value.trim() !== '' && Number.isFinite(v) && v > 0 ? v : null) }}
           onBlur={() => { if (draft !== null) setText(draft.toFixed(2)) }}
           onKeyDown={(e) => { if (e.key === 'Enter') confirm() }} /> m</div>
         <button type="button" className="ic" aria-label="Wider by half a metre" onClick={() => setW(stepWidth(draft, 1))}>+</button>
       </div>
+      {wProblem && <div className="rw-line rw-err" id="rc-width-problem" role="alert" data-width-problem>{wProblem}</div>}
       <div className="rw-picks" role="group" aria-label="Quick picks">
         {PICKS.map((w) => <button key={w} type="button" className={`ic${draft === w ? ' on' : ''}`} aria-pressed={draft === w} onClick={() => setW(w)}>{w}</button>)}
       </div>
@@ -75,8 +78,9 @@ export function RoadCard({ forced, onClose, onConfirm, onRedraw }: { forced: boo
         <button type="button" className={`ic${use === 'condo' ? ' on' : ''}`} aria-pressed={use === 'condo'} onClick={() => useStore.getState().setUse('condo')}>Condominium</button>
         <button type="button" className={`ic${use === 'office' ? ' on' : ''}`} aria-pressed={use === 'office'} onClick={() => useStore.getState().setUse('office')}>Office</button>
         {use === 'condo' && <label className="lbl" style={{ width: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>Average flat size
-          <input type="number" min={parameterDefaults.minAvgFlatSize as number} step={1} placeholder="not given" value={flat ?? ''} aria-label="Average flat size in square metres"
-            onChange={(e) => useStore.getState().setAvgFlatSize(e.target.value === '' ? null : Number(e.target.value))} /> m²</label>}
+          <input type="number" min={FLAT_MIN} max={FLAT_MAX} step={1} placeholder="not given" value={flatText ?? (flat ?? '')} aria-label="Average flat size in square metres" aria-invalid={fProblem !== null}
+            onChange={(e) => { const t = e.target.value; setFlatText(t); if (flatProblem(t) === null) useStore.getState().setAvgFlatSize(t.trim() === '' ? null : Number(t)) }} /> m²</label>}
+        {use === 'condo' && fProblem && <div className="rw-line rw-err" role="alert" data-flat-problem>{fProblem}</div>}
       </div>
       <div className="rw-actions">
         <button type="button" className="go2" disabled={!can} onClick={confirm}><span>Use this road</span></button>

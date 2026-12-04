@@ -11,7 +11,7 @@ describe('reachable from the result card and the toolbar', () => {
   })
   it('the details sheet holds the grouped checks with the status legend, the switches, method, examples, how to use and copy summary', () => {
     const d = src('Details.tsx')
-    for (const c of ['<ChecksList', '<ShapeSteps', '<MethodAndLimits', 'PRESETS.map', '<HowToUse', '<CopySummary', "STATUS[k].word"]) expect(d).toContain(c)
+    for (const c of ['<ChecksList', '<ShapeSteps', '<MethodAndLimits', 'PRESETS.map', '<HowToUse', '<CopySummary'] /* 4 Dec 19:15: the Checks tab is the summary line and three group lines, no separate legend */) expect(d).toContain(c)
   })
   it('the road card asks the building type and, for a condominium, the average flat size', () => {
     const r = src('RoadCard.tsx')

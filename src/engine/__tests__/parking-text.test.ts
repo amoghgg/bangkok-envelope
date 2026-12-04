@@ -18,6 +18,6 @@ describe('parking rule wording', () => {
   it('the parking i shows the engine wording of the rule (bangkok3.html layout, 4 Dec)', () => {
     const ui = readFileSync('src/ui/Proto.tsx', 'utf8')
     // Client wording (4 Dec): provided against required in one line; the rule's own wording stays in the engine label.
-    expect(ui).toMatch(/const c = check\('PARK-BMA'\)\n\s+setCap\(parkingCap\(c\)\)/) // 4 Dec 16:10: the i handler's setCap puts the row's plain meaning first
+    expect(ui).toMatch(/const c = check\('PARK-BMA'\)\n\s+setCap\(parkingCap\(c, design\)\)/) // 4 Dec 16:10: the i handler's setCap puts the row's plain meaning first
   })
 })

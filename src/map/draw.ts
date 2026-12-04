@@ -34,7 +34,8 @@ export interface DrawCallbacks {
 }
 
 export interface DrawControl {
-  startDrawing(): void
+  /** `why`: a reason shown beside the drawing from the start (a crossing shape, 4 Dec 19:15). */
+  startDrawing(why?: string): void
   /** Block 7: put a ready-made plot on the map, editable like a drawn one. */
   load(ring: LngLat[]): void
   clear(): void
@@ -44,7 +45,7 @@ export interface DrawControl {
   shape(): LngLat[] | null
   /** BLOCKER guard: make a closed shape the store does not have the plot ('adopted'), or remove it when it is not a
    *  valid plot ('cleared'); 'none' when there is no shape. */
-  adopt(): 'adopted' | 'cleared' | 'none'
+  adopt(): 'adopted' | 'cleared' | 'crossed' | 'none'
   /** Pillar 3: true while a new polygon is being drawn. */
   isDrawing(): boolean
   /** Pillar 3 (Esc): stop drawing. Returns whether there was a plot when the drawing started. */
@@ -65,7 +66,8 @@ export interface DrawControl {
   stop(): void
 }
 
-const SELF_X = 'This plot crosses itself. Redraw it so no two sides cross.'
+/** Amogh (4 Dec, 19:15): a plot whose sides cross is never dropped silently; this is said where it is drawn. */
+export const SELF_X = 'The sides of this plot cross each other. Draw it again so no two sides cross.'
 
 function ringOf(f: GeoJSONStoreFeatures | undefined): LngLat[] | null {
   if (!f || f.geometry.type !== 'Polygon') return null
@@ -117,6 +119,8 @@ function createDrawer(map: MlMap, o: { onClose(ring: LngLat[]): void; onState(s:
   const close = (): boolean => {
     if (!active || pts.length < 3) return false
     if (closeCrosses(pts)) { message = CLOSE_CROSS_MESSAGE; render(); return false }
+    // The whole outline, not only the closing side: a crossing plot keeps the drawing open, with the reason.
+    { const v = validatePlotRing(pts); if (!v.ok && v.code === 'plot-self-intersecting') { message = SELF_X; render(); return false } }
     const ring = pts.slice()
     active = false; pts = []; redo = []; cursor = null; inRange = false; message = null
     map.doubleClickZoom.enable()
@@ -162,8 +166,8 @@ function createDrawer(map: MlMap, o: { onClose(ring: LngLat[]): void; onState(s:
   return {
     get active() { return active },
     get count() { return pts.length },
-    start(from: LngLat[] = []) {
-      active = true; pts = from.slice(); redo = []; cursor = null; inRange = false; message = null
+    start(from: LngLat[] = [], why: string | null = null) {
+      active = true; pts = from.slice(); redo = []; cursor = null; inRange = false; message = why
       map.doubleClickZoom.disable()
       render()
     },
@@ -186,6 +190,7 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
   let plotId: string | number | null = null
   let finishedAt = -Infinity
   let hadPlot = false
+  let lastGood: LngLat[] | null = null
 
   // Kept registered so plots added with properties.mode 'polygon' validate; the drawing itself is createDrawer.
   const polygon = new TerraDrawPolygonMode({
@@ -273,11 +278,17 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
     const ring = ringOf(draw.getSnapshotFeature(id))
     if (!ring) return
     const v = validatePlotRing(ring)
+    // A drag that makes the sides cross puts the last good outline back and says why (never "No plot yet").
+    if (!v.ok && kind === 'edit' && lastGood) {
+      const back = putPlot(lastGood)
+      if (back !== null) { plotId = back; draw.selectFeature(back); cb.onReject(v.message); cb.onPlot(lastGood, 'edit'); return }
+    }
     if (!v.ok) {
       cb.onReject(v.message)
       cb.onPlot(null, kind)
       return
     }
+    lastGood = ring
     cb.onReject(null)
     cb.onPlot(ring, kind)
   }
@@ -317,7 +328,7 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
       const f = polygonOnMap()
       if (!f || f.id === undefined) return 'none'
       const ring = ringOf(f)
-      if (!ring || !validatePlotRing(ring).ok) { draw.clear(); draw.setMode('select'); plotId = null; return 'cleared' }
+      if (!ring || !validatePlotRing(ring).ok) { draw.clear(); draw.setMode('select'); plotId = null; return ring && validatePlotRing(ring).ok === false && (validatePlotRing(ring) as { code: string }).code === 'plot-self-intersecting' ? 'crossed' : 'cleared' }
       plotId = f.id
       draw.setMode('select')
       draw.selectFeature(f.id)
@@ -325,7 +336,7 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
       cb.onPlot(ring, 'new')
       return 'adopted'
     },
-    startDrawing() {
+    startDrawing(why?: string) {
       hadPlot = plotId !== null
       plotId = null
       draw.clear()
@@ -333,7 +344,7 @@ export function createDraw(map: MlMap, cb: DrawCallbacks): DrawControl {
       reopenable = false
       cb.onPlot(null, 'new')
       cb.onReject(null)
-      drawer.start()
+      drawer.start([], why ?? null)
     },
     clear() {
       draw.clear()

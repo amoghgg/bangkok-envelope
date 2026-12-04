@@ -52,7 +52,7 @@ for (const [name, go] of Object.entries(routes)) {
   await p.waitForFunction(() => window.__drawing.active(), null, { timeout: 10000 })
   await p.keyboard.press('Escape'); await p.waitForTimeout(300)
   await p.evaluate(() => window.__preset('soi35-8')); await p.waitForSelector('[data-bar]', { timeout: 15000 })
-  await p.getByTitle('Draw another plot').click()
+  await p.locator('[data-bar] [data-title=\"Draw another plot\"]').click()
   await drawPlot(p)
   ok(await roadCard(p), 'New plot: closed plot -> road card')
   await p.getByRole('button', { name: 'Redraw the plot' }).click()

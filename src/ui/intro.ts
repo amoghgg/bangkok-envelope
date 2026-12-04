@@ -30,7 +30,7 @@ const SOI35_CENTRE: [number, number] = [100.57014, 13.73570]
 const SOI35_ROAD: [number, number] = [100.56982, 13.73570]
 
 export const INTRO_STOPS: IntroStop[] = [
-  { id: 'city', center: [100.5872, 13.7257], zoom: 10.6, pitch: 0, bearing: 0, title: 'Stop 1 of 3 · The city', headline: 'Bangkok', caption: 'The marked patch is the district this demonstration works in: the Sukhumvit area, in planning zone ย.10. The rules shown later are that zone\'s rules.', outline: true },
+  { id: 'city', center: [100.5872, 13.7257], zoom: 10.6, pitch: 0, bearing: 0, title: 'Stop 1 of 3 · The city', headline: 'Bangkok', caption: 'The marked patch is the area this tool covers: the Sukhumvit area, in planning zone ย.10. The rules shown later are that zone\'s rules.', outline: true },
   { id: 'district', center: [100.572, 13.737], zoom: 14.6, pitch: 30, bearing: -15, title: 'Stop 2 of 3 · The district', headline: 'Sukhumvit · zone ย.10', caption: 'A dense residential and commercial zone, ย.10. Its plan allows a floor area of up to 8 times the plot. Next: one street inside it.', outline: true },
   { id: 'street', center: SOI35_CENTRE, zoom: 18.3, pitch: 50, bearing: -28, title: 'Stop 3 of 3 · The street', headline: 'Soi Sukhumvit 35', caption: 'A side street running north from Sukhumvit Road. On streets like this one the road width decides most of what can be built. Draw a plot beside it next.', marker: { at: SOI35_ROAD, label: 'Soi Sukhumvit 35' } },
 ]
@@ -58,7 +58,7 @@ export const IMAGERY = {
   attribution: 'Imagery: Esri, Maxar, Earthstar Geographics',
 } as const
 
-export const INTRO_LINE = 'A teaching model of the Bangkok building rules: what a plot in zone ย.10 may hold, in 3D.'
+export const INTRO_LINE = 'This tool applies the Bangkok building rules for zone ย.10. It is not a permit check.'
 
 /** A click during the descent runs the rest of the opening this many times faster (Amogh, 4 Dec). */
 export const INTRO_SPEEDUP = 3

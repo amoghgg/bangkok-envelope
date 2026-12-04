@@ -27,7 +27,7 @@ export function methodShown(): string[] {
     ? `Design assumptions, not law: ${[a.minFloorPlate !== null && `every floor plate at least ${n(a.minFloorPlate)} m2`, a.maxSlenderness !== null && `height at most ${n(a.maxSlenderness, 1)} x the narrowest plate width`].filter(Boolean).join('; ')}; designs outside them are not offered.`
     : 'Design assumptions, not law: minimum floor plate and maximum slenderness are not set in rules.json, so neither limits the designs.'
   return [
-    'A teaching model of the Bangkok building rules for zone ย.10, not a permit check. No design shown fails a rule the tool models; rules it cannot evaluate are marked "needs review", a design with any of them is not called a pass, and each says what a person must check.',
+    'This tool applies the Bangkok building rules for zone ย.10. It is not a permit check. No design shown fails a rule the tool models; rules it cannot evaluate are marked "needs review", a design with any of them is not called a pass, and each says what a person must check.',
     'Modelled: floor area ratio and open space (CP 2556 clause 17 (ข้อ 17)), road setback and height line (MR 55 clauses 41 and 44 (ข้อ 41, ข้อ 44)), building class and the road it needs, boundary clearances, roof deck (MR 33), open-space shares, parking, the EIA flag.',
     'Design A: the largest design the tool found, not a proven maximum. On about one test plot in eight a larger legal design exists, so treat the floor area as a minimum.',
     'Allowed space: the green space and its floor-area figure come from the same search, with the floor area ratio and the use rule set aside. It can be well under what the rules allow, so treat it as a minimum too.',
@@ -58,12 +58,29 @@ function Para({ s }: { s: string }) {
   return <p className="small">{head ? <><strong>{head}:</strong> {pretty(s.slice(i + 2))}</> : pretty(s)}</p>
 }
 
-export function MethodAndLimits({ output, design }: { output: EngineOutput | null; design: Design | undefined }) {
+/** Amogh (4 Dec, 19:15): the Method tab opens with three plain sentences; the full text is under "Read more". */
+export function methodBrief(open: number): [string, string, string] {
+  return [
+    'This tool applies the Bangkok building rules for zone ย.10. It draws the space the rules allow on a plot and finds a large design inside it.',
+    'It is not a permit check: it does not prove the largest design, and a rule it cannot work out is marked "needs review", never "pass".',
+    `The independent review has ${open} known issue${open === 1 ? '' : 's'} open, listed under Read more.`,
+  ]
+}
+
+export function MethodAndLimits({ output, design, brief }: { output: EngineOutput | null; design: Design | undefined; brief?: boolean }) {
   const p = design ? plateStats(design.floors) : null
   const ev = methodEvidence(design && output && p ? { drops: output.assumptionDrops, smallestPlate: p.smallest, narrowest: p.narrowest, height: design.height } : null)
   return (
     <section className="section" id="method" aria-label="Method and limits">
       <h2>Method and limits</h2>
+      {brief ? <>
+        {methodBrief(OPEN_ISSUES.length).map((s) => <p key={s} className="small">{pretty(s)}</p>)}
+        <details className="more" data-read-more><summary>Read more</summary>{full()}</details>
+      </> : full()}
+    </section>
+  )
+  function full() {
+    return <>
       {methodShown().map((s) => <Para key={s} s={s} />)}
       {output && <DisqualifiedNote list={output.disqualified} />}
       <details className="more" id="open-issues">
@@ -74,12 +91,12 @@ export function MethodAndLimits({ output, design }: { output: EngineOutput | nul
         <summary>Evidence, for reviewers</summary>
         {ev.map((s) => <Para key={s} s={s} />)}
       </details>
-      {output && (
+      {output && !brief && (
         <details className="more" open={output.designs.length === 0}>
           <summary>Every rule that applies here ({output.rules.length})</summary>
           <RulesList rules={output.rules} />
         </details>
       )}
-    </section>
-  )
+    </>
+  }
 }

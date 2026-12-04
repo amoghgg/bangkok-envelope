@@ -62,7 +62,7 @@ describe('validatePlotRing', () => {
     expect(v.ok).toBe(false)
     if (!v.ok) {
       expect(v.code).toBe('plot-self-intersecting')
-      expect(v.message).toMatch(/crosses itself/)
+      expect(v.message).toBe('The sides of this plot cross each other. Draw it again so no two sides cross.')
     }
   })
   it('rejects a plot under 100 m2', () => {

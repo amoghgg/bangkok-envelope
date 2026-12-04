@@ -9,7 +9,7 @@ import { changedKeys, pickInputs, type Inputs } from '../state/history'
 import { camera } from '../map/MapView'
 import { buildNarration, type BuildStep } from './buildNarration'
 import { useUi, resultCap, plotArea, type Cap } from './Proto'
-import { f2, whole } from './panelLogic'
+import { f2, whole, aOrAn } from './panelLogic'
 
 type Mesh = { positions: Float32Array; indices: Uint32Array }
 const PLAY_MS = 2600
@@ -78,6 +78,13 @@ export function BuildPlayer({ offer, onDone, onOpen, onRoad }: { offer: number; 
     const h = window.setTimeout(() => camera.stepFrame(1600), 80)
     return () => clearTimeout(h)
   }, [offer])
+  // Amogh (4 Dec, 19:34): at steps 5 and 6 the camera frames the whole building (a third of its height above it),
+  // so it is in view before the floors finish stacking.
+  useEffect(() => {
+    if (!open || step === null || step < 3) return
+    const h = window.setTimeout(() => camera.stepFrame(1000), 60)
+    return () => clearTimeout(h)
+  }, [open, step])
   // An edit (any input changes value) closes the card with nothing replayed; the result stays.
   useEffect(() => {
     if (!open) return
@@ -93,7 +100,7 @@ export function BuildPlayer({ offer, onDone, onOpen, onRoad }: { offer: number; 
   useEffect(() => {
     if (!open || step !== null || !output) return
     const st = useStore.getState(), A = plotArea(output, st.zone?.far ?? 0)
-    setCap({ t: 'Step 1 of 6 · Plot and road', s: `${A === null ? 'the plot' : `${whole(A)} m²`} on a ${f2(st.frontWidth ?? 0)} m road`, x: 'The land as you drew it, with the road side marked in black. Everything that follows is worked out from this outline and that road width. Press Begin when you are ready.' })
+    setCap({ t: 'Step 1 of 6 · Plot and road', s: `${A === null ? 'the plot' : `${whole(A)} m²`} on ${aOrAn(st.frontWidth ?? 0)} ${f2(st.frontWidth ?? 0)} m road`, x: 'The land as you drew it, with the road side marked in black.' })
   }, [open, step, output])
 
   /** Shows step k (0..4); returns how long it plays. */

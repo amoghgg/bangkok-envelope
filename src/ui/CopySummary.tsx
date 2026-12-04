@@ -1,5 +1,6 @@
 // Pillar 3, item 5: "Copy summary" puts a plain-text summary of the current result, with its link,
 // on the clipboard. The text is built by summaryText (src/ui/summary.ts).
+import { plainSite, pageLimit } from './panelLogic'
 import { useState } from 'react'
 import { useStore, confirmationsInForce, type AppState } from '../state/store'
 import { siteSentence } from '../engine/display'
@@ -11,6 +12,12 @@ import { errorSentence } from './Result'
 import { summaryText } from './summary'
 import { currentLink } from './LinkSync'
 import './pillar3.css'
+
+/** The summary's limit line: the page's condition (in the L2 case left out, or the plain line), else the error. */
+export function summarySite(o: NonNullable<AppState['output']>, frontWidth: number | null): string | null {
+  if (o.error) return errorSentence(o)
+  return frontWidth !== null ? pageLimit(o, plainSite(siteSentence(o, frontWidth)))?.text ?? null : null
+}
 
 export function summaryFromState(s: AppState, underReview: boolean): string | null {
   const o = s.output
@@ -29,7 +36,8 @@ export function summaryFromState(s: AppState, underReview: boolean): string | nu
     plotArea: Math.abs(signedArea(toLocal(s.plotRing).ring)),
     roadWidth: s.frontWidth,
     use: s.use,
-    site: (s.frontWidth !== null ? siteSentence(o, s.frontWidth) : null) ?? errorSentence(o),
+    // The same condition as the page (reviewer, 19:55): in the L2 case the limit sentence is left out (or the plain line).
+    site: summarySite(o, s.frontWidth),
     designs: o.designs,
     assumptions,
     answers: confirmationsInForce(s),

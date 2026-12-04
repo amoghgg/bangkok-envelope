@@ -3,12 +3,12 @@ import { describe, it, expect } from 'vitest'
 import { QUICK_WIDTHS, stepWidth, roadCardNeeded, defaultFrontEdge, tenMetreLine, roadCardCanConfirm } from '../roadCardLogic'
 
 describe('road card', () => {
-  it('steps by 0.5 m from the typed value, or from 8 m when empty, never below 0.5', () => {
+  it('steps by 0.5 m from the typed value, or from 8 m when empty, never below 2 m', () => {
     expect(stepWidth(null, 1)).toBe(8.5)
     expect(stepWidth(null, -1)).toBe(7.5)
     expect(stepWidth(9.7, 1)).toBe(10)
     expect(stepWidth(10, -1)).toBe(9.5)
-    expect(stepWidth(0.5, -1)).toBe(0.5)
+    expect(stepWidth(2, -1)).toBe(2) // 4 Dec 19:15: the card accepts 2 to 100 m
   })
   it('offers quick picks that straddle the 10 m line', () => {
     expect(QUICK_WIDTHS.some((w) => w < 10)).toBe(true)

@@ -117,8 +117,8 @@ describe('e. (18:45) "No road found" only when the map check has run and found n
 describe('ship (19:04): the open-issues list adds the N1 rounding item', () => {
   it('three items; the banner counts 3', async () => {
     const { OPEN_ISSUES, bannerText } = await import('../panelLogic')
-    expect(OPEN_ISSUES.map((i) => i.id)).toEqual(['L2', 'W2', 'N1'])
-    expect(OPEN_ISSUES[2].text).toMatch(/11,978\.80 m².*11,978\.83 m²/)
-    expect(bannerText('issues', 'x')).toBe('Independent review: 3 known issues open')
+    expect(OPEN_ISSUES.map((i) => i.id)).toEqual(['L2', 'W2']) // 19:55: N1 confirmed fixed by the reviewer on dba906d
+    expect(OPEN_ISSUES[0].text.startsWith("The page hides the 'what limits it' sentence when no rule clearly limits the design.")).toBe(true)
+    expect(bannerText('issues', 'x')).toBe('Independent review: 2 known issues open')
   })
 })

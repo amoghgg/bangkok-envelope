@@ -63,11 +63,11 @@ export function buildNarration(input: EngineInput, out: Pick<EngineResult, 'desi
   let boundarySum = `${m(o2)} m`
   if (regime === 'small') {
     const side = on('R-SMALL-SIDE') ? (paramsOf('R-SMALL-SIDE').distance as number) : 0
-    if (near(Math.max(side, b55s), o2)) boundarySum = `the larger of ${m(side)} m (sides not on the road) and ${m(b55s)} m (over 15 m) = ${m(o2)} m`
+    if (near(Math.max(side, b55s), o2)) boundarySum = `the larger of ${m(side)} m (sides not on the road) and ${m(b55s)} m (for the part above 15 m) = ${m(o2)} m`
   } else {
     const cl4 = on('R-33-cl4') ? (paramsOf('R-33-cl4').distance as number) : 0
     if (near(Math.max(b55, cl4), o2) && near(Math.max(f1, b55, cl4), f2) && near(f2, o2))
-      boundarySum = `the largest of ${list([`${m(f1)} m (road setback)`, `${m(b55)} m (over 15 m)`, `${m(cl4)} m (large building)`])} = ${m(o2)} m from every boundary`
+      boundarySum = `the largest of ${list([`${m(f1)} m (road setback)`, `${m(b55)} m (for the part above 15 m)`, `${m(cl4)} m (large building)`])} = ${m(o2)} m from every boundary`
   }
 
   // 4. The height line: ratio x (road + setback), the engine's formula.
@@ -90,7 +90,7 @@ export function buildNarration(input: EngineInput, out: Pick<EngineResult, 'desi
     { n: 2, key: 'road', title: 'Road setback', sum: roadSum, sentence: 'The building keeps back from the road.', mesh: s1.mesh },
     { n: 3, key: 'boundary', title: 'Boundary clearance', sum: boundarySum, sentence: regime === 'large' ? 'A large building keeps clear of every boundary, the road side included.' : 'It keeps clear of the boundaries not on the road.', mesh: s2.mesh },
     { n: 4, key: 'height', title: 'Height line', sum: heightSum, sentence: `No part may stand higher than ${ratio} times its distance to the far side of the road.`, mesh: s3.mesh },
-    { n: 5, key: 'class', title: 'Class cap', sum: classSum, sentence: cap !== null ? `On a road under ${minRoad} m only a small building is allowed.` : 'This road is wide enough for a large building.', mesh: s4.mesh },
+    { n: 5, key: 'class', title: 'Class cap', sum: classSum, sentence: cap !== null ? `This road is ${m(w)} m, under ${minRoad} m, so the building must stay under ${m(cap)} m.` : `This road is ${m(w)} m, ${minRoad} m or more, so the building may be a high-rise.`, mesh: s4.mesh },
     { n: 6, key: 'floors', title: 'Design A', sum: floorsSum, sentence: 'Design A fills the allowed space floor by floor.', mesh: null },
   ]
 }
